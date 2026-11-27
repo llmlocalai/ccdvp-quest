@@ -1,0 +1,214 @@
+{
+  "id": "D2.3",
+  "domain": "D2",
+  "title": "Production MCP and Change Management",
+  "zh": "生产 MCP 与变更管理",
+  "guide": "Applying production MCP operation and change-management practice to MCP server deployments, model version migrations, and prompt updates, including remote MCP deployment and authentication, tool and schema versioning, migration testing against breaking behavior changes, platform-specific configuration parity and gateway/routing architectures, prompt versioning, and progressive rollout with rollback.",
+  "level": "untested",
+  "minutes": 45,
+  "hook": "Most production incidents in an LLM system start with a change: a new prompt, a new model, a tool schema edit, an MCP server upgrade. This mission is about making every change versioned, tested, rolled out in steps, and one action away from undo.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "The schema edit that broke three agents",
+      "body": [
+        "The FM Insight knowledge team owns the `fm_knowledge` MCP server, which serves the `search_fmr` tool to the CVN 79 agent and two other agents. To support chapter filtering, they rename the tool's `volume` parameter to `fmr_volume` and make it required. They deploy the change to the shared remote server on a Thursday afternoon.",
+        "Within minutes, all three agents start failing their FMR lookups: their prompts and examples still use `volume`, and the model keeps producing calls with the old parameter name. The CVN 79 team also notices its cost per call has risen: because the tool definitions changed, every cached prefix that contained them was invalidated at once.",
+        "Nothing about the new parameter was wrong. The change was shipped in place, to everyone, all at once, with no old version to fall back to."
+      ],
+      "zh": "FM Insight 知识团队维护 fm_knowledge MCP 服务器，为 CVN 79 agent 和另外两个 agent 提供 search_fmr 工具。为支持章节筛选，他们把 volume 参数改名为 fmr_volume 并设为必填，周四下午直接部署到共享远程服务器。几分钟内三个 agent 的 FMR 查询全部失败：它们的 prompt 和示例仍在用 volume，模型继续生成旧参数名的调用。CVN 79 团队还发现单次调用成本上升：工具定义变了，包含它们的所有缓存前缀同时失效。新参数本身没错，错在原地修改、一次性推给所有人、没有旧版本可回退。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: how MCP connects to Claude",
+      "body": [
+        "**Claude never talks to an MCP server directly.** An MCP **client** (Claude Code, the Agent SDK, your own harness, or the API's MCP connector) connects to the server, lists its tools, passes them to Claude as tool definitions, and sends `tools/call` to the server when Claude asks for a tool. On the Messages API, the **MCP connector** can act as that client for remote servers (`mcp_servers` in the request plus an `mcp_toolset` entry in `tools`).",
+        "MCP servers expose three kinds of things: **tools** (actions the model can call), **resources** (data the client can read), and **prompts** (templates). Advanced features include **sampling** (the server asks the client's model to generate), **progress and logging notifications**, and **roots** (scoped file access).",
+        "**Transports:** `stdio` runs the server as a local subprocess of the client, good for a single developer's machine. **Streamable HTTP** serves a shared remote server over the network, using SSE for server-to-client messages and session management. A stateless HTTP configuration scales horizontally behind load balancers but limits server-initiated requests and streaming.",
+        "**Remote servers need real authentication:** per-user OAuth so each caller's identity and permissions are enforced at the server, not a shared static token (see D7.2 and D7.3)."
+      ],
+      "zh": "Claude 从不直接与 MCP 服务器通信：MCP 客户端（Claude Code、Agent SDK、你的 harness 或 API 的 MCP connector）连接服务器、列出工具、作为工具定义传给 Claude，Claude 要调用时由客户端发 tools/call。Messages API 上的 MCP connector 可充当远程服务器的客户端（请求中的 mcp_servers 加 tools 中的 mcp_toolset）。MCP 暴露 tool、resource、prompt 三类；高级功能有 sampling、进度和日志通知、roots。传输：stdio 是本地子进程；Streamable HTTP 是共享远程服务器，用 SSE 做服务端到客户端消息和会话管理；无状态 HTTP 可水平扩展但限制服务端主动请求和流式。远程服务器要按用户 OAuth，而不是共享静态 token。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to change things safely",
+      "body": [
+        "**Version everything that changes behavior:** prompts, model selection, tool and MCP schemas, skills, retrieval indexes. Each version has an ID that is recorded on every request's span (D3.1), so you can tell which version produced which output.",
+        "**Tool and schema changes ship as a new version alongside the old.** Add `search_fmr_v2` (or a versioned server endpoint) while `search_fmr` keeps working. Migrate clients one at a time, then retire the old version when nothing uses it. Never edit a live schema in place. Remember the cost side: changing tool definitions invalidates every cache level (tools, system, messages), so schedule tool changes deliberately rather than in a hurry.",
+        "**Model migrations get migration tests.** A new model version may change behavior your prompts depend on: output length, formatting, tool-calling habits, refusals. Before switching, run the regression suite (D5.1) and targeted behavior tests on the new model; re-check any LLM judge on the new model's outputs (D5.2); keep in-flight long-running sessions on their original model or migrate them at a checkpoint (D1.2).",
+        "**Progressive rollout with rollback.** After the gate passes: canary a small slice of traffic, compare online quality and behavior signals with the control slice (D3.2), expand in steps, and keep one-action rollback to the previous version at every step. Keep online monitoring on after 100%; canary success does not prove rare slices are safe.",
+        "**Platform parity and gateways.** If you run on more than one platform (first-party API, Claude Platform on AWS, Bedrock, Google Cloud), keep configuration in parity and record differences. A gateway or router centralizes auth, routing, quotas, and logging across them, and is the natural place to do canaries and rollbacks."
+      ],
+      "zh": "所有改变行为的东西都要版本化（prompt、模型、工具和 MCP schema、skill、检索索引），版本 ID 记录在每个请求的 span 上。工具和 schema 变更以新版本与旧版本并存发布，逐个迁移客户端，无人使用后再下线旧版本，绝不原地修改线上 schema；改工具定义会让所有缓存层失效。模型迁移要做迁移测试：跑回归套件和针对性行为测试，在新模型输出上复核 judge，长会话固定原模型或在 checkpoint 迁移。渐进发布：门禁通过后 canary 小流量、与对照组比较线上信号、逐步扩大、每步都能一键回滚，全量后继续在线监控。多平台要保持配置对等并记录差异，网关统一认证、路由、配额和日志，也是做 canary 和回滚的地方。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why it is designed this way",
+      "body": [
+        "**Many consumers share one server.** A remote MCP server is shared infrastructure. An in-place breaking change becomes an outage for every client at the same moment, and the model in each client keeps producing calls in the old shape because its prompts and examples taught it to.",
+        "**Rollback needs something to roll back to.** If the old version no longer exists, the only fix during an incident is a hot patch (D4.2). Running versions side by side keeps the known-good version one action away.",
+        "**Canaries limit the blast radius.** A change that breaks only rare inputs may pass the regression suite. Exposing it to 5% of traffic first means 5% of users see the problem, and the online metrics catch it before 100% do."
+      ],
+      "zh": "一个服务器有很多消费者：远程 MCP 服务器是共享基础设施，原地的破坏性变更会同时变成所有客户端的故障，而每个客户端的模型会因为 prompt 和示例继续生成旧格式的调用。回滚需要有东西可回：旧版本不存在时，事故中只能热修。canary 限制影响面：只在罕见输入上出问题的变更可能通过回归套件，先给 5% 流量，线上指标能在全量前发现问题。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 agent",
+      "body": [
+        "After the story, `fm_knowledge` serves `search_fmr` and `search_fmr_v2` side by side. The CVN 79 team migrates in its own release: updated prompt and examples, regression suite run, canary at 10% for two days, then 100%. The other two agents migrate on their own schedules. `search_fmr` is retired three weeks later when its call count reaches zero.",
+        "The server runs on Streamable HTTP behind the FM Insight gateway, with per-user OAuth so each analyst's permissions apply to FMR content. The CVN 79 harness pins the MCP server version it was tested with.",
+        "Every CVN 79 release (prompt, model, tool schema, skill) goes through the same path: version → gate → canary → expand → watch, with the previous version deployable in one action. Each mapped line carries the versions that produced it, which is what made the D4.2 quarantine a single query."
+      ],
+      "zh": "故事之后，fm_knowledge 同时提供 search_fmr 和 search_fmr_v2。CVN 79 团队在自己的发布中迁移：更新 prompt 和示例、跑回归套件、canary 10% 两天、再全量。另外两个 agent 按自己的节奏迁移。三周后 search_fmr 调用数归零才下线。服务器在 FM Insight 网关后用 Streamable HTTP，按用户 OAuth 让分析员的权限作用于 FMR 内容；CVN 79 harness 锁定测试过的 MCP 服务器版本。每次发布都走同一条路：版本化→门禁→canary→扩大→监控，上一版一键可部署；每个映射行都带生成它的版本，这让 D4.2 的隔离成为一条查询。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Stems describe a breaking change to a shared server, a model migration with surprising behavior, or a rollout that went wrong. Correct options: ship schema changes as a new version alongside the old; run migration tests before switching models; canary with online comparison and one-action rollback; keep monitoring after full rollout; check configuration parity across platforms.",
+        "Distractors: edit the live schema and update clients quickly; switch models because the vendor says it is better; skip the canary because the suite passed; turn off online monitoring at 100%; share one static token for a remote MCP server.",
+        "Also know the MCP basics the stems assume: the client calls the server, not Claude; stdio for local, Streamable HTTP for shared remote; tools vs resources vs prompts."
+      ],
+      "zh": "题干描述对共享服务器的破坏性变更、行为出乎意料的模型迁移、或出错的发布。正确选项：schema 变更以新版本并存发布；换模型前做迁移测试；canary 加线上对比和一键回滚；全量后继续监控；跨平台核对配置对等。干扰项：原地改线上 schema 并快速更新客户端；因厂商说更好就换模型；因套件通过就跳过 canary；全量后关闭在线监控；远程 MCP 服务器共用一个静态 token。还要掌握题干默认的 MCP 基础。"
+    }
+  ],
+  "rules": [
+    { "en": "Version every behavior-changing artifact (prompt, model, tool schema, skill, index) and record versions on every span.", "zh": "所有改变行为的制品都版本化，并在每个 span 上记录版本。" },
+    { "en": "Ship breaking tool or schema changes as a new version alongside the old; never edit a live schema in place.", "zh": "破坏性工具或 schema 变更以新版本并存发布，绝不原地修改线上 schema。" },
+    { "en": "Changing tool definitions invalidates every cache level; schedule tool changes deliberately.", "zh": "修改工具定义会让所有缓存层失效，要有计划地安排。" },
+    { "en": "Before a model migration, run the regression suite and behavior tests on the new model and re-check judges.", "zh": "模型迁移前，在新模型上跑回归套件和行为测试并复核 judge。" },
+    { "en": "Roll out progressively: canary, compare online signals with control, expand in steps, keep one-action rollback.", "zh": "渐进发布：canary、与对照比较线上信号、逐步扩大、保持一键回滚。" },
+    { "en": "Keep online monitoring on after full rollout.", "zh": "全量后继续在线监控。" },
+    { "en": "Remote MCP servers use Streamable HTTP with per-user OAuth; stdio is for local subprocesses.", "zh": "远程 MCP 服务器用 Streamable HTTP 加按用户 OAuth；stdio 用于本地子进程。" },
+    { "en": "Keep platform configuration in parity across first-party and cloud deployments, centralized behind a gateway.", "zh": "第一方和云平台部署保持配置对等，并集中在网关后。" }
+  ],
+  "traps": [
+    { "trap": "Edit the live tool schema and ask client teams to update quickly.", "move": "Ship v2 alongside v1, migrate clients one by one, retire v1 later.", "why": "In-place breaking changes break every client at once." },
+    { "trap": "Switch to the new model version because the release notes say it is better.", "move": "Run migration tests and the regression suite on your task first.", "why": "Better on average can be worse on your behaviors." },
+    { "trap": "The canary passed, so turn off online monitoring at 100%.", "move": "Keep the online judge and behavior signals on.", "why": "Rare slices may not appear in a canary." },
+    { "trap": "Use one shared static token for the remote MCP server.", "move": "Per-user OAuth.", "why": "A shared token erases identity and least privilege.", "mis": "M10" },
+    { "trap": "Fail over to another platform with the same configuration file and assume parity.", "move": "Check and record per-platform configuration differences.", "why": "Platforms differ in features and settings.", "mis": "M9" }
+  ],
+  "cues": ["shared remote MCP server", "renamed a tool parameter", "all clients failed at once", "model version migration", "canary", "rollback", "stdio vs HTTP", "cost rose after tool change"],
+  "scene": {
+    "title": "Versioned change, progressive rollout",
+    "nodes": [
+      { "id": "srv", "x": 140, "y": 110, "w": 190, "label": "fm_knowledge server", "sub": "Streamable HTTP · OAuth", "kind": "tool" },
+      { "id": "v1", "x": 140, "y": 260, "w": 170, "label": "search_fmr v1", "sub": "volume", "kind": "tool" },
+      { "id": "v2", "x": 140, "y": 400, "w": 170, "label": "search_fmr v2", "sub": "fmr_volume", "kind": "tool" },
+      { "id": "a1", "x": 450, "y": 110, "w": 160, "label": "CVN 79 agent", "kind": "box" },
+      { "id": "a2", "x": 450, "y": 260, "w": 160, "label": "Agent B", "kind": "box" },
+      { "id": "a3", "x": 450, "y": 400, "w": 160, "label": "Agent C", "kind": "box" },
+      { "id": "gate", "x": 720, "y": 110, "w": 160, "label": "Regression gate", "kind": "gate" },
+      { "id": "can", "x": 720, "y": 260, "w": 160, "label": "Canary 10%", "sub": "vs control", "kind": "alert" },
+      { "id": "full", "x": 720, "y": 400, "w": 160, "label": "100% + monitor", "kind": "user" },
+      { "id": "rb", "x": 920, "y": 260, "w": 140, "label": "Rollback", "sub": "one action", "kind": "gate" },
+      { "id": "inplace", "x": 140, "y": 520, "w": 190, "label": "Edit live schema", "sub": "breaks all 3", "kind": "alert" }
+    ],
+    "edges": [
+      { "id": "e1", "from": "srv", "to": "v1" }, { "id": "e2", "from": "v1", "to": "v2", "dashed": true, "label": "alongside" },
+      { "id": "c1", "from": "v1", "to": "a1" }, { "id": "c2", "from": "v1", "to": "a2" }, { "id": "c3", "from": "v1", "to": "a3" },
+      { "id": "e3", "from": "a1", "to": "gate" }, { "id": "e4", "from": "gate", "to": "can" }, { "id": "e5", "from": "can", "to": "full" }, { "id": "e6", "from": "can", "to": "rb" },
+      { "id": "e7", "from": "v2", "to": "a1", "label": "migrate", "curve": 80 }, { "id": "x1", "from": "inplace", "to": "a3", "dashed": true }
+    ],
+    "steps": [
+      { "line": 0, "show": ["srv", "v1", "a1", "a2", "a3", "e1", "c1", "c2", "c3"], "hi": ["srv"], "caption": "One server, three agents" },
+      { "line": 1, "show": ["inplace", "x1"], "bad": ["inplace", "a1", "a2", "a3"], "caption": "In-place rename: all break" },
+      { "line": 3, "warn": ["srv"], "caption": "Cache invalidated too" },
+      { "line": 6, "strike": ["inplace", "x1"], "show": ["v2", "e2"], "ok": ["a1", "a2", "a3"], "hi": ["v2"], "caption": "v2 alongside v1" },
+      { "line": 7, "show": ["e7"], "hi": ["e7"], "caption": "Migrate one client at a time" },
+      { "line": 9, "show": ["gate", "e3"], "hi": ["gate"], "caption": "Gate + migration tests" },
+      { "line": 11, "show": ["can", "e4"], "hi": ["can"], "caption": "Canary vs control" },
+      { "line": 12, "show": ["rb", "e6"], "hi": ["rb"], "caption": "One-action rollback" },
+      { "line": 13, "show": ["full", "e5"], "ok": ["full"], "caption": "Keep monitoring at 100%" }
+    ]
+  },
+  "narration": [
+    "The F M knowledge M C P server serves the search F M R tool to the CVN 79 agent and two other agents.",
+    "The knowledge team renames one parameter, volume, to F M R volume, and deploys the change to the shared server on a Thursday afternoon.",
+    "All three agents start failing. Their prompts and examples still teach the model the old parameter name.",
+    "And because the tool definitions changed, every cached prefix that contained them was invalidated at once. Costs jump too.",
+    "A quick reminder of how M C P works. Claude never talks to the server. A client lists the server's tools, passes them to Claude, and calls the server when Claude asks.",
+    "So a shared remote server is shared infrastructure. A breaking change in place is an outage for every client.",
+    "The safe way is to ship version two alongside version one. The old tool keeps working.",
+    "Each client migrates on its own schedule, with its own updated prompt. Version one is retired when nobody calls it.",
+    "Model migrations follow the same discipline.",
+    "Before switching models, run the regression suite and targeted behavior tests on the new model, and re check any judge.",
+    "Then roll out progressively.",
+    "Send a canary slice of traffic to the new version and compare its quality and behavior with the control slice.",
+    "At every step, the previous version is one action away. Rollback must always be possible.",
+    "And after a hundred percent, keep online monitoring on. A canary cannot show every rare case.",
+    "For shared remote servers, use streamable H T T P with per user O Auth, not one static token. Standard I O is for local subprocesses.",
+    "On the exam, the safe answer versions the change, runs it beside the old one, rolls it out in steps, and keeps rollback one action away."
+  ],
+  "narrationZh": [
+    "fm_knowledge MCP 服务器为 CVN 79 agent 和另外两个 agent 提供 search_fmr 工具。",
+    "知识团队把参数 volume 改名为 fmr_volume，周四下午部署到共享服务器。",
+    "三个 agent 全部开始失败：它们的 prompt 和示例仍在教模型用旧参数名。",
+    "而且工具定义变了，所有包含它们的缓存前缀同时失效，成本也跳了上去。",
+    "回顾 MCP 的工作方式：Claude 从不直接与服务器通信。客户端列出服务器的工具传给 Claude，Claude 要调用时由客户端调用服务器。",
+    "所以共享的远程服务器是共享基础设施，原地的破坏性变更就是所有客户端的故障。",
+    "安全的做法是让 v2 与 v1 并存发布，旧工具继续可用。",
+    "每个客户端按自己的节奏、用更新后的 prompt 迁移。没人调用 v1 时再下线。",
+    "模型迁移遵循同样的纪律。",
+    "换模型前，在新模型上跑回归套件和针对性行为测试，并复核所有 judge。",
+    "然后渐进发布。",
+    "把一小部分 canary 流量发给新版本，与对照组比较质量和行为。",
+    "每一步上一版都一键可回。必须随时能回滚。",
+    "全量之后继续在线监控，canary 看不到所有罕见情况。",
+    "共享远程服务器用 Streamable HTTP 加按用户 OAuth，而不是一个静态 token。stdio 用于本地子进程。",
+    "考试中，安全的答案是：变更版本化、与旧版本并存、分步发布、回滚一键可达。"
+  ],
+  "cards": [
+    { "q": "Who actually calls an MCP server: Claude or the client?", "a": "The client. It lists tools, passes them to Claude, and sends tools/call when Claude asks.", "zh": "客户端。" },
+    { "q": "stdio vs Streamable HTTP?", "a": "stdio: local subprocess. Streamable HTTP: shared remote server, SSE for server-to-client messages and sessions.", "zh": "stdio 本地子进程；Streamable HTTP 共享远程服务器。" },
+    { "q": "How do you ship a breaking tool schema change?", "a": "As a new version alongside the old; migrate clients; retire the old when unused. Never edit in place.", "zh": "新版本并存，迁移后下线旧版本。" },
+    { "q": "What does changing tool definitions do to the prompt cache?", "a": "Invalidates every cache level: tools, system, and messages.", "zh": "让所有缓存层失效。" },
+    { "q": "Steps of progressive rollout?", "a": "Gate → canary vs control → expand in steps → keep rollback one action away → keep monitoring at 100%.", "zh": "门禁→canary→逐步扩大→可回滚→持续监控。" }
+  ],
+  "items": [
+    {
+      "id": "D2.3-q1", "tag": "D2 · Production MCP and Change Management",
+      "stem": "The FM Insight knowledge team owns a remote MCP server (Streamable HTTP) whose `search_fmr` tool is used by the CVN 79 agent and two other teams' agents. They need to rename the `volume` parameter to `fmr_volume` and make it required, to support chapter filtering. Each consuming team releases on its own schedule, every two to three weeks. Last quarter an in-place change to another tool broke all consumers for a day.",
+      "evidence": ["consumers: 3 agents, independent release cycles"],
+      "ask": "How should the knowledge team ship this change?",
+      "select": 1,
+      "options": [
+        { "t": "Publish a new tool version alongside the current one, let each team migrate in its own release, and retire the old version when its call count reaches zero.", "ok": true, "why": "Side-by-side versions let consumers migrate independently, with the old version available as a fallback." },
+        { "t": "Deploy the renamed parameter in place on a Friday evening when traffic is low, and notify teams to update their prompts.", "ok": false, "why": "It still breaks every consumer at once; low traffic only delays discovery." },
+        { "t": "Accept both names in the current tool and silently map `volume` to `fmr_volume`, keeping the schema unchanged.", "ok": false, "why": "It hides the change; the required-field semantics and chapter filtering cannot be expressed in the old schema." },
+        { "t": "Ask all three teams to coordinate a joint release and switch on the same day.", "ok": false, "why": "It couples independent teams and still has no fallback if one migration goes wrong." }
+      ],
+      "takeaway": "Breaking schema changes ship as new versions beside the old ones."
+    },
+    {
+      "id": "D2.3-q2", "tag": "D2 · Production MCP and Change Management",
+      "stem": "The CVN 79 team plans to move its mapping agent to a newer Claude model version. The vendor reports better benchmark accuracy. The agent's prompts were tuned for the current model; it relies on a strict JSON output that `recon_checker` parses, and on the model calling `get_cost_lines` before mapping. Some nightly sessions run for several hours. An online judge, calibrated on the current model's outputs, scores live quality.",
+      "evidence": ["current model: tuned prompts, regression suite 96.1%", "nightly sessions: up to 5 hours"],
+      "ask": "Which TWO steps belong in the migration plan before full rollout?",
+      "select": 2,
+      "options": [
+        { "t": "Run the regression suite plus targeted behavior tests (JSON schema validity, tool-call order) on the new model, and re-check the online judge against human labels on new-model outputs.", "ok": true, "why": "Migration tests catch behavior changes the prompts depend on, and a judge calibrated on old outputs may score new ones differently." },
+        { "t": "Canary the new model on a slice of traffic with one-action rollback, and keep in-flight long sessions on the current model or migrate them at a checkpoint.", "ok": true, "why": "Progressive rollout limits blast radius, and switching mid-session changes behavior and re-reads the cache." },
+        { "t": "Switch all traffic in one release, since the vendor's benchmarks show the new model is more accurate.", "ok": false, "why": "Better on average is not proof of better on this task's behaviors." },
+        { "t": "Keep the judge threshold and calibration unchanged so before-and-after scores are directly comparable.", "ok": false, "why": "The judge was calibrated on the old model's outputs; comparability is exactly what needs re-checking." }
+      ],
+      "takeaway": "A model change is a release: migration tests, re-calibrated judges, canary, rollback."
+    },
+    {
+      "id": "D2.3-q3", "tag": "D2 · Production MCP and Change Management",
+      "stem": "Prompt v18 for the CVN 79 agent passed the regression gate and ran as a 5% canary for two days with online quality equal to control. It was then promoted to 100%, and the team turned off the online judge on the canary dashboard 'since rollout is complete.' Ten days later, analysts report wrong mappings for GFE lines, about 2% of traffic, which appeared only a few times during the canary. The previous version v17 is still deployable.",
+      "evidence": ["canary GFE lines: 41 over 2 days", "online judge: disabled after rollout"],
+      "ask": "Which process change would most directly have caught this earlier?",
+      "select": 1,
+      "options": [
+        { "t": "Keep online quality monitoring on after full rollout, sliced by category, with burn-rate alerting.", "ok": true, "why": "Rare slices are under-sampled in a canary; continuous sliced monitoring after 100% would have caught the GFE drop within a day." },
+        { "t": "Extend the canary from two days to two weeks for every prompt change.", "ok": false, "why": "It slows every release and still does not guarantee rare slices are seen; monitoring at 100% does." },
+        { "t": "Raise the regression gate threshold for prompt changes.", "ok": false, "mis": "M4", "why": "The gate passed on its cases; a higher threshold does not add GFE coverage." },
+        { "t": "Replace progressive rollout with a full blue-green switch so rollback is faster.", "ok": false, "why": "Rollback speed was not the problem; detection was." }
+      ],
+      "takeaway": "Canary success is not the end of watching. Keep sliced online monitoring after 100%."
+    }
+  ],
+  "links": ["D2.1", "D4.2", "D5.1", "D3.2", "D7.2"]
+}

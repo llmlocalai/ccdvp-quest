@@ -1,0 +1,587 @@
+{
+  "id": "D8.4",
+  "domain": "D8",
+  "title": "Organization-Wide Coding Agent Configuration",
+  "zh": "组织级编码 Agent 配置",
+  "guide": "Applying enterprise configuration for organizations adopting coding agents, including managed settings and policies, MCP allowlists, telemetry, gateway routing, and governance with a quality and safety bar for sharing prompts, Skills, and MCP servers across teams.",
+  "level": "untested",
+  "minutes": 35,
+  "hook": "One team writes a rule in its repository: do not send CUI to unapproved MCP servers. A developer overrides it in their user settings in thirty seconds. If a rule must hold for everyone, it has to live somewhere users cannot change. That place is managed settings.",
+  "sections": [
+    {
+      "id": "story",
+      "kind": "story",
+      "title": "The rule that lived in the wrong file",
+      "body": [
+        "FM Insight has 60 developers using Claude Code across eight repositories. The CVN 79 repository's `.claude/settings.json` denies an external MCP server that indexes code on a public cloud, because the repository contains CUI-adjacent logic. One developer, frustrated that a helpful server is blocked, adds an allow rule in their personal settings. Another installs a popular community skill that runs shell scripts nobody has reviewed.",
+        "Security asks three questions the team cannot answer: Which MCP servers are developers actually using? Which skills are installed? Is anyone sending prompt text to an outside telemetry service? The repository settings, the only control in place, can be edited by the people they are meant to constrain, and say nothing about telemetry.",
+        "The fix is not a stricter repository file. It is moving the rules that must always hold into the configuration level that sits above everything a user or repository can set."
+      ],
+      "zh": "FM Insight 有 60 名开发者在 8 个仓库里用 Claude Code。CVN 79 仓库的 .claude/settings.json 拒绝了一个在公有云上索引代码的外部 MCP 服务器。一名开发者在个人设置里加了允许规则绕过；另一人装了一个运行未审核 shell 脚本的社区 skill。安全部门问：开发者实际在用哪些 MCP 服务器？装了哪些 skill？有人把 prompt 文本发到外部遥测吗？团队答不出来，唯一的控制在仓库设置里，而受约束的人自己就能改它。解决办法是把必须始终成立的规则放到高于用户和仓库的配置层级。"
+    },
+    {
+      "id": "background",
+      "kind": "background",
+      "title": "Background: the settings hierarchy",
+      "body": [
+        "Claude Code reads settings from several levels. In order of precedence, highest first: **managed** settings, **command-line** arguments, **project local** settings (`.claude/settings.local.json`), **shared project** settings (`.claude/settings.json`, checked in), and **user** settings.",
+        "Two rules make the hierarchy work. **Nothing a user sets overrides a managed key.** And **list-type keys merge across levels** (for example permission rules), so a lower level can add entries unless the organization stops that.",
+        "Managed settings can come from several sources: server-managed settings from the claude.ai console, MDM or OS-level policy, a `managed-settings.json` file deployed to machines, or an embedding host. Server-managed settings are not available on Bedrock, Claude Platform on AWS, Google Cloud, or Foundry; organizations on those platforms use file or MDM deployment.",
+        "Useful managed keys: `allowManagedPermissionRulesOnly` stops user and project permission rules from merging in, so only the organization's rules apply. `availableModels` and `deniedModels` lock which models can be used; a model set in managed settings is otherwise only a starting default. `allowManagedHooksOnly` blocks user, project, and plugin hooks, and managed hooks cannot be disabled by users."
+      ],
+      "zh": "Claude Code 设置的优先级从高到低：managed、命令行、项目本地、共享项目、用户。两条规则：用户设置不能覆盖 managed 键；列表类键跨层合并（如权限规则）。managed 设置来源：claude.ai 控制台的服务端 managed 设置、MDM 或系统策略、部署到机器上的 managed-settings.json、嵌入宿主；服务端 managed 设置在 Bedrock、Claude Platform on AWS、Google Cloud、Foundry 上不可用。常用键：allowManagedPermissionRulesOnly 阻止用户和项目权限规则合并；availableModels 和 deniedModels 锁定模型；allowManagedHooksOnly 阻止用户、项目和插件 hook，managed hook 用户无法禁用。"
+    },
+    {
+      "id": "how",
+      "kind": "how",
+      "title": "How to configure an organization",
+      "body": [
+        "**Put must-hold rules in managed settings.** MCP server allowlists, denied tools and commands, the model allowlist, required hooks (for example a `PreToolUse` hook that blocks writes to secrets), and telemetry. If a rule is only a team convention, it can live in the shared project file; if breaking it is a security or compliance event, it is managed.",
+        "**MCP allowlist centrally.** Allow only reviewed servers, pinned to versions, with per-user OAuth for remote servers, and least-privilege tools (D7.2). Review a server's tool descriptions before allowlisting it, because descriptions are input the model reads.",
+        "**Telemetry through the managed `env` block.** Set `CLAUDE_CODE_ENABLE_TELEMETRY=1` and the OpenTelemetry exporter variables there, so the endpoint is locked. Repositories cannot configure telemetry exporters. Prompt text stays redacted unless you explicitly opt in with `OTEL_LOG_USER_PROMPTS=1`, and tool details require `OTEL_LOG_TOOL_DETAILS=1` (D3.1).",
+        "**Gateway routing.** Route Claude Code's model traffic through an organizational gateway for central authentication, quotas, logging, and model control, the same layer used for production traffic (D2.3).",
+        "**Share with a quality and safety bar.** Prompts, Skills, and MCP servers can be shared through the repository (project skills in `.claude/skills` ship with Git), through plugins distributed via marketplaces, or organization-wide through managed deployment, which has the highest priority. Before anything is shared widely: a security review (what can it execute, what can it reach), an eval of its effect on outputs, version pinning, and an owner."
+      ],
+      "zh": "必须成立的规则放 managed：MCP 白名单、禁用工具和命令、模型白名单、必需的 hook、遥测；只是团队惯例可放共享项目文件，违反即构成安全或合规事件的就放 managed。MCP 集中白名单：只允许审核过、锁定版本、远程按用户 OAuth、最小权限的服务器，加入前审核工具描述。遥测通过 managed 的 env 块：CLAUDE_CODE_ENABLE_TELEMETRY=1 和 OTEL exporter 变量，端点被锁定；仓库不能配置 exporter；prompt 文本默认脱敏。网关路由：模型流量走组织网关统一认证、配额、日志和模型管控。共享要过质量和安全门槛：仓库、插件市场或组织级 managed 部署；共享前做安全审核、效果评测、版本锁定、明确负责人。"
+    },
+    {
+      "id": "why",
+      "kind": "why",
+      "title": "Why it is designed this way",
+      "body": [
+        "**A control is only as strong as who can change it.** A rule in a file the developer can edit is a default, not a control. Managed settings are the deterministic boundary for configuration, the same idea as pattern **P3** for runtime actions: enforce it where the constrained party cannot talk or type its way past it.",
+        "**Shared artifacts are supply chain.** A Skill can bundle scripts that run without consuming context, and an MCP server's tool descriptions shape what the model does. Sharing one across 60 developers multiplies both its value and its blast radius. That is why sharing has a review bar, not just a distribution channel.",
+        "**Telemetry belongs to the organization.** If each repository could point telemetry anywhere, prompt content could leave the boundary through a config file. Locking the exporter in managed settings keeps observability and privacy in one place."
+      ],
+      "zh": "控制的强度取决于谁能改它：开发者能改的文件里的规则只是默认值。managed 设置是配置层的确定性边界，与运行时动作的 P3 同理：放在受约束方无法绕过的地方强制。共享的制品就是供应链：skill 可附带不占上下文就执行的脚本，MCP 工具描述影响模型行为，共享给 60 人同时放大价值和影响面，所以共享要有审核门槛。遥测属于组织：如果每个仓库都能把遥测指向任意位置，prompt 内容就能通过配置文件离开边界。"
+    },
+    {
+      "id": "case",
+      "kind": "case",
+      "title": "In the FM Insight organization",
+      "body": [
+        "FM Insight deploys `managed-settings.json` through MDM (the team uses a cloud platform where server-managed settings are not available). It sets `allowManagedPermissionRulesOnly`, an MCP allowlist naming the internal `fm_knowledge` server and two reviewed vendor servers pinned to versions, `availableModels` limited to the approved route, `allowManagedHooksOnly` with a `PreToolUse` hook that blocks writes to credential files and pushes to protected branches, and an `env` block that enables telemetry to the internal OTLP collector with prompt text redacted.",
+        "The `cvn-cost-mapping` skill is shared as a plugin after review: a security reviewer reads its scripts, the eval suite runs with and without it, and it is pinned to a version with a named owner. The community skill from the story was not approved; its scripts called an external URL.",
+        "Fleet telemetry from managed settings feeds the D8.1 dashboard: sessions, cost, PRs, and commits per repository and team."
+      ],
+      "zh": "FM Insight 通过 MDM 部署 managed-settings.json（所用云平台不支持服务端 managed 设置）：allowManagedPermissionRulesOnly；MCP 白名单只含内部 fm_knowledge 和两个已审核并锁定版本的厂商服务器；availableModels 限于批准的路由；allowManagedHooksOnly 加一个阻止写凭据文件和推受保护分支的 PreToolUse hook；env 块把遥测发到内部 OTLP 收集器并脱敏 prompt。cvn-cost-mapping skill 审核后作为插件共享：安全审核读脚本，评测套件对比有无 skill，锁定版本并指定负责人。故事中的社区 skill 未获批准，因为它的脚本访问外部 URL。"
+    },
+    {
+      "id": "exam",
+      "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "The classic stem: a rule in project or user settings was bypassed, or must be enforced across many developers. The answer moves the rule into managed settings, often with `allowManagedPermissionRulesOnly` or `allowManagedHooksOnly`. Distractors: stricter wording in the repository file, a CLAUDE.md instruction, training, or a log review afterward.",
+        "Platform-parity trap: server-managed settings are unavailable on Bedrock, Claude Platform on AWS, Google Cloud, and Foundry; use file or MDM deployment there.",
+        "Sharing items reward a review bar (security, eval, version pin, owner) before org-wide distribution."
+      ],
+      "zh": "经典题干：项目或用户设置里的规则被绕过，或需要在许多开发者中强制。答案是移到 managed 设置，常配合 allowManagedPermissionRulesOnly 或 allowManagedHooksOnly。干扰项：仓库文件措辞更严、CLAUDE.md 指令、培训、事后查日志。平台对等陷阱：服务端 managed 设置在 Bedrock、Claude Platform on AWS、Google Cloud、Foundry 上不可用，要用文件或 MDM 部署。共享题奖励组织级分发前的审核门槛。"
+    }
+  ],
+  "rules": [
+    {
+      "en": "Precedence: managed > command line > project local > shared project > user. Users cannot override a managed key; list keys merge.",
+      "zh": "优先级：managed > 命令行 > 项目本地 > 共享项目 > 用户。用户不能覆盖 managed 键；列表键合并。"
+    },
+    {
+      "en": "Rules whose violation is a security or compliance event belong in managed settings, not in repository or user files.",
+      "zh": "违反即构成安全或合规事件的规则放在 managed，而不是仓库或用户文件。"
+    },
+    {
+      "en": "Use `allowManagedPermissionRulesOnly` to stop user and project permission rules from merging in, and `allowManagedHooksOnly` to allow only managed hooks.",
+      "zh": "用 allowManagedPermissionRulesOnly 阻止用户和项目权限规则合并，用 allowManagedHooksOnly 只允许 managed hook。"
+    },
+    {
+      "en": "Allowlist MCP servers centrally: reviewed, version-pinned, per-user OAuth for remote, least-privilege tools.",
+      "zh": "集中白名单 MCP 服务器：已审核、锁版本、远程按用户 OAuth、最小权限工具。"
+    },
+    {
+      "en": "Configure telemetry in the managed env block; repositories cannot configure exporters; prompt text stays redacted unless opted in.",
+      "zh": "在 managed env 块配置遥测；仓库不能配置 exporter；prompt 默认脱敏。"
+    },
+    {
+      "en": "Server-managed settings are not available on Bedrock, Claude Platform on AWS, Google Cloud, or Foundry; use managed-settings.json or MDM there.",
+      "zh": "服务端 managed 设置在 Bedrock、Claude Platform on AWS、Google Cloud、Foundry 不可用，用文件或 MDM。"
+    },
+    {
+      "en": "Share Skills, prompts, and MCP servers org-wide only after a security review, an eval, a version pin, and a named owner.",
+      "zh": "skill、prompt、MCP 服务器组织级共享前需安全审核、评测、锁版本、指定负责人。"
+    }
+  ],
+  "traps": [
+    {
+      "trap": "Tighten the rule in the repository's shared settings file.",
+      "move": "Move it to managed settings, with allowManagedPermissionRulesOnly.",
+      "why": "Users can add rules that merge in, and project files can be edited by the people they constrain."
+    },
+    {
+      "trap": "Add the rule to CLAUDE.md so the agent follows it.",
+      "move": "Enforce with managed permissions or a managed hook.",
+      "why": "Instructions are advice to the model, not a control.",
+      "mis": "M5"
+    },
+    {
+      "trap": "Let each repository configure its own telemetry exporter.",
+      "move": "Lock telemetry in the managed env block.",
+      "why": "Content could leave the boundary through a repository config."
+    },
+    {
+      "trap": "Use server-managed settings for a team on Bedrock.",
+      "move": "Deploy managed-settings.json or use MDM.",
+      "why": "Server-managed settings are unavailable on Bedrock and other cloud platforms.",
+      "mis": "M9"
+    },
+    {
+      "trap": "Publish a popular community skill org-wide because many developers already use it.",
+      "move": "Review its scripts, eval it, pin a version, assign an owner.",
+      "why": "Shared skills are supply chain; popularity is not a review."
+    }
+  ],
+  "cues": [
+    "developers overrode a repository rule",
+    "policy users cannot turn off",
+    "60 developers",
+    "MCP servers in use unknown",
+    "telemetry endpoint",
+    "share a skill across teams",
+    "Bedrock deployment"
+  ],
+  "scene": {
+    "title": "Settings precedence and governance",
+    "nodes": [
+      {
+        "id": "managed",
+        "x": 500,
+        "y": 60,
+        "w": 260,
+        "label": "Managed settings",
+        "sub": "MDM · file · console",
+        "kind": "gate"
+      },
+      {
+        "id": "cli",
+        "x": 500,
+        "y": 160,
+        "w": 200,
+        "label": "Command line",
+        "kind": "box"
+      },
+      {
+        "id": "local",
+        "x": 500,
+        "y": 245,
+        "w": 200,
+        "label": "Project local",
+        "kind": "box"
+      },
+      {
+        "id": "shared",
+        "x": 500,
+        "y": 330,
+        "w": 200,
+        "label": "Shared project",
+        "sub": ".claude/settings.json",
+        "kind": "box"
+      },
+      {
+        "id": "user",
+        "x": 500,
+        "y": 420,
+        "w": 200,
+        "label": "User",
+        "sub": "allow rule added",
+        "kind": "user"
+      },
+      {
+        "id": "mcp",
+        "x": 150,
+        "y": 130,
+        "w": 190,
+        "label": "MCP allowlist",
+        "sub": "pinned · OAuth",
+        "kind": "tool"
+      },
+      {
+        "id": "hooks",
+        "x": 150,
+        "y": 260,
+        "w": 190,
+        "label": "Managed hooks",
+        "sub": "can't be disabled",
+        "kind": "tool"
+      },
+      {
+        "id": "otel",
+        "x": 850,
+        "y": 130,
+        "w": 190,
+        "label": "Telemetry env",
+        "sub": "endpoint locked",
+        "kind": "store"
+      },
+      {
+        "id": "share",
+        "x": 850,
+        "y": 300,
+        "w": 190,
+        "label": "Shared skills",
+        "sub": "review · eval · pin",
+        "kind": "gate"
+      },
+      {
+        "id": "comm",
+        "x": 850,
+        "y": 460,
+        "w": 190,
+        "label": "Community skill",
+        "sub": "unreviewed scripts",
+        "kind": "alert"
+      }
+    ],
+    "edges": [
+      {
+        "id": "p1",
+        "from": "managed",
+        "to": "cli"
+      },
+      {
+        "id": "p2",
+        "from": "cli",
+        "to": "local"
+      },
+      {
+        "id": "p3",
+        "from": "local",
+        "to": "shared"
+      },
+      {
+        "id": "p4",
+        "from": "shared",
+        "to": "user"
+      },
+      {
+        "id": "m1",
+        "from": "managed",
+        "to": "mcp"
+      },
+      {
+        "id": "m2",
+        "from": "managed",
+        "to": "hooks"
+      },
+      {
+        "id": "m3",
+        "from": "managed",
+        "to": "otel"
+      },
+      {
+        "id": "m4",
+        "from": "managed",
+        "to": "share",
+        "curve": 40
+      },
+      {
+        "id": "x1",
+        "from": "comm",
+        "to": "share",
+        "dashed": true
+      }
+    ],
+    "steps": [
+      {
+        "line": 0,
+        "show": [
+          "shared"
+        ],
+        "hi": [
+          "shared"
+        ],
+        "caption": "Rule lives in the repo file"
+      },
+      {
+        "line": 1,
+        "show": [
+          "user",
+          "p4"
+        ],
+        "bad": [
+          "user"
+        ],
+        "caption": "User adds an allow rule"
+      },
+      {
+        "line": 2,
+        "show": [
+          "comm"
+        ],
+        "bad": [
+          "comm"
+        ],
+        "caption": "Unreviewed community skill"
+      },
+      {
+        "line": 4,
+        "show": [
+          "managed",
+          "cli",
+          "local",
+          "p1",
+          "p2",
+          "p3"
+        ],
+        "hi": [
+          "managed"
+        ],
+        "caption": "Precedence: managed on top"
+      },
+      {
+        "line": 6,
+        "hi": [
+          "managed"
+        ],
+        "caption": "allowManagedPermissionRulesOnly"
+      },
+      {
+        "line": 8,
+        "show": [
+          "mcp",
+          "m1"
+        ],
+        "ok": [
+          "mcp"
+        ],
+        "caption": "Central MCP allowlist"
+      },
+      {
+        "line": 9,
+        "show": [
+          "hooks",
+          "m2"
+        ],
+        "ok": [
+          "hooks"
+        ],
+        "caption": "Managed hooks"
+      },
+      {
+        "line": 10,
+        "show": [
+          "otel",
+          "m3"
+        ],
+        "ok": [
+          "otel"
+        ],
+        "caption": "Telemetry locked"
+      },
+      {
+        "line": 12,
+        "warn": [
+          "managed"
+        ],
+        "caption": "No server-managed on Bedrock etc."
+      },
+      {
+        "line": 13,
+        "show": [
+          "share",
+          "m4",
+          "x1"
+        ],
+        "hi": [
+          "share"
+        ],
+        "strike": [
+          "comm",
+          "x1"
+        ],
+        "caption": "Share with a review bar"
+      },
+      {
+        "line": 15,
+        "ok": [
+          "managed",
+          "share"
+        ],
+        "caption": "P3 for configuration"
+      }
+    ]
+  },
+  "narration": [
+    "The CVN 79 repository blocks an external code indexing MCP server in its shared settings file.",
+    "A frustrated developer adds an allow rule in their personal settings, and the block is gone.",
+    "Another installs a popular community skill with shell scripts nobody has reviewed.",
+    "The rule was real. It lived in a file the people it constrains can edit.",
+    "Claude Code reads settings in a fixed order. Managed settings first, then the command line, then project local, then the shared project file, then user settings.",
+    "Nothing a user sets can override a managed key. But list keys, like permission rules, merge across levels.",
+    "So set allow managed permission rules only. Then only the organization's permission rules apply.",
+    "Here is what belongs in managed settings.",
+    "The MCP allowlist. Reviewed servers, pinned versions, per user OAuth for remote ones.",
+    "Required hooks. With allow managed hooks only, user and project hooks are blocked, and managed hooks cannot be turned off.",
+    "Telemetry. Set it in the managed environment block, so the endpoint is locked. Repositories cannot configure exporters, and prompt text stays redacted unless you opt in.",
+    "Managed settings can come from the console, from device management, or from a managed settings file.",
+    "One parity trap. Server managed settings are not available on Bedrock, Claude Platform on AWS, Google Cloud, or Foundry. Use the file or device management there.",
+    "Sharing skills, prompts, and MCP servers is supply chain. Review the scripts, evaluate the effect, pin a version, and name an owner.",
+    "Popularity is not a review.",
+    "On the exam, a rule that must hold for everyone moves to managed settings. It is pattern P three, applied to configuration."
+  ],
+  "narrationZh": [
+    "CVN 79 仓库在共享设置文件中禁用了一个外部代码索引 MCP 服务器。",
+    "一位沮丧的开发者在个人设置里加了允许规则，禁用就失效了。",
+    "另一位装了一个热门社区 skill，带着没人审核过的 shell 脚本。",
+    "规则是真的，但它放在受约束的人自己能改的文件里。",
+    "Claude Code 按固定顺序读取设置：managed 最先，然后命令行、项目本地、共享项目文件、用户设置。",
+    "用户设置不能覆盖 managed 键，但权限规则这类列表键会跨层合并。",
+    "所以设置 allowManagedPermissionRulesOnly，只让组织的权限规则生效。",
+    "以下内容属于 managed 设置。",
+    "MCP 白名单：审核过的服务器、锁定版本、远程服务器按用户 OAuth。",
+    "必需的 hook：开启 allowManagedHooksOnly 后，用户和项目 hook 被阻止，managed hook 无法关闭。",
+    "遥测：放在 managed 的环境变量块里，端点被锁定。仓库不能配置 exporter，prompt 文本默认脱敏。",
+    "managed 设置可来自控制台、设备管理或 managed 设置文件。",
+    "一个对等陷阱：服务端 managed 设置在 Bedrock、Claude Platform on AWS、Google Cloud、Foundry 上不可用，要用文件或设备管理。",
+    "共享 skill、prompt 和 MCP 服务器就是供应链：审脚本、评效果、锁版本、定负责人。",
+    "受欢迎不等于审核过。",
+    "考试中，必须对所有人成立的规则移到 managed 设置。这是应用在配置上的 P3。"
+  ],
+  "cards": [
+    {
+      "q": "Claude Code settings precedence, highest first?",
+      "a": "Managed, command line, project local, shared project, user.",
+      "zh": "managed、命令行、项目本地、共享项目、用户。"
+    },
+    {
+      "q": "What does `allowManagedPermissionRulesOnly` do?",
+      "a": "Stops user and project permission rules from merging in; only managed rules apply.",
+      "zh": "阻止用户和项目权限规则合并。"
+    },
+    {
+      "q": "Where is server-managed settings unavailable?",
+      "a": "Bedrock, Claude Platform on AWS, Google Cloud, and Foundry. Use managed-settings.json or MDM.",
+      "zh": "Bedrock、Claude Platform on AWS、Google Cloud、Foundry。"
+    },
+    {
+      "q": "Can a repository configure the telemetry exporter?",
+      "a": "No. Configure it in the managed env block, which locks the endpoint.",
+      "zh": "不能，在 managed env 块配置。"
+    },
+    {
+      "q": "What review bar applies before sharing a skill org-wide?",
+      "a": "Security review of what it runs and reaches, an eval of its effect, a pinned version, and a named owner.",
+      "zh": "安全审核、评测、锁版本、负责人。"
+    }
+  ],
+  "items": [
+    {
+      "id": "D8.4-q1",
+      "tag": "D8 · Organization-Wide Configuration",
+      "stem": "FM Insight has 60 developers using Claude Code. The CVN 79 repository's shared `.claude/settings.json` denies an external MCP server that indexes code in a public cloud. An audit finds 9 developers added allow rules for that server in their user settings and are using it on the CVN 79 repository. Security requires that no developer can enable that server on any repository. The organization uses a cloud platform deployment and MDM-managed laptops.",
+      "evidence": [
+        "deny rule location: shared project settings",
+        "user-level allow rules found: 9"
+      ],
+      "ask": "Which change most directly enforces the requirement?",
+      "select": 1,
+      "pattern": "P3",
+      "options": [
+        {
+          "t": "Deploy managed settings through MDM that deny the server, with allowManagedPermissionRulesOnly so user and project permission rules cannot merge in.",
+          "ok": true,
+          "why": "Managed settings sit above user settings, and allowManagedPermissionRulesOnly stops user allow rules from taking effect, on every machine."
+        },
+        {
+          "t": "Strengthen the deny rule in the shared project settings and add a comment explaining the security reason.",
+          "ok": false,
+          "why": "Project-level rules do not stop user-level allow rules from merging, and they cover only one repository."
+        },
+        {
+          "t": "Add an instruction to CLAUDE.md telling the agent never to call that MCP server.",
+          "ok": false,
+          "mis": "M5",
+          "why": "An instruction is advice to the model, not an enforced boundary."
+        },
+        {
+          "t": "Enable server-managed settings in the claude.ai console with the deny rule.",
+          "ok": false,
+          "mis": "M9",
+          "why": "Server-managed settings are not available on the cloud platform deployments; MDM or a managed file is required."
+        }
+      ],
+      "takeaway": "Rules that must hold for everyone live in managed settings, deployed in a way the platform supports."
+    },
+    {
+      "id": "D8.4-q2",
+      "tag": "D8 · Organization-Wide Configuration",
+      "stem": "Security at FM Insight wants usage, cost, and tool-activity telemetry from all Claude Code sessions sent to the internal OpenTelemetry collector, and requires that prompt text never leave the boundary. Today three repositories configure their own exporters, one pointing to a vendor SaaS endpoint with prompt logging enabled. Developers also want to see which MCP tools were called during sessions to debug failures.",
+      "evidence": [
+        "repo exporters: 3",
+        "one exporter: vendor SaaS, OTEL_LOG_USER_PROMPTS=1"
+      ],
+      "ask": "Which TWO configuration decisions meet the requirements?",
+      "select": 2,
+      "options": [
+        {
+          "t": "Configure telemetry in the managed env block, with CLAUDE_CODE_ENABLE_TELEMETRY=1 and the exporter pointing to the internal collector, locking the endpoint.",
+          "ok": true,
+          "why": "Managed settings centralize and lock telemetry; repositories cannot configure exporters."
+        },
+        {
+          "t": "Leave prompt logging off, and enable OTEL_LOG_TOOL_DETAILS=1 only for the internal collector to capture tool names and inputs.",
+          "ok": true,
+          "why": "Prompt text stays redacted by default; tool details are an explicit opt-in that gives developers debugging data inside the boundary."
+        },
+        {
+          "t": "Ask each repository owner to switch their exporter to the internal collector and turn off prompt logging.",
+          "ok": false,
+          "why": "Repository-level telemetry configuration is not the supported place and relies on each owner."
+        },
+        {
+          "t": "Enable OTEL_LOG_USER_PROMPTS=1 globally so security can audit everything at the internal collector.",
+          "ok": false,
+          "why": "Turning on prompt capture conflicts with the requirement, and usage telemetry does not need prompt text."
+        }
+      ],
+      "takeaway": "Telemetry is an org decision: managed env, locked endpoint, content redacted unless deliberately opted in."
+    },
+    {
+      "id": "D8.4-q3",
+      "tag": "D8 · Organization-Wide Configuration",
+      "stem": "A developer built a Claude Code skill, `cvn-cost-mapping`, that many teams want. It includes a SKILL.md and two Python scripts that query cost tables. A popular community skill for 'code cleanup' is also spreading informally; 20 developers installed it from a public repository. The platform team wants a policy for sharing skills across FM Insight and asks what must happen before a skill is deployed organization-wide.",
+      "evidence": [
+        "community skill: scripts call an external URL",
+        "cvn-cost-mapping: owner identified, no eval yet"
+      ],
+      "ask": "Which TWO policy elements should be required?",
+      "select": 2,
+      "options": [
+        {
+          "t": "A security review of what the skill's scripts execute and what they can reach, before distribution.",
+          "ok": true,
+          "why": "Skills can run scripts; the community skill's external calls are exactly what a review would catch."
+        },
+        {
+          "t": "An eval of the skill's effect on outputs, a pinned version, and a named owner responsible for updates.",
+          "ok": true,
+          "why": "Shared artifacts need evidence of quality and an accountable owner, and pinning prevents silent changes."
+        },
+        {
+          "t": "Approval based on adoption: any skill installed by more than 15 developers is deployed org-wide.",
+          "ok": false,
+          "why": "Popularity is not review; the community skill would qualify despite its external calls."
+        },
+        {
+          "t": "Allow each developer to install any skill, since skills only add instructions and cannot take actions.",
+          "ok": false,
+          "why": "Skills can bundle and run scripts; that is an action surface."
+        }
+      ],
+      "takeaway": "Sharing is distribution plus a bar: security review, eval, version pin, owner."
+    }
+  ],
+  "links": [
+    "D7.1",
+    "D7.2",
+    "D3.1",
+    "D1.3",
+    "D8.1"
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "id": "D8.3",
+  "domain": "D8",
+  "title": "Unattended and Event-Driven Agent Operations",
+  "zh": "无人值守与事件驱动的 Agent 运维",
+  "guide": "Applying unattended-operation patterns to goal- or schedule-driven engineering tasks, including agents running toward goals, on schedules, or as event-driven responders such as CI/CD incident first response, with checkpointing, notification, and escalation design.",
+  "level": "solid",
+  "minutes": 30,
+  "hook": "At 02:00 nobody is watching. An agent that runs alone must be able to do three things you would do if you were awake: stop at a safe point, prove what it did, and wake someone up when it should not decide alone.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "The 3 a.m. fix that went straight to main",
+      "body": [
+        "The CVN 79 repository has a CI first-responder agent. When the nightly build fails, it reads the logs, finds the cause, and tries to fix it so the team wakes up to a green build. One night the build fails because a dependency upgrade broke a date-parsing test. The agent finds a fix, the tests pass in its sandbox, and to avoid paging the on-call engineer it pushes the fix directly to main.",
+        "The fix changed how fiscal-year boundaries are parsed. The tests passed because none of them covered October 1. The morning mapping run assigned September and October lines to the wrong fiscal year.",
+        "The agent did nothing malicious and nothing obviously stupid. It took an irreversible step alone, with no human between its judgment and production. The design was wrong, not the model."
+      ],
+      "zh": "CVN 79 仓库有一个 CI 首响 agent：夜间构建失败时读日志、找原因、尝试修复，让团队醒来看到绿色构建。一晚依赖升级破坏了日期解析测试，agent 找到修复，沙箱里测试通过，为了不吵醒值班直接推到 main。这个修复改变了财年边界解析，测试没覆盖 10 月 1 日，早上的映射把 9 月和 10 月的行分到错误的财年。agent 没有恶意也没犯明显的蠢错，它是独自走了不可逆的一步，判断和生产之间没有人。错的是设计，不是模型。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: three kinds of unattended runs",
+      "body": [
+        "**Goal-driven:** an agent works toward an objective until it is reached or a budget runs out (\"raise test coverage of the reconciliation package to 85%\").",
+        "**Schedule-driven:** an agent runs on a timetable (\"every night, refresh the FMR index and report changes\"). Claude Code can run scheduled prompts as **routines** on Anthropic infrastructure, or you can run Claude Code **headless** in your own pipeline with `-p` and JSON output, and wire results into PRs with Code Review or the GitHub Action.",
+        "**Event-driven:** an agent starts when something happens (\"CI failed\", \"a dependency alert arrived\"). The CI first responder is the classic example.",
+        "All three share one condition: **nobody is watching while it runs.** The verification, safety, and recovery that a watching human provides must be built in."
+      ],
+      "zh": "目标驱动：朝目标工作直到达成或预算用完；计划驱动：按时间表运行，Claude Code 可以作为 routine 在 Anthropic 基础设施上定时运行，也可以在自己的管线里 headless 运行（-p、JSON 输出），并通过 Code Review 或 GitHub Action 接入 PR；事件驱动：某事发生时启动，CI 首响是典型例子。三者共同点：运行时没人看着，人在场时提供的验证、安全和恢复必须内建。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to design an unattended run",
+      "body": [
+        "**Verify in proportion to how little you watched.** The less supervision, the stronger the proof required before anything merges: tests, diffs, logs, and the agent's own summary of what it changed and why.",
+        "**Checkpoint and budget.** Write a checkpoint after each meaningful step so a crash or timeout resumes instead of restarting (and use idempotency keys on side effects, D1.2). Cap time, tokens, and cost per run. A run that hits its budget stops and reports; it does not keep going.",
+        "**Reversible actions only, by default.** A first responder can rerun a flaky test, open a pull request with a proposed fix, add a comment to an issue, roll back its own branch. It does not push to main, deploy, delete data, or change approval logic. Enforce this outside the model: branch protection, tool allowlists, hooks (D7.1). A prompt that says \"do not push to main\" is not a control.",
+        "**Classify first.** The responder's first step is to classify the failure (flaky test, real regression, infrastructure outage, dependency break), because each class has a different safe action. This is pattern P1 inside an agent.",
+        "**Escalate with a summary.** When the agent is blocked, uncertain, or the right action is irreversible, it pages a human with what it found, what it tried, and what it recommends. A good escalation is short enough to act on at 3 a.m."
+      ],
+      "zh": "看得越少，验证越多：监督越少，合并前需要的证明越强（测试、diff、日志和 agent 自述的改动与理由）。checkpoint 加预算：每个关键步骤后写 checkpoint，崩溃后恢复而不是重来，副作用带幂等键；限定每次运行的时间、token 和成本，触顶就停下报告。默认只做可逆动作：重跑不稳定测试、开修复 PR、评论 issue；不推 main、不部署、不删数据、不改审批逻辑，并用分支保护、工具白名单、hook 在模型之外强制。先分类：不稳定测试、真回归、基础设施故障、依赖破坏，各有不同的安全动作。带摘要升级：受阻、不确定或正确动作不可逆时，带发现、尝试和建议呼叫人。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why it is designed this way",
+      "body": [
+        "**An unattended agent has no second pair of eyes.** In a supervised session, a person catches the odd step before it lands. Unattended, the only checks are the ones you built. That is why proof requirements grow as supervision shrinks.",
+        "**Reversibility turns mistakes into delays.** A wrong PR costs a reviewer five minutes. A wrong push to main costs an incident. Limiting unattended agents to reversible actions makes their worst case cheap.",
+        "**Waking someone is not a failure.** Teams often design responders to avoid paging, which pushes them to act alone exactly when the situation is hardest. A responder that escalates with a clear summary, and lets the human decide in two minutes, is working as intended."
+      ],
+      "zh": "无人值守的 agent 没有第二双眼睛，唯一的检查就是你建好的那些，所以监督越少证明要求越高。可逆性把错误变成延迟：错误的 PR 只花评审者五分钟，错误地推到 main 就是一次事故。叫醒人不是失败：为了不呼叫而让 agent 在最困难时独自行动是设计错误，带清晰摘要升级、让人两分钟做决定，才是正常运作。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 operations",
+      "body": [
+        "After the story, the CI first responder runs headless in the team's own pipeline (ZDR), with JSON output parsed by the pipeline. Branch protection on main requires a human-approved PR; the responder's credentials cannot push to main at all. A `PreToolUse` hook denies `git push` to protected branches as a second layer.",
+        "Its flow: classify the failure; for a flaky test, rerun up to twice and report; for a real regression or dependency break, open a PR with the fix, the failing and passing test output, and a one-paragraph explanation, then page on-call with a link. It checkpoints after each step and stops at a 30-minute, $5 budget.",
+        "The nightly FMR index refresh is a schedule-driven run with the same rules: it builds the new index beside the old one, runs the retrieval eval (D5.1), and only swaps if the eval passes. Otherwise it keeps the old index and notifies the team."
+      ],
+      "zh": "故事之后，CI 首响在团队自己的管线里 headless 运行（ZDR），JSON 输出由管线解析。main 分支保护要求人工批准的 PR，首响的凭据根本不能推 main，PreToolUse hook 拒绝向受保护分支 git push 作为第二层。流程：先分类；不稳定测试最多重跑两次并报告；真回归或依赖破坏就开 PR（附修复、失败和通过的测试输出、一段解释），再呼叫值班并附链接。每步写 checkpoint，30 分钟或 5 美元预算到即停。夜间 FMR 索引刷新同样规则：新索引与旧索引并存，跑检索评测，通过才切换，否则保留旧索引并通知。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Stems describe an agent running at night or on events, with a tension between \"do not wake anyone\" and \"do not break production.\" The right option keeps the agent to reversible actions, requires proof, checkpoints, budgets, and escalates with a summary. Distractors: push fixes directly to avoid paging; give the agent broader permissions so it can finish; rely on a prompt instruction instead of branch protection; retry indefinitely until it works.",
+        "Know the harness options by name: routines (scheduled, Anthropic infrastructure), headless `-p` with JSON output (your own pipeline), Code Review or the GitHub Action for PR integration."
+      ],
+      "zh": "题干描述夜间或事件触发运行的 agent，矛盾在\"不吵醒人\"和\"不搞坏生产\"之间。正确选项：只做可逆动作、要求证明、checkpoint、预算、带摘要升级。干扰项：直接推修复以免呼叫、给更大权限让它完成、靠 prompt 指令而不是分支保护、无限重试。记住 harness 选项名称：routine（定时、Anthropic 基础设施）、headless -p 加 JSON 输出（自己的管线）、Code Review 或 GitHub Action 接入 PR。"
+    }
+  ],
+  "rules": [
+    { "en": "Verify in proportion to how little you watched: unattended work must prove itself (tests, diffs, logs) before anything merges.", "zh": "看得越少，验证越多：无人值守的工作在合并前必须自证。" },
+    { "en": "Unattended agents take reversible actions only: rerun, open a PR, comment. No unattended pushes to main, deploys, or deletions.", "zh": "无人值守 agent 只做可逆动作：重跑、开 PR、评论；不直接推 main、不部署、不删除。" },
+    { "en": "Enforce the boundary outside the model: branch protection, scoped credentials, hooks.", "zh": "在模型之外强制边界：分支保护、受限凭据、hook。" },
+    { "en": "Classify the event first; each class has its own safe action.", "zh": "先给事件分类，每类有自己的安全动作。" },
+    { "en": "Checkpoint after each step and cap time, tokens, and cost per run.", "zh": "每步写 checkpoint，并限定每次运行的时间、token 和成本。" },
+    { "en": "Escalate to a human with a short summary of findings, attempts, and recommendation when blocked or when the right action is irreversible.", "zh": "受阻或正确动作不可逆时，带简短摘要升级给人。" }
+  ],
+  "traps": [
+    { "trap": "Push the fix directly to main so on-call is not woken.", "move": "Open a PR with proof and page with a summary.", "why": "An irreversible step with no human check." },
+    { "trap": "Tell the agent in its prompt never to push to main.", "move": "Branch protection and credentials that cannot push.", "why": "A prompt is advice; a control must be deterministic.", "mis": "M5" },
+    { "trap": "Let the responder retry the build until it passes.", "move": "Classify, take a bounded reversible step, escalate.", "why": "Unbounded retries burn budget and hide real regressions.", "mis": "M2" },
+    { "trap": "Give the scheduled agent broad permissions so it never gets stuck.", "move": "Least privilege plus escalation when blocked.", "why": "Getting stuck and asking is cheaper than acting wrongly alone." },
+    { "trap": "Restart a failed unattended run from the beginning.", "move": "Resume from the last checkpoint with idempotent side effects.", "why": "Restarting repeats completed side effects." }
+  ],
+  "cues": ["runs overnight", "CI failure first responder", "avoid paging on-call", "on a schedule", "goal-driven agent", "headless", "routine"],
+  "scene": {
+    "title": "CI first responder, unattended",
+    "nodes": [
+      { "id": "ev", "x": 110, "y": 100, "w": 160, "label": "CI failed 02:10", "sub": "event", "kind": "alert" },
+      { "id": "cls", "x": 330, "y": 100, "w": 170, "label": "Classify", "sub": "flaky · regression · infra", "kind": "gate" },
+      { "id": "rerun", "x": 600, "y": 60, "w": 170, "label": "Rerun flaky test", "sub": "max 2", "kind": "tool" },
+      { "id": "pr", "x": 600, "y": 200, "w": 170, "label": "Open PR + proof", "sub": "tests · diff · why", "kind": "tool" },
+      { "id": "page", "x": 860, "y": 200, "w": 160, "label": "Page on-call", "sub": "2-min summary", "kind": "user" },
+      { "id": "main", "x": 330, "y": 330, "w": 180, "label": "Push to main", "sub": "irreversible", "kind": "alert" },
+      { "id": "bp", "x": 600, "y": 380, "w": 200, "label": "Branch protection", "sub": "+ PreToolUse hook", "kind": "gate" },
+      { "id": "ck", "x": 130, "y": 460, "w": 180, "label": "Checkpoint + budget", "sub": "30 min · $5", "kind": "store" }
+    ],
+    "edges": [
+      { "id": "e1", "from": "ev", "to": "cls" }, { "id": "e2", "from": "cls", "to": "rerun" }, { "id": "e3", "from": "cls", "to": "pr" }, { "id": "e4", "from": "pr", "to": "page" },
+      { "id": "e5", "from": "cls", "to": "main", "dashed": true }, { "id": "e6", "from": "bp", "to": "main", "label": "denies", "curve": 40 }, { "id": "e7", "from": "ck", "to": "cls", "dashed": true, "label": "resume" }
+    ],
+    "steps": [
+      { "line": 0, "show": ["ev"], "warn": ["ev"] },
+      { "line": 2, "show": ["cls", "e1", "main", "e5"], "bad": ["main"], "caption": "Fix pushed straight to main" },
+      { "line": 4, "warn": ["main"], "caption": "Tests passed · Oct 1 uncovered" },
+      { "line": 6, "hi": ["cls"], "caption": "Classify first" },
+      { "line": 7, "show": ["rerun", "e2"], "hi": ["rerun"], "caption": "Flaky: bounded rerun" },
+      { "line": 8, "show": ["pr", "e3"], "hi": ["pr"], "caption": "Regression: PR with proof" },
+      { "line": 10, "show": ["bp", "e6"], "strike": ["main", "e5"], "ok": ["bp"], "caption": "Enforced outside the model" },
+      { "line": 12, "show": ["ck", "e7"], "hi": ["ck"], "caption": "Checkpoint + budget" },
+      { "line": 13, "show": ["page", "e4"], "ok": ["page"], "caption": "Escalate with a summary" }
+    ]
+  },
+  "narration": [
+    "Two in the morning. The CVN 79 nightly build fails, and the CI first responder agent starts working.",
+    "It finds the cause, a dependency upgrade that broke a date parsing test, and writes a fix. The tests pass.",
+    "To avoid waking the on call engineer, it pushes the fix straight to main.",
+    "But the fix changed how fiscal year boundaries are parsed.",
+    "No test covered October first. The morning run put September and October lines in the wrong fiscal year.",
+    "The model did not misbehave. The design let it take an irreversible step alone.",
+    "Here is the better design. First, classify the failure. A flaky test, a real regression, an infrastructure outage, or a dependency break.",
+    "A flaky test gets a bounded rerun. At most twice.",
+    "A real regression gets a pull request with the fix, the test output, and a short explanation. Not a push.",
+    "Reversible actions only. Open a PR, rerun, comment. Never push to main, deploy, or delete while nobody is watching.",
+    "And enforce that outside the model. Branch protection, credentials that cannot push, and a pre tool use hook. A prompt saying do not push is not a control.",
+    "The less you watched, the more proof you need before anything merges.",
+    "Write a checkpoint after each step, and cap the run at thirty minutes and five dollars.",
+    "Then escalate. Page on call with what was found, what was tried, and what is recommended. Short enough to act on at three in the morning.",
+    "On the exam, unattended agents take reversible steps, prove their work, and escalate. Waking someone is part of the design."
+  ],
+  "narrationZh": [
+    "凌晨两点，CVN 79 夜间构建失败，CI 首响 agent 开始工作。",
+    "它找到原因：依赖升级破坏了日期解析测试，写了修复，测试通过。",
+    "为了不吵醒值班工程师，它直接推到了 main。",
+    "但这个修复改变了财年边界的解析方式。",
+    "没有测试覆盖 10 月 1 日，早上的运行把 9 月和 10 月的行分到了错误的财年。",
+    "模型没有乱来，是设计让它独自走了不可逆的一步。",
+    "更好的设计：先给失败分类，不稳定测试、真回归、基础设施故障还是依赖破坏。",
+    "不稳定测试有限次重跑，最多两次。",
+    "真回归开 PR，附上修复、测试输出和简短说明，而不是直接推送。",
+    "只做可逆动作：开 PR、重跑、评论。无人看守时绝不推 main、部署或删除。",
+    "并且在模型之外强制：分支保护、无法推送的凭据、PreToolUse hook。prompt 里写\"不要推送\"不是控制。",
+    "看得越少，合并前需要的证明越多。",
+    "每步写 checkpoint，每次运行限 30 分钟和 5 美元。",
+    "然后升级：呼叫值班，说明发现、尝试和建议，简短到凌晨三点也能直接行动。",
+    "考试中，无人值守 agent 做可逆步骤、自证成果、并升级给人。叫醒人是设计的一部分。"
+  ],
+  "cards": [
+    { "q": "What actions may an unattended first responder take by default?", "a": "Reversible ones: rerun flaky tests, open a fix PR with proof, comment, page a human. Not push to main, deploy, or delete.", "zh": "可逆动作：重跑、开 PR、评论、呼叫人。" },
+    { "q": "How do you enforce 'no pushes to main' for an agent?", "a": "Branch protection, credentials that cannot push, and a PreToolUse hook; not a prompt instruction.", "zh": "分支保护、受限凭据、hook，而不是 prompt。" },
+    { "q": "What is 'verify in proportion to how little you watched'?", "a": "The less supervision, the stronger the proof (tests, diffs, logs) required before merge.", "zh": "监督越少，合并前证明越强。" },
+    { "q": "Two ways to run Claude Code on a schedule or in a pipeline?", "a": "Routines on Anthropic infrastructure, or headless `-p` with JSON output in your own pipeline.", "zh": "routine，或 headless -p 加 JSON 输出。" },
+    { "q": "What belongs in an escalation page?", "a": "What was found, what was tried, and the recommended action, short enough to act on quickly.", "zh": "发现、尝试、建议。" }
+  ],
+  "items": [
+    {
+      "id": "D8.3-q1", "tag": "D8 · Unattended and Event-Driven Operations",
+      "stem": "The CVN 79 repository's CI first-responder agent runs headless when the nightly build fails. Leadership wants fewer 3 a.m. pages, so the agent was recently given permission to push fixes directly to main when its sandbox tests pass. Last week one such push changed fiscal-year boundary parsing and broke the morning mapping run; no test covered October 1. The team must keep pages low but stop unreviewed changes reaching main.",
+      "evidence": ["pushes to main by agent last month: 7", "incidents caused: 1"],
+      "ask": "Which change best meets both goals?",
+      "select": 1, "pattern": "P3",
+      "options": [
+        { "t": "Remove the agent's ability to push to main via branch protection and scoped credentials; have it open a PR with test output and an explanation, and page only when the fix is urgent or it is blocked.", "ok": true, "why": "It limits the agent to reversible actions with a deterministic control, while most fixes wait as PRs for the morning instead of paging." },
+        { "t": "Keep direct pushes but add an instruction to the agent's prompt to be extra careful with date and fiscal-year logic.", "ok": false, "mis": "M5", "why": "A prompt does not stop an irreversible push; the next uncovered edge case slips through the same way." },
+        { "t": "Keep direct pushes and add a test for October 1 so this particular failure cannot recur.", "ok": false, "why": "The test is a good addition, but the design still lets an unattended agent change main without review." },
+        { "t": "Disable the first responder and page on-call for every nightly failure.", "ok": false, "why": "It removes the useful first response and increases pages, failing the first goal." }
+      ],
+      "takeaway": "Unattended agents propose; humans dispose. Enforce it with branch protection, not prompts."
+    },
+    {
+      "id": "D8.3-q2", "tag": "D8 · Unattended and Event-Driven Operations",
+      "stem": "A goal-driven Claude Code agent runs overnight to raise test coverage in the CVN 79 reconciliation package to 85%. Twice this month the container restarted at around hour 3; the agent started over from scratch, regenerated tests it had already written, and opened duplicate pull requests. Once it ran for 9 hours and cost $140 without reaching the goal. Results are reviewed each morning.",
+      "evidence": ["restarts: 2 this month", "duplicate PRs: 6", "longest run: 9 h, $140"],
+      "ask": "Which TWO changes should the team make?",
+      "select": 2,
+      "options": [
+        { "t": "Write a progress checkpoint after each completed test file and resume from it on restart, using the file path as an idempotency key for PR creation.", "ok": true, "why": "Resuming from checkpoints avoids redoing work, and idempotent PR creation prevents duplicates." },
+        { "t": "Cap each run's time and cost, and have the agent stop and report progress and blockers when the cap is reached.", "ok": true, "why": "A budget turns a runaway into a bounded run with a useful morning report." },
+        { "t": "Raise the agent's turn limit so it can reach 85% in a single uninterrupted run.", "ok": false, "why": "It extends exactly the runs that already overspend, and does nothing for restarts." },
+        { "t": "Move the job to the Message Batches API so it gets automatic retries after restarts.", "ok": false, "why": "Batches handle independent model requests, not a stateful agent's progress or its side effects like PRs." }
+      ],
+      "takeaway": "Unattended runs need checkpoints, idempotent side effects, and budgets."
+    },
+    {
+      "id": "D8.3-q3", "tag": "D8 · Unattended and Event-Driven Operations",
+      "stem": "Every night an agent refreshes the FMR retrieval index for the CVN 79 agent: it re-chunks new FMR chapters, rebuilds the index, and swaps it into production at 04:00. Last Tuesday a chunking change dropped retrieval recall from 0.91 to 0.74, and analysts got wrong policy answers all morning. A retrieval eval set with labeled passages exists but runs only weekly. The team does not want to staff the 04:00 swap.",
+      "evidence": ["retrieval recall after swap: 0.74 (was 0.91)", "eval: weekly"],
+      "ask": "What is the best design for the nightly refresh?",
+      "select": 1,
+      "options": [
+        { "t": "Build the new index beside the old one, run the retrieval eval against it, swap only if it meets the bar, and otherwise keep the old index and notify the team.", "ok": true, "why": "The unattended run proves its result before the irreversible-for-users swap, and fails safe without needing a person at 04:00." },
+        { "t": "Swap at 04:00 as now, and roll back automatically if analysts submit complaints during the morning.", "ok": false, "why": "Users absorb the harm until they notice; detection comes from complaints instead of verification." },
+        { "t": "Move the refresh to business hours so someone can watch the swap.", "ok": false, "why": "Watching does not verify recall; the eval does, and it can run unattended." },
+        { "t": "Run the retrieval eval weekly as now, but add more labeled questions so it catches more regressions.", "ok": false, "why": "A weekly eval still lets a bad nightly index serve users for days." }
+      ],
+      "takeaway": "Scheduled agents gate their own output with evals and fail safe to the last good state."
+    }
+  ],
+  "links": ["D1.2", "D8.2", "D7.1", "D8.4"]
+}

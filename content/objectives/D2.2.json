@@ -1,0 +1,204 @@
+{
+  "id": "D2.2",
+  "domain": "D2",
+  "title": "Scale and Throughput Management",
+  "zh": "规模与吞吐管理",
+  "guide": "Analyzing rate-limit strategy, queueing and backpressure, batch pipeline design, multi-tenant quota and isolation, and capacity planning for high-volume Claude workloads, and identifying whether rate limits, token throughput, or batch economics is the binding constraint.",
+  "level": "solid",
+  "minutes": 35,
+  "hook": "Quarter-end close: every program office wants its cost report at the same time. The CVN 79 agent starts returning 429s, and one tenant's job is eating everyone else's capacity. Throughput problems look alike from the outside. The fix depends on which limit you are actually hitting.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "Quarter-end, and everyone gets 429s",
+      "body": [
+        "FM Insight serves 9 tenants (program offices) through one Claude organization. At quarter-end the shipbuilding office launches a job that maps 180,000 historical lines in one go. Within ten minutes analysts in the other eight offices start seeing 429 errors on simple questions. The on-call engineer raises retries, which makes it worse.",
+        "Looking at the usage data, the engineer finds three different things. The bulk job is consuming most of the organization's **input tokens per minute (ITPM)**, not its requests per minute. Its prompts include a 7,000-token system prompt and skill block that is identical on every call but not cached. And the job has no deadline tighter than \"by Monday.\"",
+        "Three levers fix it: cache the shared prefix, move the bulk job to the Batch API, and put per-tenant quotas in front of the shared limit. None of them is \"retry harder.\""
+      ],
+      "zh": "FM Insight 用一个 Claude 组织服务 9 个租户。季度末造船办公室一次性启动 18 万行历史映射任务，十分钟内其他 8 个办公室的分析员在简单问题上收到 429。值班工程师加大重试，情况更糟。查看用量发现：批量任务吃掉的是组织的每分钟输入 token（ITPM）而不是每分钟请求数；每次调用都带一个相同但未缓存的 7000 token 系统提示和 skill；而这个任务的截止时间只是\"周一前\"。三个杠杆：缓存共享前缀、改用 Batch API、在共享限额前加按租户配额。没有一个是\"更猛地重试\"。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: how rate limits are measured",
+      "body": [
+        "The Claude API enforces limits in three dimensions, per model class: **requests per minute (RPM)**, **input tokens per minute (ITPM)**, and **output tokens per minute (OTPM)**. They are enforced at the organization level with a token-bucket algorithm, which means capacity refills continuously rather than resetting on the minute; short bursts above the average can still hit the limit.",
+        "Three details decide many exam items. **Cache reads do not count toward ITPM.** `input_tokens` and `cache_creation_input_tokens` do. So with 2M ITPM and an 80% cache hit rate, you can process roughly 10M total input tokens per minute. **OTPM counts tokens actually generated**, not the `max_tokens` you set. **Ramp limits:** a sharp increase in usage can trigger 429 `ramp_limit_exceeded` even below your nominal limit; Message Batches are exempt.",
+        "Two other 429s are not capacity problems. A tier **spend cap** returns 429 `enforced_spend_limit_reached` with no `retry-after`, and keeps failing until access resumes. A spend limit you set yourself returns 400. Neither is fixed by waiting (D2.1).",
+        "**Workspaces** can carry their own RPM, ITPM, OTPM, and spend limits, which is one way to isolate tenants. Organization-wide limits always apply, even if workspace limits add up to more."
+      ],
+      "zh": "Claude API 按模型类别在三个维度限流：RPM、ITPM、OTPM，在组织层面用 token bucket 强制，容量持续补充而不是整分钟重置，短时突发也可能触顶。关键细节：缓存读取不计入 ITPM，input_tokens 和 cache_creation 计入；2M ITPM 加 80% 缓存命中约可处理 1000 万总输入 token/分钟；OTPM 计实际生成的 token，不计 max_tokens；用量陡增可能触发 ramp_limit_exceeded，batch 豁免。花费上限 429 无 retry-after，等待无效；自设花费上限返回 400。workspace 可设独立限额隔离租户，但组织级限额始终生效。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to find the binding constraint and pull the right lever",
+      "body": [
+        "**Step 1: identify which limit binds.** Read the 429 error details and your usage per dimension. If requests per minute are at the limit with small prompts, RPM binds. If tokens per minute are at the limit with long prompts, ITPM binds. If long generations dominate, OTPM binds. If the work has no waiting user, batch economics may be the real question, not the limit at all.",
+        "**ITPM binds → cache the shared prefix.** Cache reads do not count toward ITPM, so caching a long stable system prompt, tool block, or skill raises effective input throughput, often several times, and cuts cost (D6.1).",
+        "**OTPM binds → shorten outputs or spread them.** Ask for structured, shorter outputs; split generation-heavy work across time; remember that `max_tokens` itself does not count.",
+        "**Work has no waiting user → Message Batches.** Up to 100,000 requests or 256 MB per batch, most finish in under an hour, they expire if not done in 24 hours, results stay available for 29 days, at 50% of the price and outside realtime limits. Large backfills, evals, and nightly bulk mapping belong here.",
+        "**Bursts and noisy neighbors → queue and isolate.** Put a queue with admission control in front of the API so bursts wait in line instead of failing (backpressure: the system tells clients to slow down rather than letting them retry harder). Give each tenant its own quota and queue at the gateway, or its own workspace limits, so one tenant cannot drain the shared limit.",
+        "**Capacity planning:** model expected requests and tokens per tenant per peak minute, apply your cache hit rate to input, compare with limits, and plan tier increases or batch shifts before quarter-end, not during it."
+      ],
+      "zh": "第一步判断哪个限额在约束：看 429 详情和各维度用量。ITPM 约束→缓存共享前缀，缓存读取不计入 ITPM，常能把有效吞吐提高数倍。OTPM 约束→要求更短的结构化输出或分散时间。没有用户在等→Message Batches：每批最多 10 万请求或 256 MB，多数 1 小时内完成，24 小时未完成过期，结果保留 29 天，半价且不占实时限额。突发和吵闹邻居→队列加准入控制（backpressure：让客户端放慢而不是更猛重试），按租户在网关设配额和队列或用 workspace 限额隔离。容量规划要在季度末之前做。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why retrying harder makes it worse",
+      "body": [
+        "A 429 means the bucket is empty. A retry is another request against the same empty bucket. When hundreds of clients retry at once, they keep the bucket empty and push the recovery further away. That is why the exam keeps offering \"increase retries\" or \"widen backoff\" as wrong answers for throughput problems: they treat a capacity limit like a random failure.",
+        "**Shaping load is cheaper than absorbing it.** A queue in front of the API converts a spike into a short wait. Batches move work that never needed realtime out of the realtime budget entirely. Caching makes the same work count less against the limit. Each lever changes demand; retries only repeat it.",
+        "**Isolation protects the many from the one.** Raising the organization limit to absorb a noisy neighbor just gives the neighbor more room to grow. Per-tenant quotas keep each tenant's worst case inside its own budget."
+      ],
+      "zh": "429 表示桶空了，重试就是对空桶再发请求，几百个客户端同时重试会让桶一直空着、推迟恢复。所以考试中\"加重试\"\"加大退避\"常是吞吐问题的错误答案：它们把容量限制当随机失败处理。整形负载比吸收负载便宜：队列把峰值变成短暂等待，batch 把本不需要实时的工作移出实时预算，缓存让同样的工作少占限额。隔离保护多数人：提高组织限额只会给吵闹邻居更多空间，按租户配额把每个租户的最坏情况限制在自己的预算内。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 platform",
+      "body": [
+        "After quarter-end, FM Insight's gateway gives each tenant a quota and its own queue. Interactive analyst questions get priority; bulk work is routed to the Batch API automatically when a job has more than 5,000 lines or no deadline inside an hour. The 7,000-token system prompt and `cvn-cost-mapping` skill block are cached, which cut ITPM usage on mapping calls by about 80%.",
+        "Capacity planning now happens two weeks before each quarter-end: each tenant files expected volumes, and the team checks peak ITPM with the cache hit rate applied against the organization limit."
+      ],
+      "zh": "季度末之后，FM Insight 的网关给每个租户配额和独立队列；分析员的交互问题优先；超过 5000 行或一小时内没有截止要求的批量任务自动走 Batch API。7000 token 的系统提示和 cvn-cost-mapping skill 块被缓存，映射调用的 ITPM 用量降了约 80%。容量规划提前到每个季度末前两周：各租户提交预计用量，团队按缓存命中率核算峰值 ITPM 是否在组织限额内。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Stems describe 429s or slowdowns at scale with usage numbers. The first step is always: **which limit binds, and is the work realtime at all?** Then pick the lever: cache for ITPM, shorter outputs for OTPM, batches for non-realtime work, quotas and queues for noisy neighbors.",
+        "Distractors: more retries or wider backoff; raising the organization limit to absorb one tenant; moving realtime analyst traffic to batches; assuming `max_tokens` counts toward OTPM; treating a spend-cap 429 as capacity."
+      ],
+      "zh": "题干给出规模化下的 429 或变慢以及用量数据。第一步永远是：哪个限额在约束，这些工作需要实时吗？然后选杠杆：ITPM 用缓存，OTPM 用更短输出，非实时用 batch，吵闹邻居用配额和队列。干扰项：加重试或退避、提高组织限额吸收单个租户、把实时分析流量移到 batch、以为 max_tokens 计入 OTPM、把花费上限 429 当容量问题。"
+    }
+  ],
+  "rules": [
+    { "en": "Identify the binding limit first: RPM, ITPM, OTPM, spend cap, or batch economics.", "zh": "先判断约束是哪个：RPM、ITPM、OTPM、花费上限还是批处理经济性。" },
+    { "en": "Cache reads do not count toward ITPM; caching a shared prefix raises effective input throughput.", "zh": "缓存读取不计入 ITPM；缓存共享前缀能提高有效输入吞吐。" },
+    { "en": "OTPM counts generated tokens; `max_tokens` does not count.", "zh": "OTPM 计实际生成 token，max_tokens 不计。" },
+    { "en": "Work with no waiting user goes to Message Batches: 50% price, outside realtime limits, up to 100,000 requests or 256 MB, 24-hour expiry.", "zh": "没有用户在等的工作走 Message Batches：半价、不占实时限额、最多 10 万请求或 256 MB、24 小时过期。" },
+    { "en": "Absorb bursts with a queue and admission control so clients slow down instead of retrying harder.", "zh": "用队列和准入控制吸收突发，让客户端放慢而不是更猛重试。" },
+    { "en": "Isolate tenants with per-tenant quotas and queues or workspace limits; organization-wide limits still apply.", "zh": "用按租户配额和队列或 workspace 限额隔离租户；组织级限额仍然生效。" },
+    { "en": "A spend-cap 429 has no retry-after and is not a capacity problem.", "zh": "花费上限 429 没有 retry-after，不是容量问题。" }
+  ],
+  "traps": [
+    { "trap": "Increase retries and widen backoff when 429s spike.", "move": "Find the binding limit and shape load: cache, queue, batch, quotas.", "why": "Retries keep an empty bucket empty.", "mis": "M2" },
+    { "trap": "Raise the organization limit to absorb one tenant's bulk job.", "move": "Per-tenant quota and queue, and move the bulk job to batches.", "why": "More room for the noisy neighbor does not protect others." },
+    { "trap": "Lower max_tokens to reduce OTPM usage.", "move": "Ask for shorter output; max_tokens itself does not count.", "why": "OTPM counts tokens generated, not the cap." },
+    { "trap": "Move interactive analyst questions to the Batch API to save money.", "move": "Batches for work with no waiting user only.", "why": "Batches can take up to 24 hours." },
+    { "trap": "Send a long identical system prompt uncached on every call.", "move": "Cache it.", "why": "It burns ITPM and money on every request." }
+  ],
+  "cues": ["429 during a bulk job", "one tenant's scheduled job", "input tokens per minute", "identical system prompt on every call", "no user waiting", "quarter-end peak", "ramp_limit_exceeded"],
+  "scene": {
+    "title": "Find the binding limit, pull the lever",
+    "nodes": [
+      { "id": "bulk", "x": 110, "y": 90, "w": 170, "label": "Bulk job", "sub": "180k lines", "kind": "box" },
+      { "id": "ana", "x": 110, "y": 260, "w": 170, "label": "Analysts", "sub": "8 tenants", "kind": "user" },
+      { "id": "gw", "x": 370, "y": 175, "w": 170, "label": "Gateway", "sub": "quota + queue", "kind": "gate" },
+      { "id": "limit", "x": 640, "y": 175, "w": 190, "label": "Org limits", "sub": "RPM · ITPM · OTPM", "kind": "alert" },
+      { "id": "api", "x": 880, "y": 175, "w": 140, "label": "Claude API", "kind": "model" },
+      { "id": "cache", "x": 640, "y": 360, "w": 190, "label": "Cache prefix", "sub": "reads ≠ ITPM", "kind": "store" },
+      { "id": "batch", "x": 370, "y": 420, "w": 190, "label": "Message Batches", "sub": "50% · off-limits", "kind": "cloud" },
+      { "id": "retry", "x": 370, "y": 40, "w": 170, "label": "Retry harder", "sub": "empty bucket", "kind": "alert" }
+    ],
+    "edges": [
+      { "id": "e1", "from": "bulk", "to": "gw" }, { "id": "e2", "from": "ana", "to": "gw" }, { "id": "e3", "from": "gw", "to": "limit" }, { "id": "e4", "from": "limit", "to": "api" },
+      { "id": "e5", "from": "cache", "to": "limit", "label": "frees ITPM" }, { "id": "e6", "from": "bulk", "to": "batch", "label": "no waiting user", "curve": -60 }, { "id": "e7", "from": "batch", "to": "api", "curve": 80 },
+      { "id": "e8", "from": "retry", "to": "limit", "dashed": true }
+    ],
+    "steps": [
+      { "line": 0, "show": ["bulk", "ana", "limit", "api", "e4"], "warn": ["limit"], "caption": "Quarter-end: 429s for everyone" },
+      { "line": 1, "show": ["retry", "e8"], "bad": ["retry"], "caption": "Retry harder: worse" },
+      { "line": 3, "hi": ["limit"], "caption": "Which limit binds? ITPM" },
+      { "line": 5, "strike": ["retry", "e8"], "show": ["cache", "e5"], "ok": ["cache"], "caption": "Cache reads don't count" },
+      { "line": 8, "show": ["batch", "e6", "e7"], "ok": ["batch"], "caption": "No waiting user → batch" },
+      { "line": 11, "show": ["gw", "e1", "e2", "e3"], "hi": ["gw"], "caption": "Queue + per-tenant quota" },
+      { "line": 14, "ok": ["gw", "cache", "batch"], "caption": "Shape demand, don't repeat it" }
+    ]
+  },
+  "narration": [
+    "Quarter end. One program office launches a job to map a hundred eighty thousand lines, and analysts in eight other offices start getting four twenty nine errors.",
+    "The on call engineer raises the retries. It gets worse.",
+    "A rate limit error means the bucket is empty. A retry is another request against the same empty bucket.",
+    "So first, find which limit binds. Requests per minute, input tokens per minute, or output tokens per minute.",
+    "Here it is input tokens. Every call carries the same seven thousand token system prompt and skill, uncached.",
+    "Cache reads do not count toward the input token limit. Cache that shared prefix, and the same work uses a fraction of the limit.",
+    "With an eighty percent cache hit rate, two million input tokens per minute can carry about ten million.",
+    "Next question. Is anyone waiting for this job? The deadline is Monday.",
+    "Work with no waiting user goes to Message Batches. Half the price, outside the realtime limits, up to a hundred thousand requests per batch.",
+    "Batches can take up to twenty four hours, so interactive questions stay realtime.",
+    "Then protect the other tenants.",
+    "Put a queue with admission control in front of the API, so bursts wait instead of failing.",
+    "And give each tenant its own quota. Raising the organization limit only gives the noisy neighbor more room.",
+    "Two details the exam likes. Output token limits count tokens generated, not max tokens. And a spend cap four twenty nine has no retry after header. Waiting will not fix it.",
+    "On the exam, name the binding limit first. Then cache, batch, queue, or isolate. Retrying harder is never the answer."
+  ],
+  "narrationZh": [
+    "季度末，一个项目办公室启动了 18 万行的映射任务，另外 8 个办公室的分析员开始收到 429 错误。",
+    "值班工程师加大了重试，情况更糟。",
+    "限流错误表示桶空了，重试就是对同一个空桶再发请求。",
+    "所以先找出是哪个限额在约束：每分钟请求、每分钟输入 token 还是每分钟输出 token。",
+    "这里是输入 token。每次调用都带着同样的 7000 token 系统提示和 skill，且没有缓存。",
+    "缓存读取不计入输入 token 限额。缓存共享前缀，同样的工作只占一小部分限额。",
+    "缓存命中率 80% 时，每分钟 200 万输入 token 的限额可以承载约 1000 万。",
+    "下一个问题：有人在等这个任务吗？截止时间是周一。",
+    "没有用户在等的工作走 Message Batches：半价、不占实时限额、每批最多 10 万个请求。",
+    "batch 可能要 24 小时，所以交互式问题仍走实时。",
+    "然后保护其他租户。",
+    "在 API 前加带准入控制的队列，让突发排队而不是失败。",
+    "给每个租户独立配额。提高组织限额只会给吵闹邻居更多空间。",
+    "考试喜欢的两个细节：输出 token 限额计的是实际生成的 token，不是 max_tokens；花费上限的 429 没有 retry-after，等待也没用。",
+    "考试中先说出约束是哪个限额，然后缓存、batch、排队或隔离。更猛地重试永远不是答案。"
+  ],
+  "cards": [
+    { "q": "Do cache reads count toward ITPM?", "a": "No. input_tokens and cache_creation_input_tokens do; cache_read_input_tokens do not.", "zh": "不计入。" },
+    { "q": "Does max_tokens count toward OTPM?", "a": "No. OTPM counts tokens actually generated.", "zh": "不计入，只计实际生成。" },
+    { "q": "Message Batches: price, size, timing?", "a": "50% price; up to 100,000 requests or 256 MB; most finish under an hour; expire at 24 hours; results kept 29 days.", "zh": "半价；10 万请求或 256 MB；多数 1 小时内；24 小时过期；结果保留 29 天。" },
+    { "q": "One tenant's job causes 429s for others. Fix?", "a": "Per-tenant quotas and queues at the gateway (or workspace limits), and move bulk work to batches.", "zh": "按租户配额和队列，批量任务走 batch。" },
+    { "q": "What is backpressure?", "a": "Making clients slow down (queue, admission control) instead of letting them retry harder.", "zh": "让客户端放慢，而不是更猛重试。" }
+  ],
+  "items": [
+    {
+      "id": "D2.2-q1", "tag": "D2 · Scale and Throughput",
+      "stem": "FM Insight serves 9 tenants through one Claude organization on the first-party API. At quarter-end the shipbuilding office starts a job mapping 180,000 historical CVN 79 lines, due Monday. Analysts in other tenants then see 429 rate_limit_error on interactive questions. Each mapping call sends an identical 7,000-token system prompt and skill block with no cache breakpoint, plus about 300 tokens of line data. The on-call engineer proposes doubling retries.",
+      "evidence": ["org ITPM usage: 98% of limit", "org RPM usage: 31% of limit", "429 detail: input tokens per minute exceeded", "cache_read_input_tokens: 0"],
+      "ask": "Which TWO actions most directly relieve the constraint while meeting all tenants' needs?",
+      "select": 2,
+      "options": [
+        { "t": "Cache the shared system prompt and skill block so most input on each mapping call is read from cache.", "ok": true, "why": "ITPM binds, and cache reads do not count toward ITPM. This cuts the job's ITPM usage by most of its prompt." },
+        { "t": "Move the 180,000-line job to the Message Batches API, since no one needs results before Monday.", "ok": true, "why": "Work with no waiting user belongs in batches: half price and outside realtime limits, freeing capacity for analysts." },
+        { "t": "Double the retry count with wider backoff so analyst requests eventually succeed.", "ok": false, "mis": "M2", "why": "Retries add demand to a bucket that is already empty." },
+        { "t": "Lower max_tokens on mapping calls to reduce token usage against the limit.", "ok": false, "why": "The binding limit is input tokens; and max_tokens does not count toward OTPM either." }
+      ],
+      "takeaway": "Name the binding limit, then reduce demand on it: cache for ITPM, batch for non-realtime work."
+    },
+    {
+      "id": "D2.2-q2", "tag": "D2 · Scale and Throughput",
+      "stem": "Every weekday at 14:00 one FM Insight tenant runs a scheduled refresh that sends about 4,000 realtime requests in 3 minutes. During that window other tenants' analysts get 429s; outside it, usage is about 40% of the organization's limits. The tenant says the refresh must finish within 20 minutes of starting. Leadership proposes requesting a higher organization tier to end the problem.",
+      "evidence": ["429s: 14:00-14:05 only, other tenants", "organization usage outside window: ~40%"],
+      "ask": "What is the most appropriate fix?",
+      "select": 1,
+      "options": [
+        { "t": "Enforce a per-tenant quota with a queue at the gateway so the refresh is spread over its 20-minute window without starving other tenants.", "ok": true, "why": "The problem is a burst from one tenant against a shared limit. Isolation and admission control spread it within the deadline." },
+        { "t": "Request a higher organization tier so the burst fits under the limit.", "ok": false, "why": "It gives the noisy neighbor more room to grow and does not protect others from the next burst." },
+        { "t": "Move the refresh to the Message Batches API to take it out of realtime limits.", "ok": false, "why": "Batches can take up to 24 hours, which does not meet the 20-minute requirement." },
+        { "t": "Add exponential backoff with jitter to all tenants' clients so retries spread out during the burst.", "ok": false, "mis": "M2", "why": "Other tenants still lose capacity to the burst; backoff only spreads their failures." }
+      ],
+      "takeaway": "Bursty tenants need quotas and queues, not a bigger shared bucket."
+    },
+    {
+      "id": "D2.2-q3", "tag": "D2 · Scale and Throughput",
+      "stem": "The CVN 79 narrative generator writes long cost narratives, about 3,500 output tokens each, for analysts who wait for them. At peak it hits OTPM limits and returns 429s. A developer proposes reducing `max_tokens` from 8,000 to 4,000 to 'reserve less output capacity.' Analysts say the narratives contain three sections, and the third (a 2,000-token methodology appendix) is rarely read. Input prompts are already cached.",
+      "evidence": ["429 detail: output tokens per minute exceeded", "average output: 3,480 tokens", "ITPM usage: 35%"],
+      "ask": "What change most directly reduces the OTPM constraint?",
+      "select": 1,
+      "options": [
+        { "t": "Generate the methodology appendix only on request, shortening typical outputs to about 1,500 tokens.", "ok": true, "why": "OTPM counts tokens actually generated. Producing less output on most requests directly reduces OTPM use." },
+        { "t": "Lower max_tokens from 8,000 to 4,000 so less output capacity is reserved per request.", "ok": false, "why": "max_tokens does not count toward OTPM; outputs average 3,480 tokens, so this changes nothing." },
+        { "t": "Cache more of the prompt to free up token throughput.", "ok": false, "why": "Caching relieves ITPM, which is at 35%. The binding limit is output." },
+        { "t": "Move narrative generation to the Batch API to remove it from realtime limits.", "ok": false, "why": "Analysts are waiting; batches can take up to 24 hours." }
+      ],
+      "takeaway": "For OTPM, generate fewer tokens. The max_tokens setting is not what is counted."
+    }
+  ],
+  "links": ["D2.1", "D6.1", "D3.2", "D2.3"]
+}
