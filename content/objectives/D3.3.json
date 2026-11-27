@@ -1,0 +1,237 @@
+{
+  "id": "D3.3",
+  "domain": "D3",
+  "title": "Trace Analysis at Scale",
+  "zh": "规模化 trace 分析",
+  "guide": "Analyzing high-volume trace data using sampling strategies, aggregation, and failure-cohort analysis to surface and quantify systemic issues that are not visible in individual traces.",
+  "level": "untested",
+  "minutes": 30,
+  "hook": "You have 400,000 traces from last week and a failure rate of 2.1%. Reading failed traces one by one will show you 8,400 different-looking stories. Grouping them will show you one cause. This mission is about how to group.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "8,400 failures, one cause",
+      "body": [
+        "The CVN 79 agent processed about 400,000 contract lines last week. 2.1% failed recon_checker validation. The on-call engineer opens 20 failed traces and finds 20 different-looking problems: a long narrative here, an odd contract number there, a slow tool call, a short answer. Each trace has a plausible local explanation. None of them generalizes.",
+        "Then she groups all failures by prompt version, model, tenant, tool, and input type, and compares failure rates per group. Every dimension is flat except one: lines whose source system is the legacy feeder fail at 19%, while all other sources fail at 0.4%. The legacy feeder sends amounts as text with commas. One cause, hiding in 8,400 traces that each looked unique.",
+        "That is failure-cohort analysis. It finds systemic issues that are invisible in any single trace."
+      ],
+      "zh": "上周 CVN 79 处理了约 40 万行，2.1% 未通过 recon_checker。值班工程师打开 20 条失败 trace，看到 20 种看似不同的问题，每个都有局部解释，但都无法推广。她把所有失败按 prompt 版本、模型、租户、工具、输入类型分组比较失败率：只有一个维度跳变，来自旧前端系统的行失败率 19%，其他来源 0.4%。旧系统把金额作为带逗号的文本发送。一个原因藏在 8400 条看似各不相同的 trace 里，这就是失败群组分析。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: why single traces mislead",
+      "body": [
+        "A single trace answers \"what happened in this request?\" It cannot answer \"why do 2% of requests fail?\" because every request differs in many ways at once. Whatever you notice first in one trace becomes a suspect, and humans are very good at building a story around it.",
+        "At scale you need **aggregation**: turn spans into rows with dimensions (tenant, prompt version, model, tool, input type, document type, time) and outcomes (pass/fail, latency, cost), then compute rates per group. The question changes from \"what is wrong with this trace?\" to \"which group fails more than the others?\"",
+        "This depends entirely on the instrumentation from D3.1. If spans do not carry the prompt version or input source as attributes, you cannot group by them."
+      ],
+      "zh": "单条 trace 能回答\"这个请求发生了什么\"，不能回答\"为什么 2% 的请求失败\"，因为每个请求同时在很多方面不同，人会围绕最先注意到的东西编故事。规模化需要聚合：把 span 转成带维度（租户、prompt 版本、模型、工具、输入类型、时间）和结果（通过与否、延迟、成本）的行，按组计算比率。问题从\"这条 trace 哪里错了\"变成\"哪一组比其他组失败更多\"。前提是 D3.1 的埋点带上了这些属性。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How failure-cohort analysis works",
+      "body": [
+        "**Step 1: define the outcome.** A clear pass/fail per trace: validation failed, judge score below threshold, refusal, timeout.",
+        "**Step 2: list the dimensions** your spans carry: tenant, prompt version, model version, tool and tool version, input source, document type, region or platform, hour of day.",
+        "**Step 3: compute the failure rate per value of each dimension** and compare it with the baseline rate. The dimension where one value's rate jumps far above the rest is your lead. A dimension where every value sits near the baseline is not involved.",
+        "**Step 4: check that the lead explains the count.** If the legacy feeder accounts for 7,900 of 8,400 failures, it explains the problem. If the top cohort explains only 300 of 8,400, keep looking; you may have several causes.",
+        "**Step 5: only now read individual traces**, from inside the cohort. Pick a few failures and a few successes from the same cohort to see what differs. That is where you find the commas.",
+        "This is answer pattern **P5: find the evidence that explains the numbers**. A recent config change, a scary log line, or a slow span is a hypothesis until it matches the failure count."
+      ],
+      "zh": "第一步定义结果（每条 trace 是否失败）；第二步列出 span 带的维度；第三步按每个维度的每个取值计算失败率并与基线比较，某个取值远高于其他的维度就是线索；第四步检查线索能否解释失败数量，如果顶部群组只解释 300/8400，就还有别的原因；第五步才在群组内读单条 trace，对比同组的失败和成功。这就是答题模式 P5：找出能解释数字的证据。"
+    },
+    {
+      "id": "sampling", "kind": "how",
+      "title": "Sampling: keep what you need, at a cost you can afford",
+      "body": [
+        "Storing every span of every request forever is expensive. Sampling decides which traces you keep.",
+        "**Head-based sampling** decides at the start of a request (keep 1 in 20). It is cheap but blind: it throws away 95% of failures along with 95% of successes.",
+        "**Tail-based sampling** decides after the request finishes, so it can keep **all errors, all slow requests, all refusals, and all judge failures**, plus a uniform sample of normal traffic. The uniform sample is essential: cohort analysis compares failure rates against a baseline, and you cannot compute a baseline from failures alone.",
+        "Under privacy limits (D3.1), sample **metadata, not content**. You can keep 100% of metadata spans cheaply and capture content only for a small, controlled subset inside the boundary.",
+        "Stratify the uniform sample by tenant and task type so small tenants and rare task types still appear. A 1% sample of a tenant with 200 requests a week is two traces."
+      ],
+      "zh": "头部采样在请求开始时决定，便宜但盲目，会丢掉 95% 的失败。尾部采样在请求结束后决定，可以保留全部错误、慢请求、拒绝和 judge 不通过，再加均匀的正常流量样本；均匀样本必不可少，因为群组分析要和基线比较。隐私限制下采元数据而不是内容。均匀样本按租户和任务类型分层，让小租户和罕见任务也能出现。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why it is designed this way",
+      "body": [
+        "**Systemic problems hide in variety.** When a cause affects one segment, failures inside that segment still look different from each other, because the inputs differ. Only rates per segment reveal the common factor.",
+        "**Rates beat counts.** A tenant with the most failures may simply have the most traffic. Compare failure rate per group, not raw failure count.",
+        "**Explaining the count prevents false closure.** Teams often fix the first plausible cause, see a small improvement, and declare victory. Checking how much of the failure count the cohort explains tells you whether you found the cause or a cause."
+      ],
+      "zh": "系统性问题藏在多样性里：同一原因影响一个分段时，分段内的失败仍各不相同，只有按段的比率能揭示共同因素。比率胜过计数：失败最多的租户可能只是流量最大。检查群组能解释多少失败数量，能防止修了第一个看似合理的原因就宣布结案。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 agent",
+      "body": [
+        "Every CVN 79 span carries tenant, prompt version, model, tool version, and `source_system` (the feeder that produced the line). Tail-based sampling keeps all failed and refused runs and 5% of normal runs, stratified by tenant. A weekly cohort report ranks dimensions by how far their worst value sits above baseline.",
+        "In the story the report shows `source_system=legacy_feeder` at 19% against a 0.4% baseline, accounting for 94% of failures. Reading ten failures and ten successes from that cohort shows the commas in the amount text. The fix goes into the `get_cost_lines` tool contract, a regression case goes into the eval suite, and a monitor on failure rate per source system is added."
+      ],
+      "zh": "CVN 79 的每个 span 都带租户、prompt 版本、模型、工具版本和 source_system。尾部采样保留所有失败和拒绝的运行，加上按租户分层的 5% 正常运行。每周群组报告按最差取值高出基线的程度给维度排序。故事中 legacy_feeder 失败率 19%，基线 0.4%，占全部失败的 94%。在该群组内对比 10 条失败和 10 条成功，就看到了金额文本里的逗号。修复放进 get_cost_lines 的工具契约，并补回归用例和按来源系统的失败率监控。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Stems give you aggregate numbers across several dimensions plus one or two tempting single-trace details. The right option names the dimension whose rate jumps and that explains most of the failures. Distractors point at a recent change that is flat across cohorts, at the largest tenant by raw count, or at an alarming log line from one trace.",
+        "Sampling items ask which strategy keeps enough failures to analyze and enough normal traffic for a baseline, within a cost or privacy constraint. The answer is tail-based for errors plus a stratified uniform sample, metadata only when content is restricted."
+      ],
+      "zh": "题干给出多个维度的聚合数据，再加一两个诱人的单条 trace 细节。正确选项指出比率跳变且能解释大部分失败的维度。干扰项指向在各群组间持平的最近变更、按原始计数最多的大租户、或某条 trace 里吓人的日志。采样题问哪种策略既保留足够失败又有基线：尾部采样保留错误，加分层均匀样本，内容受限时只采元数据。"
+    }
+  ],
+  "rules": [
+    { "en": "Do not diagnose a systemic failure rate from individual traces; group first.", "zh": "不要从单条 trace 诊断系统性失败率，先分组。" },
+    { "en": "Compare failure rates per value of each dimension against the baseline; the dimension that jumps is the lead.", "zh": "按每个维度取值比较失败率与基线，跳变的维度就是线索。" },
+    { "en": "Use rates, not raw counts; the biggest tenant often has the most failures simply because it has the most traffic.", "zh": "用比率不用原始计数；最大的租户失败最多往往只是流量最大。" },
+    { "en": "Confirm the cohort explains most of the failure count before you call it the cause.", "zh": "确认群组能解释大部分失败数量，才称其为原因。" },
+    { "en": "Read individual traces only inside the cohort, comparing failures with successes.", "zh": "只在群组内阅读单条 trace，对比失败与成功。" },
+    { "en": "Tail-sample all errors, slow, refused, and judge-failed traces, plus a stratified uniform sample for the baseline.", "zh": "尾部采样保留所有错误、慢、拒绝、judge 不通过的 trace，再加分层均匀样本做基线。" },
+    { "en": "Under privacy limits, sample metadata, not content.", "zh": "隐私限制下采元数据，不采内容。" }
+  ],
+  "traps": [
+    { "trap": "Read the 20 most recent failed traces and fix what they have in common.", "move": "Group all failures by dimension and compare rates first.", "why": "A handful of traces cannot reveal a factor that only shows up as a rate difference." },
+    { "trap": "Blame the latest config change because it is recent.", "move": "Check whether failure rates differ before and after it; if flat, drop it.", "why": "Recency is not evidence.", "mis": "M15" },
+    { "trap": "Target the tenant with the most failures.", "move": "Compare failure rate per tenant.", "why": "Raw counts track traffic volume." },
+    { "trap": "Keep only failed traces to save storage.", "move": "Keep failures plus a uniform sample of normal traffic.", "why": "Without normal traffic there is no baseline to compare rates against." },
+    { "trap": "Head-sample 5% of all traffic.", "move": "Tail-sample all failures plus a stratified uniform sample.", "why": "Head sampling throws away 95% of the failures you need." }
+  ],
+  "cues": ["thousands of failed traces, each looks different", "2% failure rate", "not visible in individual traces", "which dimension", "sampling budget", "largest tenant has the most failures"],
+  "scene": {
+    "title": "Cohort analysis over 400k traces",
+    "nodes": [
+      { "id": "all", "x": 500, "y": 70, "w": 230, "label": "400,000 traces", "sub": "2.1% fail", "kind": "store" },
+      { "id": "one", "x": 150, "y": 200, "w": 190, "label": "Read 20 traces", "sub": "20 stories", "kind": "alert" },
+      { "id": "dims", "x": 500, "y": 200, "w": 230, "label": "Group by dimension", "sub": "rate per value", "kind": "gate" },
+      { "id": "pv", "x": 150, "y": 350, "w": 150, "label": "prompt ver", "sub": "flat", "kind": "box" },
+      { "id": "mdl", "x": 330, "y": 350, "w": 150, "label": "model", "sub": "flat", "kind": "box" },
+      { "id": "ten", "x": 510, "y": 350, "w": 150, "label": "tenant", "sub": "flat (by rate)", "kind": "box" },
+      { "id": "src", "x": 700, "y": 350, "w": 170, "label": "source_system", "sub": "legacy 19% vs 0.4%", "kind": "box" },
+      { "id": "explain", "x": 700, "y": 480, "w": 210, "label": "Explains 94%", "sub": "of failures", "kind": "gate" },
+      { "id": "inside", "x": 360, "y": 480, "w": 220, "label": "Read inside cohort", "sub": "fail vs pass → commas", "kind": "tool" },
+      { "id": "tail", "x": 870, "y": 200, "w": 170, "label": "Tail sampling", "sub": "all fails + uniform", "kind": "tool" }
+    ],
+    "edges": [
+      { "id": "e1", "from": "all", "to": "one", "dashed": true }, { "id": "e2", "from": "all", "to": "dims" },
+      { "id": "e3", "from": "dims", "to": "pv" }, { "id": "e4", "from": "dims", "to": "mdl" }, { "id": "e5", "from": "dims", "to": "ten" }, { "id": "e6", "from": "dims", "to": "src" },
+      { "id": "e7", "from": "src", "to": "explain" }, { "id": "e8", "from": "explain", "to": "inside" }, { "id": "e9", "from": "tail", "to": "all", "label": "feeds" }
+    ],
+    "steps": [
+      { "line": 0, "show": ["all"], "hi": ["all"] },
+      { "line": 1, "show": ["one", "e1"], "warn": ["one"], "caption": "Every trace looks different" },
+      { "line": 3, "strike": ["one", "e1"], "show": ["dims", "e2"], "hi": ["dims"], "caption": "Group, then compare rates" },
+      { "line": 5, "show": ["pv", "mdl", "ten", "e3", "e4", "e5"], "ok": ["pv", "mdl", "ten"], "caption": "Flat dimensions are innocent" },
+      { "line": 7, "show": ["src", "e6"], "bad": ["src"], "caption": "One value jumps" },
+      { "line": 9, "show": ["explain", "e7"], "hi": ["explain"], "caption": "Does it explain the count?" },
+      { "line": 11, "show": ["inside", "e8"], "hi": ["inside"], "caption": "Now read traces, inside the cohort" },
+      { "line": 13, "show": ["tail", "e9"], "hi": ["tail"], "caption": "Keep all failures + a baseline" },
+      { "line": 16, "ok": ["dims", "explain", "inside", "tail"], "caption": "P5: evidence that explains the numbers" }
+    ]
+  },
+  "narration": [
+    "Last week the CVN 79 agent processed four hundred thousand contract lines. Two point one percent failed validation.",
+    "The engineer opens twenty failed traces and finds twenty different stories. A long narrative. An odd contract number. A slow tool call.",
+    "Each story is plausible. None of them generalizes.",
+    "So she stops reading traces and starts grouping them.",
+    "Every span carries dimensions. Tenant. Prompt version. Model. Tool version. Source system.",
+    "For each dimension, compute the failure rate for each value, and compare it to the baseline.",
+    "Prompt version, flat. Model, flat. Tenant, flat once you compare rates instead of raw counts.",
+    "Source system is different. Lines from the legacy feeder fail at nineteen percent. Everything else fails at zero point four.",
+    "That is the lead. But a lead is not yet a cause.",
+    "Check that it explains the numbers. The legacy feeder accounts for ninety four percent of all failures. It does.",
+    "Only now do you read individual traces, and only inside that cohort.",
+    "Compare a few failures with a few successes from the same feeder. The difference jumps out. Amounts arrive as text with commas.",
+    "To do this at all, you need the right traces stored.",
+    "Tail based sampling decides after each request finishes. Keep every failure, every slow request, every refusal, plus a uniform sample of normal traffic.",
+    "That uniform sample is the baseline. Without it, there is no rate to compare against.",
+    "Under privacy rules, sample the metadata, not the content.",
+    "On the exam, this is pattern P five. Find the evidence that explains the numbers. A recent change or a scary log line is only a hypothesis until it matches the count."
+  ],
+  "narrationZh": [
+    "上周 CVN 79 agent 处理了 40 万行合同数据，2.1% 未通过校验。",
+    "工程师打开 20 条失败 trace，看到 20 个不同的故事：长叙述、奇怪的合同号、慢的工具调用。",
+    "每个故事都说得通，但都无法推广。",
+    "于是她不再逐条看 trace，而是开始分组。",
+    "每个 span 都带维度：租户、prompt 版本、模型、工具版本、来源系统。",
+    "对每个维度的每个取值计算失败率，与基线比较。",
+    "prompt 版本持平，模型持平，租户按比率比较也持平。",
+    "来源系统不同：旧前端系统的行失败率 19%，其他都是 0.4%。",
+    "这是线索，但线索还不是原因。",
+    "检查它能否解释数字：旧系统占全部失败的 94%。可以。",
+    "这时才去读单条 trace，而且只读这个群组里的。",
+    "对比同一来源的几条失败和几条成功，差异一目了然：金额以带逗号的文本传入。",
+    "要做到这些，必须先存下正确的 trace。",
+    "尾部采样在请求结束后决定：保留每个失败、慢请求、拒绝，再加正常流量的均匀样本。",
+    "均匀样本就是基线，没有它就无从比较比率。",
+    "隐私限制下，采元数据，不采内容。",
+    "考试中，这是答题模式 P5：找出能解释数字的证据。最近的变更或吓人的日志在对上数量之前都只是假设。"
+  ],
+  "cards": [
+    { "q": "Why can't you diagnose a 2% failure rate by reading failed traces?", "a": "Each failure differs in many ways; the common factor only appears as a rate difference between groups.", "zh": "每个失败在很多方面都不同，共同因素只在组间比率差异中出现。" },
+    { "q": "What are the steps of failure-cohort analysis?", "a": "Define the outcome, list dimensions, compute failure rate per value vs baseline, confirm the cohort explains the count, then read traces inside the cohort.", "zh": "定义结果、列维度、按取值算失败率对比基线、确认能解释数量、在群组内读 trace。" },
+    { "q": "Tail-based vs head-based sampling?", "a": "Head decides at request start (blind to outcome). Tail decides after completion, so it can keep all failures, slow and refused requests, plus a uniform baseline sample.", "zh": "头部在开始时决定；尾部在结束后决定，可保留所有失败加基线样本。" },
+    { "q": "Why keep a uniform sample of successful traffic?", "a": "Cohort analysis compares failure rates against a baseline. Failures alone cannot give you a rate.", "zh": "群组分析需要基线来比较比率。" },
+    { "q": "The largest tenant has the most failures. Is it the cause?", "a": "Not by itself. Compare failure rate per tenant; raw counts track traffic.", "zh": "不一定，要比较每个租户的失败率。" }
+  ],
+  "items": [
+    {
+      "id": "D3.3-q1", "tag": "D3 · Trace Analysis at Scale",
+      "stem": "Over seven days the CVN 79 agent processed 410,000 contract lines on the first-party API, and 2.0% failed recon_checker validation. A cohort report was generated from tail-sampled traces plus a 5% stratified baseline sample. The team also deployed a new log format on day 3 and the largest tenant, the program office, generated 3,100 of the failures. The incident review is in an hour and the manager wants one cause with evidence.",
+      "evidence": ["failure rate by prompt version: v13 2.0% · v14 2.1%", "by tenant: program office 2.0% (3,100 fails) · others 1.9-2.1%", "by source_system: legacy_feeder 18.6% · erp_core 0.4% · contracts_db 0.5%", "legacy_feeder share of all failures: 92%", "by day: flat before and after day 3"],
+      "ask": "Which finding should the team present as the cause?",
+      "select": 1, "pattern": "P5",
+      "options": [
+        { "t": "Lines from the legacy feeder fail at about 46 times the baseline rate and account for 92% of failures.", "ok": true, "why": "It is the only dimension with a large rate jump, and it explains almost the whole failure count." },
+        { "t": "The program office tenant, because it produced the most failures of any tenant this week.", "ok": false, "why": "Its failure rate matches other tenants. It has the most failures because it has the most traffic." },
+        { "t": "The new log format deployed on day 3, since it was the only change during the window.", "ok": false, "mis": "M15", "why": "Failure rates are flat before and after day 3. A change that does not move the rate is not the cause." },
+        { "t": "Prompt version v14, since its failure rate is higher than v13's.", "ok": false, "why": "2.1% vs 2.0% is noise-level, and it cannot explain 92% of failures concentrated in one source." }
+      ],
+      "takeaway": "The cause is the cohort whose rate jumps and that explains most of the count. Recency and raw volume are not evidence."
+    },
+    {
+      "id": "D3.3-q2", "tag": "D3 · Trace Analysis at Scale",
+      "stem": "FM Insight's trace storage budget allows about 8% of CVN 79 traces to be kept with full span detail. Today the team head-samples 8% of requests at random. Failures run at about 1.5%, and the team wants to do weekly failure-cohort analysis. Several small tenants send fewer than 300 requests a week. Content capture is not allowed for CUI.",
+      "evidence": ["requests/week: ~420,000", "failures kept today: ~8% of failures"],
+      "ask": "Which TWO changes to the sampling design best support cohort analysis within the budget?",
+      "select": 2,
+      "options": [
+        { "t": "Switch to tail-based sampling that keeps every failed, refused, slow, and judge-failed trace.", "ok": true, "why": "Cohort analysis needs the failures. Keeping all of them costs about 1.5% of traffic, well within budget." },
+        { "t": "Use the remaining budget for a uniform baseline sample stratified by tenant and task type, storing metadata only.", "ok": true, "why": "The baseline makes rates comparable, stratification keeps small tenants visible, and metadata-only respects the CUI rule." },
+        { "t": "Keep only failed traces and drop all successful traffic to save storage for richer failure detail.", "ok": false, "why": "Without successful traffic there is no baseline rate; you cannot tell which cohort fails more." },
+        { "t": "Raise head sampling to 8% of each tenant's traffic and enable content capture for failures only.", "ok": false, "why": "Head sampling still discards most failures, and content capture violates the CUI rule." }
+      ],
+      "takeaway": "Tail-sample every failure, then spend the rest on a stratified metadata baseline."
+    },
+    {
+      "id": "D3.3-q3", "tag": "D3 · Trace Analysis at Scale",
+      "stem": "After fixing the legacy feeder parsing bug in `get_cost_lines`, the CVN 79 failure rate fell from 2.0% to 1.1%. The team lead wants to close the problem. The cohort report before the fix showed legacy_feeder at 18.6% accounting for 52% of failures, and also showed lines with document_type=modification at 6.8% against a 0.6% baseline, accounting for 39% of failures. An engineer read five failed modification traces and found nothing unusual.",
+      "evidence": ["post-fix failure rate: 1.1%", "post-fix by document_type: modification 6.7% · award 0.5% · option 0.6%"],
+      "ask": "What should the team conclude?",
+      "select": 1, "pattern": "P5",
+      "options": [
+        { "t": "A second systemic cause remains in modification documents; compare failures and successes inside that cohort to find it.", "ok": true, "why": "The modification cohort still fails at more than ten times baseline after the fix and explains most remaining failures. Five traces with nothing unusual is why you compare within the cohort instead." },
+        { "t": "The problem is solved; the remaining 1.1% is normal model variability across many different inputs.", "ok": false, "why": "Normal variability does not concentrate at 6.7% in one document type. The cohort shows a second cause." },
+        { "t": "The feeder fix was incomplete, since the failure rate did not return to baseline; reopen the parsing change.", "ok": false, "why": "The remaining failures are concentrated in a different dimension, not the feeder." },
+        { "t": "The five traces showed nothing unusual, so the modification cohort is a statistical artifact and can be ignored.", "ok": false, "why": "Individual traces in a cohort often look normal. The rate difference across 400,000 lines is the evidence." }
+      ],
+      "takeaway": "Check how much of the count each cohort explains. One fix may remove one of several causes."
+    },
+    {
+      "id": "D3.3-q4", "tag": "D3 · Trace Analysis at Scale",
+      "stem": "The CVN 79 team reports that 3% of analyst questions get answers rated wrong by the online judge. A senior engineer has reviewed 15 wrong answers by hand and believes the problem is long questions, because several of them were long. Spans carry question length bucket, tenant, prompt version, retrieval hit (whether the cited FMR chunk was in the retrieved set), and model. The team must choose where to spend next sprint.",
+      "evidence": ["wrong rate by length bucket: short 2.9% · medium 3.0% · long 3.2%", "wrong rate by retrieval hit: hit 0.8% · miss 24%", "retrieval miss share of wrong answers: 81%"],
+      "ask": "Where should the team focus first?",
+      "select": 1, "pattern": "P5",
+      "options": [
+        { "t": "Retrieval: answers fail 30 times more often when the needed chunk was not retrieved, and misses explain 81% of wrong answers.", "ok": true, "why": "The retrieval dimension has the large rate jump and explains most of the count. Question length is nearly flat." },
+        { "t": "Question length, since the senior engineer's review of 15 wrong answers found many were long.", "ok": false, "why": "Long questions fail at 3.2% vs 2.9% for short ones. The hand review saw a pattern that the rates do not support." },
+        { "t": "Generation: rewrite the answer prompt so the model declares uncertainty more often.", "ok": false, "why": "When retrieval hits, answers fail at only 0.8%. The generation step is mostly fine." },
+        { "t": "Model choice: move analyst questions to a larger model to reduce wrong answers across all buckets.", "ok": false, "why": "No evidence implicates the model; the failure is concentrated where the right source was never retrieved." }
+      ],
+      "takeaway": "A hand review of a few failures builds a story. Rates by dimension test it."
+    }
+  ],
+  "links": ["D3.1", "D4.1", "D2.4", "D8.1"]
+}

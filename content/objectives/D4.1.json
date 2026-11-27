@@ -1,0 +1,231 @@
+{
+  "id": "D4.1",
+  "domain": "D4",
+  "title": "Complex Failure Diagnosis",
+  "zh": "复杂故障诊断",
+  "guide": "Analyzing evidence from complex production failures, including multi-turn, multi-agent, and non-deterministic failures, to isolate the problem origin among model output, agent harness, tools, and data, including model refusals as a failure class and retrieval-grounding failures.",
+  "level": "weak",
+  "minutes": 45,
+  "hook": "When an agent gives a wrong answer, the model is the first suspect and usually the wrong one. The error can start in four places: the model's output, your harness code, a tool, or the data. This mission teaches you to walk the chain and find the first place the data went bad.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "The right number that arrived wrong",
+      "body": [
+        "In 9 of 140 nightly runs, the CVN 79 valuation draft reports the wrong executed total for a contract. The team's first instinct is the model: \"it is hallucinating totals.\" Someone proposes lowering the temperature of the drafting step. Someone else notes that the platform team changed a connection-pool setting the same week.",
+        "An engineer walks the trace for one failing run. `get_cost_lines` returned the correct lines and amounts. The mapping model call produced correct cost elements. The supervisor then summarized the results for the `recon_checker` subagent as a paragraph of text, and in this run the summary was cut off after 30 of 41 lines because the supervisor hit its output limit (`stop_reason: max_tokens`). `recon_checker` computed a correct total of the 30 lines it received. The drafting step reported that total faithfully.",
+        "Every model did its job correctly. The data went wrong at one hop: a prose handoff that could be truncated. She checks the other 8 failures: all 8 show the same truncation at the same hop. The connection-pool change explains none of them."
+      ],
+      "zh": "140 次夜间运行中有 9 次估值草稿报告的执行总额错误。第一反应是怪模型\"编造总额\"，有人提议降低起草步骤的 temperature，也有人指出同一周平台改了连接池设置。工程师逐跳查看一条失败 trace：get_cost_lines 返回正确；映射调用正确；supervisor 把结果写成一段文字交给 recon_checker，这次因为 max_tokens 在 41 行中的第 30 行处被截断；recon_checker 正确计算了收到的 30 行；起草步骤如实报告。每个模型都没错，数据在一个跳点上坏了：一个可能被截断的文字交接。其余 8 次失败全部在同一跳截断，连接池变更一个都解释不了。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: the four origins",
+      "body": [
+        "In a production agent, a wrong result can start in four layers. Naming them gives you a checklist.",
+        "**Model output:** the model was given correct, complete input and produced a wrong answer (a hallucinated figure, a wrong classification, a refusal, ignoring an instruction).",
+        "**Harness:** your own code around the model built the request wrong or handled the response wrong. Truncated handoffs, dropped tool results, messages in the wrong order, a stop reason that was never checked, a retry that resent the wrong context.",
+        "**Tools:** a tool returned wrong, partial, stale, or differently formatted data (amounts in thousands, a timeout returned as an empty list, a schema change).",
+        "**Data:** the source data itself was wrong or unexpected (a legacy feeder sending commas, a document in a new format, a duplicated record).",
+        "Refusals are their own failure class. First decide whether the refusal was **appropriate** for the input. Then read `stop_details` for the category: a `reasoning_extraction` refusal needs a prompt change, not a retry; others may go to a fallback model under policy (see D2.1). Retrieval-grounding failures split by stage: right document never retrieved (retrieval) vs retrieved and misused (generation) (see D2.4)."
+      ],
+      "zh": "错误结果可能起源于四层：模型输出（输入正确完整但答错、编造、拒绝、忽略指令）；harness（你自己的代码构造请求或处理响应出错，如截断的交接、丢失的工具结果、消息顺序错、没检查 stop reason）；工具（返回错误、部分、过期或格式不同的数据）；数据（源数据本身错误或意外）。拒绝是独立的一类失败：先判断拒绝是否合理，再看 stop_details 的类别，reasoning_extraction 要改 prompt 而不是重试。检索落地失败按阶段区分：没检索到（检索问题）还是检索到却用错（生成问题）。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to isolate the origin: hop-by-hop",
+      "body": [
+        "**Walk the chain in order** from the source of the data to the wrong output, and at every hop compare what went in with what came out. The **first hop where correct input becomes incorrect output is the origin.** Everything downstream of it is just faithfully passing a bad value along.",
+        "**Count, do not anecdote.** If 9 runs failed, check that your proposed origin appears in all 9 (or explains most of them) and is absent in successful runs. A cause that appears in 2 of 9 is at most one of several causes.",
+        "**Treat recent changes as hypotheses.** \"We changed X on Tuesday\" is a reason to check X, not evidence that X is the cause. If failure rates are flat before and after the change, or the failing hop does not touch X, drop it.",
+        "**For non-deterministic failures, measure a rate.** Run the same input many times or look at the failure rate across many traces. Replay stored traces (the exact inputs and tool outputs the agent saw) rather than regenerating them, because regenerating changes the data and the sampling. Then correlate the failure rate with versions, inputs, and hops.",
+        "**Check the harness for protocol bugs.** Deterministic 400 errors and odd stop reasons often come from message construction. In the user message that contains tool results, `tool_result` blocks must come first and any text after them; every `tool_use` needs a matching `tool_result` with the same `tool_use_id`. Text placed right after tool results can teach Claude to end its turn with an empty `end_turn`; retrying that unchanged does not help. A `pause_turn` must be continued by appending the content as an assistant message and resending with the same tools."
+      ],
+      "zh": "按顺序沿链路从数据源走到错误输出，每一跳比较输入和输出，第一个\"正确输入变成错误输出\"的跳点就是源头，之后的步骤只是忠实传递坏值。计数而不是讲故事：9 次失败中你的源头应出现在全部或大部分里，且在成功运行中不存在。最近的变更只是假设。非确定性故障要测失败率，重放已存的 trace 而不是重新生成。检查 harness 的协议错误：含 tool_result 的 user 消息里结果要在前、文字在后，每个 tool_use 要有同 id 的 tool_result；tool_result 后紧跟文字会导致空 end_turn；pause_turn 要把内容作为 assistant 消息追加后用同样的工具重发。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why the model is usually the wrong first suspect",
+      "body": [
+        "Models are the most visible and least understood component, so they collect blame. But a model can only answer from what it was given. In multi-step agents most of the moving parts are plain code and plain data: tool contracts, handoffs, message assembly, retries. These fail in ordinary, deterministic ways.",
+        "Changing model settings to fix a harness or tool bug has two costs. It does not fix the bug, and it changes a healthy component, so now you have two variables. That is why options like \"lower the temperature\" or \"switch to a larger model\" are frequent distractors when the evidence shows correct data at the model's input and wrong data at someone else's output.",
+        "The hop-by-hop method is also faster than it sounds. With spans per call (D3.1) and payload hashes on handoffs, you can usually find the first bad hop in a single trace and confirm it across the failing set in minutes."
+      ],
+      "zh": "模型最显眼也最不被理解，所以最常背锅。但模型只能根据给它的内容回答。多步骤 agent 里大部分活动部件是普通代码和数据：工具契约、交接、消息组装、重试，它们以普通、确定的方式失败。用调模型设置来修 harness 或工具的 bug 有两个代价：修不好，还改动了健康的组件，变量变成两个。所以当证据显示模型输入正确而别处输出错误时，\"降 temperature\"\"换更大模型\"常是干扰项。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 agent",
+      "body": [
+        "The CVN 79 chain is: source cost data → `get_cost_lines` → mapping model call → supervisor → handoff → `recon_checker` → drafting call → `post_valuation_draft` behind the approval gate. Each arrow is a hop with a span (D3.1).",
+        "The fix in the story is in the harness: the supervisor now passes line items to `recon_checker` as structured data with a schema, validated on receipt, instead of a prose summary (see D1.1 structured handoffs). A regression case with a 41-line contract joins the suite. A monitor alerts when the handoff payload's line count differs from the tool's line count.",
+        "Two other CVN 79 failures follow the same method. When totals were 1,000x off, the first bad hop was `get_cost_lines` returning thousands while the agent assumed dollars: a tool contract issue. When some FMR answers cited the wrong volume, the first bad hop was retrieval: the right volume was never in the retrieved set."
+      ],
+      "zh": "CVN 79 的链路：源成本数据 → get_cost_lines → 映射调用 → supervisor → 交接 → recon_checker → 起草调用 → 审批门后的 post_valuation_draft，每个箭头都是带 span 的一跳。故事中的修复在 harness：supervisor 改为用带 schema、接收方校验的结构化数据传给 recon_checker；加入 41 行合同的回归用例；交接载荷行数与工具行数不符时告警。另外两个故障用同一方法：总额差 1000 倍时第一个坏跳是 get_cost_lines 返回千元单位（工具契约问题）；FMR 回答引错卷时第一个坏跳是检索。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Stems give a multi-step failure with evidence at several hops, plus at least one distractor: a recent unrelated change, a loose but harmless schema, a latency change inside SLO. This is pattern **P5: find the evidence that explains the numbers.** Ask: at which hop does correct input first become wrong output, and does that explain N of M failures?",
+        "The correct option fixes that hop. Wrong options change the model (temperature, size, effort), act on the recent change, or rebuild a component the trace shows is healthy.",
+        "For refusal items, decide appropriateness first, then route by category. For 400s on follow-up calls, check message structure before blaming the tool schema."
+      ],
+      "zh": "题干给出多步骤失败和多个跳点的证据，外加至少一个干扰：无关的最近变更、宽松但无害的 schema、在 SLO 内的延迟变化。这是答题模式 P5：在哪一跳正确输入第一次变成错误输出，能否解释 N/M 次失败？正确选项修那一跳。错误选项改模型（temperature、规模、effort）、针对最近变更、或重建 trace 显示健康的组件。拒绝题先判断是否合理再按类别处理；后续调用出 400 时先查消息结构再怪工具 schema。"
+    }
+  ],
+  "rules": [
+    { "en": "Walk the chain hop by hop; the first hop where correct input becomes wrong output is the origin.", "zh": "逐跳检查；第一个正确输入变成错误输出的跳点就是源头。" },
+    { "en": "Classify the origin as model output, harness, tool, or data before choosing a fix.", "zh": "选择修复前，先把源头归类为模型输出、harness、工具或数据。" },
+    { "en": "A recent change is a hypothesis; it must match the failure count to be the cause.", "zh": "最近的变更只是假设，要对上失败数量才是原因。" },
+    { "en": "For non-deterministic failures, measure a rate over many runs and replay stored traces instead of regenerating.", "zh": "非确定性故障要在多次运行上测失败率，重放已存 trace 而不是重新生成。" },
+    { "en": "For refusals, decide whether the refusal is appropriate, then read `stop_details`; `reasoning_extraction` needs a prompt change.", "zh": "拒绝先判断是否合理，再看 stop_details；reasoning_extraction 要改 prompt。" },
+    { "en": "Deterministic 400s on follow-up calls usually mean message structure: tool_result blocks first, matching tool_use_id, text after.", "zh": "后续调用的确定性 400 通常是消息结构问题：tool_result 在前、id 对应、文字在后。" },
+    { "en": "Do not change a component the trace shows is healthy.", "zh": "不要改动 trace 显示健康的组件。" }
+  ],
+  "traps": [
+    { "trap": "Lower the temperature or raise effort on the model that produced the wrong output.", "move": "Check the model's input first; fix the first hop that went bad.", "why": "If the input was already wrong, the model faithfully reproduced it." },
+    { "trap": "Blame the configuration change made the same week.", "move": "Count failures per hop; drop changes that do not explain the count.", "why": "Recency is not causation.", "mis": "M15" },
+    { "trap": "Retry an empty end_turn unchanged.", "move": "Remove text placed right after tool_result blocks.", "why": "The message structure taught the model to stop." },
+    { "trap": "Blame the tool schema for a 400 on the follow-up call.", "move": "Check message structure: results first, ids matched.", "why": "Deterministic 400s usually come from message construction." },
+    { "trap": "Regenerate the failing run to debug it.", "move": "Replay the stored trace inputs and tool outputs.", "why": "Regeneration changes both data and sampling, hiding the failure." }
+  ],
+  "cues": ["correct at the tool, wrong in the report", "N of M runs", "truncated summary", "a config change the same week", "non-deterministic", "400 on the follow-up call", "empty end_turn", "model declined"],
+  "scene": {
+    "title": "Hop-by-hop origin isolation",
+    "nodes": [
+      { "id": "src", "x": 90, "y": 120, "w": 130, "label": "Cost data", "sub": "41 lines ✓", "kind": "store" },
+      { "id": "tool", "x": 260, "y": 120, "w": 150, "label": "get_cost_lines", "sub": "41 lines ✓", "kind": "tool" },
+      { "id": "map", "x": 450, "y": 120, "w": 150, "label": "Mapping call", "sub": "41 mapped ✓", "kind": "model" },
+      { "id": "sup", "x": 650, "y": 120, "w": 150, "label": "Supervisor", "sub": "prose summary", "kind": "box" },
+      { "id": "rc", "x": 650, "y": 300, "w": 160, "label": "recon_checker", "sub": "30 lines in", "kind": "model" },
+      { "id": "draft", "x": 430, "y": 300, "w": 150, "label": "Drafting call", "sub": "total of 30", "kind": "model" },
+      { "id": "out", "x": 220, "y": 300, "w": 160, "label": "Valuation draft", "sub": "wrong total", "kind": "alert" },
+      { "id": "temp", "x": 430, "y": 470, "w": 170, "label": "Lower temperature", "sub": "wrong layer", "kind": "alert" },
+      { "id": "pool", "x": 680, "y": 470, "w": 170, "label": "Conn-pool change", "sub": "0 of 9", "kind": "alert" },
+      { "id": "fix", "x": 900, "y": 210, "w": 160, "label": "Structured handoff", "sub": "schema + validate", "kind": "gate" }
+    ],
+    "edges": [
+      { "id": "h1", "from": "src", "to": "tool" }, { "id": "h2", "from": "tool", "to": "map" }, { "id": "h3", "from": "map", "to": "sup" },
+      { "id": "h4", "from": "sup", "to": "rc", "label": "max_tokens cut" }, { "id": "h5", "from": "rc", "to": "draft" }, { "id": "h6", "from": "draft", "to": "out" },
+      { "id": "h7", "from": "temp", "to": "draft", "dashed": true }, { "id": "h8", "from": "pool", "to": "rc", "dashed": true }, { "id": "h9", "from": "fix", "to": "rc", "label": "replace" }
+    ],
+    "steps": [
+      { "line": 0, "show": ["out"], "bad": ["out"], "caption": "9 of 140 runs: wrong total" },
+      { "line": 2, "show": ["temp", "pool"], "warn": ["temp", "pool"], "caption": "Two tempting suspects" },
+      { "line": 4, "show": ["src", "tool", "h1"], "ok": ["src", "tool"], "caption": "Walk the chain from the source" },
+      { "line": 5, "show": ["map", "h2"], "ok": ["map"] },
+      { "line": 6, "show": ["sup", "h3", "rc", "h4"], "bad": ["h4"], "hi": ["sup"], "caption": "First bad hop: truncated handoff" },
+      { "line": 8, "show": ["draft", "h5", "h6"], "ok": ["rc", "draft"], "caption": "Downstream is faithful" },
+      { "line": 10, "hi": ["h4"], "caption": "9 of 9 show the same cut" },
+      { "line": 11, "show": ["h8"], "strike": ["pool", "h8"], "caption": "Explains 0 of 9" },
+      { "line": 13, "show": ["h7"], "strike": ["temp", "h7"], "caption": "Healthy layer: leave it" },
+      { "line": 15, "show": ["fix", "h9"], "ok": ["fix"], "caption": "Fix the hop" }
+    ]
+  },
+  "narration": [
+    "In nine of a hundred forty nightly runs, the CVN 79 valuation draft reports the wrong total.",
+    "The first instinct is to blame the model. It must be making numbers up.",
+    "Someone suggests lowering the temperature. Someone else points out a connection pool change the same week.",
+    "Both are guesses. Here is the method. Walk the chain, one hop at a time, and compare what goes in with what comes out.",
+    "The source data has forty one lines. Get cost lines returns all forty one, correctly.",
+    "The mapping call maps all forty one correctly.",
+    "Then the supervisor writes a prose summary for the recon checker. In this run it hit its output limit, and the summary stopped after thirty lines.",
+    "That is the first hop where correct input became wrong output. That is the origin.",
+    "Everything after it worked. The recon checker summed the thirty lines it received. The draft reported that total faithfully.",
+    "Now check the count. Does this explain all nine failures?",
+    "All nine show the same truncation at the same hop. It explains the numbers.",
+    "The connection pool change explains none of them. A recent change is only a hypothesis.",
+    "And lowering the temperature would have changed a healthy model and fixed nothing.",
+    "So the origin was the harness, not the model, the tool, or the data.",
+    "The other origins are checked the same way. A tool returning thousands instead of dollars. A retrieval step that never found the right volume.",
+    "The fix goes where the data went bad. A structured handoff with a schema, validated by the receiver.",
+    "On the exam, this is pattern P five. Find the hop that explains the count, and fix that hop."
+  ],
+  "narrationZh": [
+    "140 次夜间运行中有 9 次，CVN 79 估值草稿的总额是错的。",
+    "第一反应是怪模型：它在编数字。",
+    "有人建议降低 temperature，也有人指出同一周改过连接池。",
+    "都是猜测。方法是：沿链路一跳一跳地比较输入和输出。",
+    "源数据 41 行，get_cost_lines 正确返回全部 41 行。",
+    "映射调用 41 行全部正确。",
+    "然后 supervisor 为 recon_checker 写了一段文字摘要。这次它触到输出上限，摘要在第 30 行停了。",
+    "这是第一个正确输入变成错误输出的跳点，也就是源头。",
+    "之后都正常：recon_checker 把收到的 30 行加总，草稿如实报告。",
+    "再核对数量：它能解释全部 9 次失败吗？",
+    "9 次都在同一跳出现同样的截断。能解释数字。",
+    "连接池变更一次都解释不了。最近的变更只是假设。",
+    "降 temperature 只会改动一个健康的模型，什么也修不好。",
+    "所以源头是 harness，不是模型、工具或数据。",
+    "其他源头也这样查：工具返回千元而不是美元；检索从未找到正确的卷。",
+    "修复放在数据变坏的地方：带 schema、由接收方校验的结构化交接。",
+    "考试中，这是答题模式 P5：找到能解释数量的跳点，修那一跳。"
+  ],
+  "cards": [
+    { "q": "What are the four origins of an agent failure?", "a": "Model output, harness, tools, data.", "zh": "模型输出、harness、工具、数据。" },
+    { "q": "How do you find the origin of a wrong result in a multi-step agent?", "a": "Walk hop by hop; the first hop where correct input becomes wrong output is the origin. Confirm it explains the failure count.", "zh": "逐跳检查，第一个变坏的跳点；确认能解释失败数。" },
+    { "q": "How should you debug a non-deterministic failure?", "a": "Measure the failure rate over many runs; replay stored traces instead of regenerating; correlate with versions and inputs.", "zh": "测失败率、重放已存 trace、与版本和输入关联。" },
+    { "q": "A follow-up call after tool use returns 400 every time. First check?", "a": "Message structure: tool_result blocks first, each matching a tool_use_id, text after.", "zh": "消息结构：结果在前、id 对应、文字在后。" },
+    { "q": "What does a `reasoning_extraction` refusal require?", "a": "A prompt change, not a retry.", "zh": "改 prompt，不是重试。" },
+    { "q": "Why is 'lower the temperature' often a distractor?", "a": "If the model's input was already wrong, changing its settings fixes nothing and alters a healthy component.", "zh": "输入已错时改模型设置无效，还改动健康组件。" }
+  ],
+  "items": [
+    {
+      "id": "D4.1-q1", "tag": "D4 · Complex Failure Diagnosis",
+      "stem": "In 11 of 160 nightly CVN 79 runs this week, the valuation draft's executed total is lower than finance's figure. Traces show `get_cost_lines` returning complete line sets in all runs and the mapping calls ending `end_turn` with all lines mapped. In the 11 failing runs, the supervisor's text summary passed to `recon_checker` ends with `stop_reason: max_tokens` and covers 60-75% of lines; in passing runs it ends `end_turn`. The platform team raised the connection-pool size on Tuesday, and drafting-call latency rose 0.4 s, still within SLO.",
+      "evidence": ["failing runs: supervisor summary max_tokens 11/11", "passing runs: supervisor summary end_turn 149/149", "contracts in failing runs: 38-52 lines; passing: 4-35 lines"],
+      "ask": "Which change most directly fixes the problem?",
+      "select": 1, "pattern": "P5",
+      "options": [
+        { "t": "Pass line items from the supervisor to recon_checker as structured data with a schema validated on receipt, instead of a prose summary.", "ok": true, "why": "The first bad hop is the truncated prose handoff, and it explains 11 of 11 failures. A validated structured handoff removes the truncation path." },
+        { "t": "Lower the temperature on the drafting call so it reports totals more consistently.", "ok": false, "why": "The drafting call faithfully reports what recon_checker computed. Its input was already wrong." },
+        { "t": "Revert Tuesday's connection-pool change, since failures appeared the same week.", "ok": false, "mis": "M15", "why": "Nothing in the evidence links the pool to truncation; the hop that fails is a stop_reason in the supervisor." },
+        { "t": "Switch recon_checker to a larger model so it can infer missing lines from context.", "ok": false, "why": "recon_checker computed correctly from what it received; a larger model cannot recover data that never arrived." }
+      ],
+      "takeaway": "Find the first hop that turns good input into bad output, and confirm it explains the count."
+    },
+    {
+      "id": "D4.1-q2", "tag": "D4 · Complex Failure Diagnosis",
+      "stem": "After a refactor of the CVN 79 harness, every second model call in runs that use tools fails with HTTP 400 invalid_request_error. First calls succeed and request `get_cost_lines`. The refactor moved the tool runner into a shared library and added a line of text before tool results saying 'Here are the results:' to help the model. A developer believes the `get_cost_lines` input schema is the problem, because it was also edited to add an optional `fiscal_year` field.",
+      "evidence": ["call 1: 200, stop_reason tool_use", "call 2: 400 in 100% of runs with tools", "user message on call 2: [text 'Here are the results:', tool_result id=toolu_…]"],
+      "ask": "What is the most likely origin of the 400s?",
+      "select": 1,
+      "options": [
+        { "t": "Harness message construction: the user message puts text before the tool_result block, but tool_result blocks must come first.", "ok": true, "why": "A deterministic 400 on exactly the follow-up call, with text before tool_result in the logged message, points at message structure in the harness." },
+        { "t": "The edited tool input schema: adding an optional field made the tool definition invalid.", "ok": false, "why": "An invalid tool definition would fail the first call, which sends the tools. The first call succeeds." },
+        { "t": "The model: it requests tools in a way the new library cannot parse after the refactor.", "ok": false, "why": "The model's response is a valid tool_use (200). The failure is in the request your code builds next." },
+        { "t": "Rate limiting: the shared library sends the second call too quickly after the first.", "ok": false, "why": "Rate limits return 429, not 400 invalid_request_error, and would not fail 100% of second calls." }
+      ],
+      "takeaway": "Deterministic 400s on follow-up calls usually mean message structure. Results first, text after."
+    },
+    {
+      "id": "D4.1-q3", "tag": "D4 · Complex Failure Diagnosis",
+      "stem": "About 3% of CVN 79 FMR policy answers are rated wrong by analysts. When an engineer regenerates a reported question, the answer usually comes out right, and the team concludes the failures are random model noise. Spans record retrieved chunk IDs and cited chunk IDs. The retrieval index was rebuilt two weeks ago, and the answer prompt has not changed in a month.",
+      "evidence": ["stored traces of wrong answers: needed FMR chunk absent from retrieved set in 74%", "stored traces of right answers: needed chunk present in 98%", "regenerated runs use today's index and a new sample"],
+      "ask": "Which TWO conclusions are supported by the evidence?",
+      "select": 2, "pattern": "P5",
+      "options": [
+        { "t": "Regenerating hides the failure; the stored traces are the evidence, because they show what the agent actually saw.", "ok": true, "why": "Regeneration changes both retrieval results and sampling. Replay of stored inputs is the right way to debug non-deterministic failures." },
+        { "t": "Most wrong answers originate in retrieval: the needed chunk was never retrieved.", "ok": true, "why": "74% of wrong answers lack the chunk versus 2% of right ones, which explains most of the failures at the retrieval stage." },
+        { "t": "The failures are random model noise and need no fix beyond monitoring.", "ok": false, "why": "Failure strongly correlates with a missing chunk. That is a systematic cause, not noise." },
+        { "t": "The answer prompt is the origin and should be rewritten to discourage guessing.", "ok": false, "why": "When the chunk is present, answers are right 98% of the time; generation is mostly fine." }
+      ],
+      "takeaway": "For non-deterministic failures, replay what the agent saw and correlate the rate with each stage."
+    },
+    {
+      "id": "D4.1-q4", "tag": "D4 · Complex Failure Diagnosis",
+      "stem": "The CVN 79 agent summarizes contract modification narratives. For 2% of documents, Claude returns HTTP 200 with `stop_reason: refusal`. The wrapper retries refusals three times on the same model with backoff, then marks the line failed. Reviewing a sample, analysts find the refused documents describe ordinary ship-system components, some in detail. `stop_details` on the refusals is logged but nobody reads it. A teammate proposes stripping technical descriptions from all documents before sending them.",
+      "evidence": ["refusals: 2% of docs, 3/3 retries also refuse", "stop_details category recorded on every refusal"],
+      "ask": "What should the team do first?",
+      "select": 1, "pattern": "P1",
+      "options": [
+        { "t": "Read the refusal categories in stop_details, decide whether the refusals are appropriate for these documents, and route by category instead of retrying the same model.", "ok": true, "why": "Refusals are a failure class: first judge appropriateness, then handle by category (prompt change, safety path, or policy-approved fallback). Same-model retries are wasted." },
+        { "t": "Increase the retry count to five so more refused documents eventually succeed.", "ok": false, "mis": "M2", "why": "The refusal repeated on all retries; more retries only add cost." },
+        { "t": "Strip technical descriptions from every document before sending, so nothing can trigger a refusal.", "ok": false, "why": "It degrades all 98% of documents that work, without knowing why the 2% are refused." },
+        { "t": "Lower the model's effort level for summarization so it is less likely to refuse detailed content.", "ok": false, "why": "Effort controls token spend, not refusal policy." }
+      ],
+      "takeaway": "Treat refusals as a class: judge appropriateness, read the category, route accordingly."
+    }
+  ],
+  "links": ["D3.1", "D3.3", "D1.1", "D2.1", "D2.4", "D4.2"]
+}

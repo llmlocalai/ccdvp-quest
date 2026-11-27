@@ -6,6 +6,7 @@ import { useGame, type Conf } from '@/lib/store';
 import { MOCK_BLUEPRINT, DOMAINS } from '@/content/domains';
 import { sfx } from '@/lib/sfx';
 import { Rich } from './Rich';
+import { order } from './Combat';
 
 function pick(items: Item[], seed: number) {
   const byDom: Record<string, Item[]> = {};
@@ -87,11 +88,11 @@ export default function MockClient({ items }: { items: Item[] }) {
           <div key={it.id} className="panel" style={{ marginBottom: 12, borderLeft: `3px solid ${isOk(it) ? 'var(--green)' : 'var(--red)'}` }}>
             <div className="kicker">{n + 1}. [{it.tag}] {isOk(it) ? '✓' : '✗'}</div>
             <p style={{ lineHeight: 1.6 }}><Rich text={it.stem} /></p>
-            {it.options.map((o, i) => (
+            {order(it).map((i) => { const o = it.options[i]; return (
               <div key={i} style={{ fontSize: 14.5, margin: '6px 0', color: o.ok ? '#c9f7d8' : (ans[it.id] ?? []).includes(i) ? '#ffc2cb' : 'var(--dim)' }}>
                 {o.ok ? '✓' : (ans[it.id] ?? []).includes(i) ? '✗' : '·'} {o.t}<div className="dimmer" style={{ fontSize: 13.5, marginLeft: 16 }}><Rich text={o.why} /></div>
               </div>
-            ))}
+            ); })}
           </div>
         ))}
       </div>
@@ -118,12 +119,13 @@ export default function MockClient({ items }: { items: Item[] }) {
         <p style={{ fontSize: 16.5, lineHeight: 1.7 }}><Rich text={it.stem} /></p>
         {it.evidence?.length ? <div style={{ padding: '10px 14px', background: '#020a16', border: '1px solid var(--line-2)', borderRadius: 10, fontFamily: 'var(--mono)', fontSize: 13, lineHeight: 1.7 }}>{it.evidence.map((e, i) => <div key={i}>{'> '}{e}</div>)}</div> : null}
         <p style={{ fontWeight: 700 }}>{it.ask}</p>
-        {it.options.map((o, i) => {
+        {order(it).map((i, pos) => {
+          const o = it.options[i];
           const sel = a.includes(i);
           return (
             <button key={i} onClick={() => { sfx.select(); setAns({ ...ans, [it.id]: it.select === 1 ? [i] : sel ? a.filter((x) => x !== i) : a.length < it.select ? [...a, i] : a }); }}
               style={{ display: 'block', width: '100%', textAlign: 'left', margin: '8px 0', padding: '12px 14px', borderRadius: 10, cursor: 'pointer', fontSize: 15.5, lineHeight: 1.55, color: 'var(--white)', border: `1.5px solid ${sel ? 'var(--cyan)' : 'var(--line-2)'}`, background: sel ? 'rgba(94,231,255,.12)' : 'rgba(6,20,40,.5)' }}>
-              <b className="mono">{'ABCDE'[i]}.</b> {o.t}
+              <b className="mono">{'ABCDE'[pos]}.</b> {o.t}
             </button>
           );
         })}

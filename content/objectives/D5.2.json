@@ -1,0 +1,232 @@
+{
+  "id": "D5.2",
+  "domain": "D5",
+  "title": "LLM-as-Judge Engineering",
+  "zh": "LLM-as-Judge 工程",
+  "guide": "Analyzing LLM-as-judge evaluator quality against human-labeled data, including calibration, rubric design, bias and position effects, inter-rater reliability, and judge drift across model versions.",
+  "level": "untested",
+  "minutes": 40,
+  "hook": "A judge is a measuring instrument made of a language model. Before you let it decide whether a release ships, you have to check that it measures what humans would measure. This mission teaches you how to check, and what to do when it fails.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "The judge that liked whatever came first",
+      "body": [
+        "The CVN 79 team gates prompt releases with a pairwise judge: it reads the production answer and the candidate answer for the same FMR question and picks the better one. A candidate ships if it wins at least 55% of comparisons. Over six weeks, every candidate shipped. Analyst satisfaction did not move.",
+        "A data scientist takes 300 pairs that analysts had already compared by hand and runs the judge on them. The judge agrees with the analysts 57% of the time, barely better than a coin. Worse, it picks whichever answer is shown first 78% of the time; the analysts picked the first one 51% of the time. The pipeline always showed the candidate first.",
+        "The judge was not measuring quality. It was measuring position. And because it held gating authority, every release passed."
+      ],
+      "zh": "CVN 79 用成对比较的 judge 门禁 prompt 发布：读生产答案和候选答案，选更好的一个，候选胜率 ≥55% 就发布。六周内每个候选都发布了，满意度没变。数据科学家拿分析员已人工比较过的 300 对来测：judge 与分析员一致率 57%，接近抛硬币；而且 78% 选择先展示的那个，分析员只有 51%。流水线总是先展示候选。judge 测的不是质量而是位置，而它握有门禁权，所以每次都通过。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: what calibration means",
+      "body": [
+        "**Calibration** for an LLM judge means measuring how often its verdicts agree with careful human verdicts on the same items, and correcting the judge until that agreement is acceptable for the decision it will drive. It is the same idea as calibrating a scale against a known weight.",
+        "You need a **human-labeled set**: items where qualified people gave the verdict the judge is supposed to give. For CVN 79, analysts mark each answer correct or incorrect, or mark which of two answers is better.",
+        "**Agreement** is the simplest measure: the share of items where judge and humans give the same verdict. For pass/fail decisions you also look at the confusion matrix: how many bad answers the judge passes (false passes) and how many good answers it fails (false fails). A gate cares most about false passes.",
+        "**Inter-rater reliability** sets the ceiling. Before you expect the judge to agree with humans 90% of the time, check how often two humans agree with each other on the same items. If analysts agree with each other only 84% of the time, a target of 95% judge-human agreement is not achievable, and the rubric probably needs to be clearer."
+      ],
+      "zh": "LLM judge 的校准是测量它的判断与认真的人工判断在同一批项目上的一致程度，并修正到足以支撑它要驱动的决策。需要人工标注集。一致率是最简单的度量；用于通过/不通过决策时还要看混淆矩阵，门禁最关心误放（把坏答案判为通过）。评分者间一致性是上限：先看两个人之间的一致率，如果只有 84%，就不能期望 judge 与人达到 95%，而且 rubric 可能需要更清楚。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to calibrate a judge, step by step",
+      "body": [
+        "**1. Build the labeled set.** Sample real items across categories, including hard ones. Have at least two qualified people label a subset independently to measure human agreement.",
+        "**2. Control known biases before measuring.** **Position bias:** in pairwise judging, score each pair twice with the order swapped, or randomize the order, and count a win only when it holds both ways. **Length bias:** check whether the judge prefers longer answers regardless of correctness; compare its verdicts on pairs where the shorter answer is the one humans prefer. **Self-preference:** a judge can favor outputs from its own model family; the docs recommend grading with a different model from the one that generated the output.",
+        "**3. Measure agreement against the labels**, overall and per category, and look at false passes specifically.",
+        "**4. Improve the rubric if agreement is low.** Make it detailed and observable: \"the cost element matches the contract line's appropriation and the FMR rule cited is the one that governs it\" instead of \"the answer is accurate.\" Ask for a constrained output (correct/incorrect, or a 1-5 score with defined anchors), not free text. Let the judge reason before it gives the verdict; the docs note that enabling thinking on the grader improves complex judgments.",
+        "**5. Grant gating authority only when agreement is acceptable.** Until then the judge runs in report-only mode: its scores are logged and watched, but they do not block or approve releases.",
+        "**6. Re-calibrate whenever the judge's model version changes**, and periodically, because a new judge model may score differently even with the same rubric (judge drift)."
+      ],
+      "zh": "一、建标注集，覆盖各类别和难题，至少两人独立标注一部分以测人与人一致率。二、测量前先控制已知偏差：位置偏差（交换顺序评两次或随机化，两种顺序都赢才算赢）、长度偏差（检查是否无论对错都偏好长答案）、自我偏好（用不同模型评分）。三、对照标签测一致率，分总体、分类别，特别看误放。四、一致率低就改 rubric：详细、可观察、限定输出，让 judge 先推理再判。五、一致率达标后才给门禁权，之前只报告不拦截。六、judge 模型版本变化时以及定期重新校准。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why it is designed this way",
+      "body": [
+        "**A gate amplifies its instrument's errors.** If the judge passes bad candidates, every one of them ships. An uncalibrated gate is worse than no gate, because it creates confidence without evidence.",
+        "**Bigger is not calibrated.** A larger judge model may be more capable on average, but it can carry the same position bias, and you cannot know its agreement on your task without measuring it. \"Switch to a stronger judge\" skips the measurement that is the whole point.",
+        "**Lowering the threshold makes it worse.** If the judge is unreliable, making it easier to pass lets even more bad candidates through. If the judge is too strict, the fix is the rubric or calibration, not the cut-off.",
+        "**Changing the scoring format is not calibration either.** Moving from pairwise to absolute scoring may remove position bias, and might be a good later step, but you still do not know whether the new format agrees with humans until you measure it."
+      ],
+      "zh": "门禁会放大测量仪器的误差：judge 误放的候选都会上线，未校准的门禁比没有门禁更糟，因为它制造了没有证据的信心。更大不等于已校准：更大的 judge 也可能有位置偏差，不测就不知道。降低阈值会更糟：不可靠的 judge 放更多坏候选。改评分格式也不是校准：从成对改为绝对打分可能消除位置偏差，但不测量仍不知道是否与人一致。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 agent",
+      "body": [
+        "CVN 79 uses two judges. The **release judge** compares candidate and production answers to FMR questions offline. The **online judge** scores a 5% sample of live mappings for the quality SLI (D3.2). Both are calibrated on a 400-item analyst-labeled set; 100 of those items were labeled by two analysts, who agree 89% of the time.",
+        "After the story, the release judge is changed to score each pair in both orders and count a win only if it wins both. Its rubric now names the specific checks (appropriation match, governing FMR paragraph, amount traceable to `get_cost_lines`). It uses a different model family from the agent and reasons before its verdict. Re-measured, it agrees with analysts 86% of the time, close to the 89% human ceiling, with a false-pass rate of 4%. Only then is it given gating authority again.",
+        "Its calibration report lives with the release criteria. When the judge model was upgraded last month, the report was re-run before the gate was re-enabled."
+      ],
+      "zh": "CVN 79 用两个 judge：发布 judge 离线比较候选与生产答案；在线 judge 为质量 SLI 对 5% 线上映射打分。两者都用 400 条分析员标注集校准，其中 100 条由两人标注，人与人一致率 89%。故事之后，发布 judge 改为两种顺序各评一次、两次都赢才算赢；rubric 写明具体检查项；使用与 agent 不同的模型家族并先推理再判。重测与分析员一致 86%，接近 89% 的人工上限，误放率 4%，之后才恢复门禁权。上个月 judge 模型升级时，先重跑校准报告再恢复门禁。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "This objective is answer pattern **P2: calibrate before gating.** The stem shows a judge whose agreement with humans is poor or unknown, often with a bias signal (prefers the first answer, prefers longer answers), and every candidate passing. The right option controls the bias, measures agreement against human labels, and withholds gating authority until agreement is acceptable.",
+        "The three classic distractors are: switch to a bigger judge, lower the pass threshold, and change the scoring format. Each skips measurement.",
+        "Know the boundary with D5.1. If the evidence is about the judge disagreeing with humans, calibrate. If the evidence is that the suite has no cases of the failing kind, add cases. A perfect judge cannot score cases you do not have."
+      ],
+      "zh": "本目标对应答题模式 P2：先校准再门禁。题干展示一个与人一致率差或未知、常带偏差信号、且每个候选都通过的 judge。正确选项是控制偏差、对照人工标签测一致率、达标前不给门禁权。三个经典干扰项：换更大的 judge、降低阈值、改评分格式，都跳过了测量。与 D5.1 的边界：证据是 judge 与人不一致就校准；证据是套件缺少失败类用例就补用例。"
+    }
+  ],
+  "rules": [
+    { "en": "A judge earns gating authority only after its agreement with human labels is measured and acceptable; until then it reports, it does not gate.", "zh": "judge 只有在与人工标签一致率经测量达标后才有门禁权；之前只报告，不门禁。" },
+    { "en": "Control position bias by scoring both orders or randomizing; count a pairwise win only if it holds both ways.", "zh": "用两种顺序评分或随机化控制位置偏差；两种顺序都赢才算赢。" },
+    { "en": "Check for length bias and self-preference; grade with a different model from the one that generated the output.", "zh": "检查长度偏差和自我偏好；用与生成模型不同的模型评分。" },
+    { "en": "Measure human-human agreement first; it is the ceiling for judge-human agreement.", "zh": "先测人与人一致率，它是 judge 与人一致率的上限。" },
+    { "en": "Write detailed, observable rubrics with constrained outputs, and let the judge reason before the verdict.", "zh": "写详细、可观察的 rubric，限定输出，让 judge 先推理再判。" },
+    { "en": "Re-calibrate whenever the judge's model version changes.", "zh": "judge 模型版本变化时重新校准。" },
+    { "en": "For a gate, watch false passes: bad answers the judge approves.", "zh": "门禁要特别关注误放：被 judge 放行的坏答案。" }
+  ],
+  "traps": [
+    { "trap": "Switch to a larger, more capable judge model.", "move": "Control bias and measure agreement against human labels first.", "why": "Capability is not calibration; a bigger model can share the same bias.", "mis": "M3" },
+    { "trap": "Lower the pass threshold so small improvements count.", "move": "Calibrate first; an uncalibrated gate only becomes more permissive.", "why": "It lets more bad candidates through an instrument you have not verified.", "mis": "M4" },
+    { "trap": "Replace pairwise comparison with absolute scoring so the judge never sees two answers.", "move": "Randomize order, re-measure agreement, then consider format changes.", "why": "A new format is still unmeasured; it does not establish calibration." },
+    { "trap": "Keep the old calibration after upgrading the judge model.", "move": "Re-run the calibration set on the new judge before restoring gating.", "why": "Judges drift across versions." },
+    { "trap": "Use the same model as the agent to judge its own outputs.", "move": "Grade with a different model.", "why": "Self-preference inflates scores." }
+  ],
+  "cues": ["agrees with humans only slightly more than half", "picks whichever response appears first", "every candidate passes", "longer answers win", "judge model was upgraded", "new gate proposed"],
+  "scene": {
+    "title": "Calibrate before gating",
+    "nodes": [
+      { "id": "cand", "x": 120, "y": 110, "w": 160, "label": "Candidate", "sub": "shown first", "kind": "box" },
+      { "id": "prod", "x": 120, "y": 250, "w": 160, "label": "Production", "sub": "shown second", "kind": "box" },
+      { "id": "judge", "x": 400, "y": 180, "w": 170, "label": "Judge model", "sub": "pairwise", "kind": "model" },
+      { "id": "gate", "x": 680, "y": 180, "w": 160, "label": "Release gate", "sub": "win ≥ 55%", "kind": "gate" },
+      { "id": "ship", "x": 890, "y": 180, "w": 130, "label": "Ships", "sub": "every time", "kind": "user" },
+      { "id": "labels", "x": 400, "y": 400, "w": 200, "label": "Human labels", "sub": "300 analyst pairs", "kind": "store" },
+      { "id": "agree", "x": 680, "y": 400, "w": 200, "label": "Agreement", "sub": "57% · first 78%", "kind": "alert" },
+      { "id": "swap", "x": 160, "y": 470, "w": 190, "label": "Swap order", "sub": "win both ways", "kind": "tool" },
+      { "id": "big", "x": 900, "y": 400, "w": 150, "label": "Bigger judge", "sub": "skips measuring", "kind": "model" }
+    ],
+    "edges": [
+      { "id": "e1", "from": "cand", "to": "judge" }, { "id": "e2", "from": "prod", "to": "judge" }, { "id": "e3", "from": "judge", "to": "gate" }, { "id": "e4", "from": "gate", "to": "ship" },
+      { "id": "e5", "from": "judge", "to": "labels", "dashed": true, "label": "re-score" }, { "id": "e6", "from": "labels", "to": "agree" },
+      { "id": "e7", "from": "swap", "to": "judge", "label": "control bias", "curve": -40 }, { "id": "e8", "from": "agree", "to": "gate", "label": "authority?" }, { "id": "e9", "from": "big", "to": "gate", "dashed": true }
+    ],
+    "steps": [
+      { "line": 0, "show": ["cand", "prod", "judge", "e1", "e2"], "hi": ["judge"] },
+      { "line": 1, "show": ["gate", "ship", "e3", "e4"], "warn": ["ship"], "caption": "Every candidate ships" },
+      { "line": 3, "show": ["labels", "e5"], "hi": ["labels"], "caption": "Re-score human-labeled pairs" },
+      { "line": 4, "show": ["agree", "e6"], "bad": ["agree"], "caption": "57% agreement" },
+      { "line": 5, "bad": ["cand"], "caption": "Position bias: first wins" },
+      { "line": 7, "show": ["swap", "e7"], "hi": ["swap", "e7"], "caption": "Score both orders" },
+      { "line": 10, "hi": ["labels"], "caption": "Human ceiling: two raters" },
+      { "line": 12, "hi": ["e8"], "caption": "Authority only when it agrees" },
+      { "line": 14, "show": ["big", "e9"], "strike": ["big", "e9"], "caption": "Bigger ≠ calibrated" },
+      { "line": 17, "ok": ["judge", "agree", "gate", "swap"], "caption": "P2: calibrate before gating" }
+    ]
+  },
+  "narration": [
+    "The CVN 79 release judge reads two answers, the candidate and production, and picks the better one.",
+    "If the candidate wins at least fifty five percent of the time, it ships. For six weeks, every candidate shipped.",
+    "And analyst satisfaction did not move. So someone tested the judge.",
+    "They took three hundred pairs that analysts had already compared by hand, and ran the judge on them.",
+    "The judge agreed with the analysts fifty seven percent of the time. Barely better than a coin.",
+    "And it picked whichever answer came first seventy eight percent of the time. The pipeline always showed the candidate first.",
+    "The judge was measuring position, not quality. And it had gating authority.",
+    "The fix starts with the bias. Score every pair twice, with the order swapped. Count a win only if it wins both ways.",
+    "Check for length bias too. Does the longer answer win even when it is wrong?",
+    "And grade with a different model from the one that wrote the answer.",
+    "Next, find the ceiling. Have two analysts label the same items. If they agree eighty nine percent of the time, that is the best a judge can do.",
+    "Then improve the rubric. Name observable checks, ask for a constrained verdict, and let the judge reason first.",
+    "Only when agreement with humans is acceptable does the judge get gating authority. Until then, it reports. It does not decide.",
+    "Notice the tempting shortcuts.",
+    "A bigger judge model. It might be better, or it might share the same bias. You do not know until you measure.",
+    "A lower threshold. That makes an unreliable gate even easier to pass.",
+    "And when the judge's own model is upgraded, run the calibration again.",
+    "On the exam, this is pattern P two. Calibrate before gating."
+  ],
+  "narrationZh": [
+    "CVN 79 的发布 judge 读两个答案，候选和生产，选更好的那个。",
+    "候选胜率 ≥55% 就发布。六周里每个候选都发布了。",
+    "但分析员满意度没变，于是有人测试了这个 judge。",
+    "取 300 对分析员已人工比较过的答案，让 judge 来评。",
+    "judge 与分析员一致率 57%，几乎和抛硬币一样。",
+    "而且 78% 的时候选先出现的那个。流水线总是先展示候选。",
+    "judge 测的是位置，不是质量，而它握有门禁权。",
+    "先处理偏差：每对评两次、交换顺序，两次都赢才算赢。",
+    "也要检查长度偏差：长答案即使错了也会赢吗？",
+    "并且用与生成答案不同的模型来评分。",
+    "然后找上限：让两名分析员标注同一批，如果他们一致率 89%，那就是 judge 能达到的最好水平。",
+    "再改进 rubric：写明可观察的检查项、限定判决格式、让 judge 先推理。",
+    "只有与人的一致率达标，judge 才获得门禁权。之前它只报告，不做决定。",
+    "注意那些诱人的捷径。",
+    "换更大的 judge：可能更好，也可能有同样的偏差，不测就不知道。",
+    "降低阈值：让不可靠的门禁更容易通过。",
+    "judge 自己的模型升级时，要重新校准。",
+    "考试中，这是答题模式 P2：先校准再门禁。"
+  ],
+  "cards": [
+    { "q": "What does it mean to calibrate an LLM judge?", "a": "Measure its verdicts against careful human labels on the same items and correct it until agreement is acceptable for the decision it drives.", "zh": "对照人工标签测一致率并修正到足以支撑决策。" },
+    { "q": "How do you control position bias in pairwise judging?", "a": "Score both orders (or randomize) and count a win only if it holds both ways.", "zh": "两种顺序都评，两次都赢才算。" },
+    { "q": "What sets the ceiling for judge-human agreement?", "a": "Human-human agreement (inter-rater reliability) on the same items.", "zh": "人与人之间的一致率。" },
+    { "q": "Three classic wrong fixes for an uncalibrated judge?", "a": "Bigger judge model, lower threshold, change scoring format. Each skips measurement.", "zh": "换更大模型、降阈值、改格式。" },
+    { "q": "When must you re-calibrate?", "a": "Whenever the judge's model version changes, and periodically.", "zh": "judge 模型版本变化时及定期。" },
+    { "q": "What should an uncalibrated judge be allowed to do?", "a": "Report scores (shadow/report-only), not gate releases.", "zh": "只报告，不门禁。" }
+  ],
+  "items": [
+    {
+      "id": "D5.2-q1", "tag": "D5 · LLM-as-Judge Engineering",
+      "stem": "The CVN 79 team gates releases of its FMR question-answering prompt with an absolute-score judge (1-5) running on the same Claude model as the agent; candidates ship if their mean score is at least 4.0. Analysts report that new releases give longer, more hedged answers that are no more correct. A study of 250 analyst-labeled answers shows the judge's scores rise with answer length regardless of correctness. Analysts agree with each other on 88% of the same items.",
+      "evidence": ["judge vs analysts: 61% agreement on correct/incorrect", "mean judge score: <150 words 3.6 · >400 words 4.4", "analyst correctness by length: flat"],
+      "ask": "Which TWO actions should the team take before trusting the gate again?",
+      "select": 2, "pattern": "P2",
+      "options": [
+        { "t": "Rewrite the rubric around observable correctness checks with constrained verdicts, and grade with a different model family from the agent.", "ok": true, "why": "A specific rubric reduces length bias and a different grader removes self-preference, attacking the two bias sources in the evidence." },
+        { "t": "Re-measure agreement against the analyst labels and keep the judge in report-only mode until it approaches the 88% human ceiling.", "ok": true, "why": "This is calibration: authority follows measured agreement, not the other way round." },
+        { "t": "Raise the ship threshold to a mean of 4.5 so only clearly better candidates pass.", "ok": false, "mis": "M4", "why": "A higher bar on a length-biased judge rewards even longer answers." },
+        { "t": "Switch the judge to the largest available model, keeping the rubric and the gate active.", "ok": false, "mis": "M3", "why": "It skips measurement and leaves self-preference and the vague rubric in place while the gate keeps deciding." }
+      ],
+      "takeaway": "Fix the bias sources, then measure against humans; gating authority comes last."
+    },
+    {
+      "id": "D5.2-q2", "tag": "D5 · LLM-as-Judge Engineering",
+      "stem": "The CVN 79 online judge, calibrated in September at 87% agreement with analysts, scores a 5% sample of live mappings for the quality SLI. On November 21 the platform team upgraded the judge to a newer model version using the same rubric. Since then the SLI is down 6 points across all categories. The agent's prompt, model, and tools have not changed since November 10, and its behavior signals are flat. The SLO burn-rate alert is firing.",
+      "evidence": ["judge upgrade: Nov 21", "agent changes: none since Nov 10", "SLI: 0.93 → 0.87, uniform across categories"],
+      "ask": "What should the team do first?",
+      "select": 1, "pattern": "P2",
+      "options": [
+        { "t": "Run the upgraded judge on the September analyst-labeled set and compare its agreement with the previous version before treating the SLI drop as real.", "ok": true, "why": "The only change is the instrument. Re-calibration tells you whether the agent got worse or the judge changed." },
+        { "t": "Roll back the agent to its October configuration, since a 6-point drop is serious and rollback is reversible.", "ok": false, "mis": "M15", "why": "The agent has not changed in two weeks and behaves the same. Rolling it back changes a healthy component." },
+        { "t": "Silence the burn-rate alert for a week while the new judge settles in.", "ok": false, "why": "It hides the question instead of answering it; if the drop is real, users suffer for a week." },
+        { "t": "Lower the quality SLO target by 6 points to match the new judge's scale.", "ok": false, "mis": "M4", "why": "This assumes the drop is a scale shift without measuring. It could hide a real regression." }
+      ],
+      "takeaway": "When the judge changes, re-calibrate the judge before you believe what it says about the agent."
+    },
+    {
+      "id": "D5.2-q3", "tag": "D5 · LLM-as-Judge Engineering",
+      "stem": "A new team wants to gate CVN 79 cost-narrative releases with an LLM judge that grades narratives against analyst expectations. They label 200 narratives, each by one analyst, and find judge-analyst agreement of 79%. The team lead sets a target of 95% agreement before granting gating authority. When a second analyst labels 80 of the same narratives, the two analysts agree with each other 81% of the time. The rubric says: 'Is the narrative clear, accurate, and complete?'",
+      "evidence": ["judge vs analyst A: 79%", "analyst A vs analyst B: 81% (n=80)"],
+      "ask": "What is the best next step?",
+      "select": 1,
+      "options": [
+        { "t": "Tighten the rubric into observable criteria with defined anchors, re-label, and re-measure both human-human and judge-human agreement.", "ok": true, "why": "Humans agree only 81%, so the rubric is ambiguous and 95% judge agreement is unreachable. A clearer rubric raises the ceiling, then the judge can be measured against it." },
+        { "t": "Keep the 95% target and iterate on the judge prompt until it is met.", "ok": false, "why": "The judge cannot agree with humans more reliably than humans agree with each other on this rubric." },
+        { "t": "Grant gating authority now, since the judge already performs about as well as a second analyst.", "ok": false, "why": "Matching an 81% human ceiling on a vague rubric still means about one in five verdicts is contestable. Fix the rubric before gating." },
+        { "t": "Replace the analysts' labels with labels from a larger model so the target can be measured consistently.", "ok": false, "why": "Calibration is against human judgment; model labels would measure agreement with another unverified instrument." }
+      ],
+      "takeaway": "Human-human agreement is the ceiling. If it is low, fix the rubric before tuning the judge."
+    },
+    {
+      "id": "D5.2-q4", "tag": "D5 · LLM-as-Judge Engineering",
+      "stem": "A pairwise release judge for CVN 79 FMR answers shows 58% agreement with 300 analyst-labeled pairs and selects the first-shown response 77% of the time, versus 50% for analysts. The pipeline always shows the candidate first. Every candidate in six weeks has passed the 55% win-rate gate. The product owner needs a decision on today's candidate, which fixes a known citation bug, and asks for the quickest defensible path.",
+      "evidence": ["agreement: 58%", "first-position preference: judge 77% · analysts 50%"],
+      "ask": "Which action should the team take first?",
+      "select": 1, "pattern": "P2",
+      "options": [
+        { "t": "Score each pair in both orders, re-measure agreement against the labeled pairs, and withhold gating authority until it is acceptable; decide today's release with the labeled set and code checks for the citation bug.", "ok": true, "why": "It controls the demonstrated bias, re-establishes calibration, and keeps the judge from deciding while unreliable. Today's fix can be verified by deterministic checks." },
+        { "t": "Replace pairwise comparison with absolute 1-5 scoring so position cannot matter, and keep the gate active.", "ok": false, "why": "The new format has never been measured against humans; keeping the gate active trusts an uncalibrated instrument." },
+        { "t": "Swap to a larger judge model, which will agree with analysts more often, and ship today's candidate if it passes.", "ok": false, "mis": "M3", "why": "Unmeasured. A larger judge may carry the same position bias." },
+        { "t": "Raise the win-rate gate to 70% so the first-position advantage is offset.", "ok": false, "mis": "M4", "why": "This guesses at a correction instead of removing the bias and measuring." }
+      ],
+      "takeaway": "Control the bias, re-measure, withhold authority. Meanwhile decide with what you can verify."
+    }
+  ],
+  "links": ["D5.1", "D5.3", "D3.2", "D8.2"]
+}

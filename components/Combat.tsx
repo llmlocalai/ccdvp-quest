@@ -19,7 +19,7 @@ const misName = (id?: string) => MISCONCEPTIONS.find((m) => m.id === id);
 export interface CombatResult { id: string; ok: boolean; conf: Conf }
 
 // Deterministic shuffle so option order is stable for an item but not authored order.
-function order(item: Item) {
+export function order(item: Item) {
   const idx = item.options.map((_, i) => i);
   let h = 0; for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }

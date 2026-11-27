@@ -1,0 +1,275 @@
+{
+  "id": "D3.1",
+  "domain": "D3",
+  "title": "Telemetry and Instrumentation",
+  "zh": "遥测与埋点",
+  "guide": "Applying instrumentation practice to production Claude systems under debuggability and privacy requirements, including distributed traces for agent loops and tool calls, token and cost metrics, cache-performance diagnostics, grounding and reasoning traceability, structured log events, and content-capture configuration under privacy constraints such as zero-data-retention.",
+  "level": "solid",
+  "minutes": 35,
+  "hook": "A wrong cost mapping shows up in the morning report. Without telemetry you can only guess which of 40 model calls, 120 tool calls, and 3 subagent hops produced it. With the right spans you can point at the one call that went wrong in under a minute, and you can do it without storing a single word of CUI.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "The report nobody could explain",
+      "body": [
+        "On Monday the CVN 79 morning report says the hull program executed $412M last quarter. Finance says the real figure is closer to $41M. The agent ran 38 model calls, 117 tool calls, and handed work to `recon_checker` twice. The only logs are a line per run: `run complete, 0 errors`.",
+        "The team tries to reproduce the run and gets a correct answer. The model is non-deterministic, the data changed overnight, and nobody recorded what the agent actually saw. They spend two days guessing.",
+        "What they needed was a trace: a tree of timed steps, one per model call and one per tool call, each carrying enough metadata to say what happened, linked so you can walk from the wrong number back to where it first appeared. That is what this objective is about."
+      ],
+      "zh": "周一报告显示船体项目上季度执行了 4.12 亿美元，财务说实际约 4100 万。agent 跑了 38 次模型调用、117 次工具调用、两次交给 recon_checker，但日志只有一行\"运行完成，0 错误\"。重跑得到正确结果，因为模型有随机性、数据也变了，没人记录 agent 当时看到了什么。他们需要的是 trace：每次模型调用和工具调用各一个计时步骤，带足够的元数据，并且相互链接，能从错误数字一路追回最初出错的地方。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: traces, spans, metrics, logs",
+      "body": [
+        "**A trace** is the full record of one unit of work, for example one CVN 79 nightly run or one analyst question. It is a tree. **A span** is one timed step inside that tree, with a start time, an end time, a parent, and a set of attributes (key-value metadata). OpenTelemetry is the common standard for producing spans; Claude Code itself can export OpenTelemetry events and metrics.",
+        "**Metrics** are numbers aggregated over time: requests per minute, tokens per hour, cost per tenant, cache hit rate. They are cheap to store and good for dashboards and alerts, but they cannot tell you which request went wrong.",
+        "**Structured log events** are individual records with named fields instead of free text, such as `{event: 'tool_error', tool: 'get_cost_lines', run_id: ..., error_type: 'timeout'}`. Fields make them searchable and countable. Free-text log lines are not.",
+        "You need all three. Metrics tell you **that** something changed. Traces tell you **where** in a request it happened. Structured events tell you **what** happened at that point."
+      ],
+      "zh": "trace 是一个工作单元的完整记录，是一棵树；span 是树中一个计时步骤，有开始、结束、父节点和属性。指标是随时间聚合的数字，便宜、适合看板和告警，但不能告诉你哪个请求出错。结构化日志事件用命名字段代替自由文本，便于搜索和计数。三者都要：指标告诉你\"有变化\"，trace 告诉你\"在哪一步\"，结构化事件告诉你\"发生了什么\"。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to instrument an agent loop",
+      "body": [
+        "**One root span per run**, carrying the run ID, tenant, prompt version, model, and the triggering input's hashed ID.",
+        "**One child span per model call.** Record the model name, prompt version, `stop_reason`, latency, and the three input token fields plus output tokens. Record the `request-id` header that every API response carries; it is what you give support when you need help with a specific call.",
+        "**One child span per tool call**, as a child of the model call that requested it. Record tool name, tool version, the `tool_use_id`, status (ok, error, timeout), and latency. For CVN 79 that means separate spans for `get_cost_lines`, `post_valuation_draft`, and `mcp__fm_knowledge__search_fmr`.",
+        "**One span per subagent hop**, with the handoff payload's schema version and a hash of the payload, so you can tell whether what `recon_checker` received matches what the parent sent.",
+        "**Grounding traceability.** For any answer that cites retrieved material, record which chunk IDs and document versions were retrieved and which were cited. When an answer is wrong, this lets you decide in seconds whether the right document was never retrieved (a retrieval problem) or was retrieved and misused (a generation problem). That is D2.4's diagnose-by-stage, made possible by D3.1.",
+        "Claude Code's own telemetry follows the same idea: its events carry `prompt.id`, `event.sequence`, `tool_use_id`, and `request_id`, so all events from one prompt can be stitched together."
+      ],
+      "table": {
+        "head": ["Span", "Must carry", "Answers the question"],
+        "rows": [
+          ["Run (root)", "run_id, tenant, prompt_version, model, input hash", "Which runs failed, and what changed between them?"],
+          ["Model call", "model, stop_reason, latency, input/cache-read/cache-write/output tokens, request-id", "Why was it slow, expensive, truncated, or refused?"],
+          ["Tool call", "tool, version, tool_use_id, status, latency", "Did the tool return the right data?"],
+          ["Subagent hop", "schema version, payload hash, status", "Did the handoff arrive intact?"],
+          ["Retrieval", "chunk IDs, doc versions, cited IDs", "Was the right source retrieved and used?"]
+        ]
+      },
+      "zh": "每次运行一个根 span（run_id、租户、prompt 版本、模型、输入哈希）；每次模型调用一个子 span（模型、stop_reason、延迟、三个输入 token 字段和输出 token、request-id）；每次工具调用一个子 span（工具名、版本、tool_use_id、状态、延迟）；每个子 agent 交接一个 span（schema 版本、载荷哈希）；检索要记录取回的分块 ID、文档版本和被引用的 ID，这样答错时能立刻判断是没检索到还是检索到却用错了。"
+    },
+    {
+      "id": "cache", "kind": "how",
+      "title": "Token, cost, and cache diagnostics",
+      "body": [
+        "The usage object splits input into three fields. **Total input = `cache_read_input_tokens` + `cache_creation_input_tokens` + `input_tokens`.** Record all three on every model span. If you record only `input_tokens` you will think your input shrank when caching started, and you will not notice when caching stops.",
+        "Read the pattern, not just the totals. **Cache reads drop to near zero right after a deploy:** something in the cached prefix changed, such as a tool definition, the system prompt, or an image, so every call now rebuilds the cache. **Both cache fields are always zero:** the prompt was never cached, usually because it is below the minimum cacheable length (512 tokens on current models). **Cache writes stay high every call:** the prefix varies per call, often because a timestamp or request ID was placed before the breakpoint.",
+        "Cost follows directly. A cache write costs more than base input (1.25x for the 5-minute cache, 2x for the 1-hour cache) and a read costs a small fraction (0.1x, or 0.05x on Opus 5.5 and Sonnet 5.5). A prefix that never gets read back is worse than no cache at all. That is why cost telemetry and cache telemetry belong on the same dashboard.",
+        "Claude Code exposes the same breakdown as metrics: `claude_code.token.usage` with types input, output, cacheRead, and cacheCreation, and `claude_code.cost.usage` in USD."
+      ],
+      "zh": "usage 把输入拆成三个字段，总输入 = cache_read + cache_creation + input_tokens，每个模型 span 都要记三项。看模式：部署后缓存读取骤降，说明缓存前缀变了；两个缓存字段一直为 0，说明从未缓存，通常是低于最小长度（当前模型 512 token）；缓存写入每次都很高，说明前缀每次都不同，比如在断点前放了时间戳。写入比基础输入贵（5 分钟 1.25 倍，1 小时 2 倍），读取很便宜，所以成本和缓存指标要放在同一个看板上。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why content capture is a privacy decision, not a default",
+      "body": [
+        "The most useful thing to store for debugging is the full prompt and response text. It is also the most dangerous. For CVN 79 that text is CUI. Under a zero-data-retention requirement or a similar privacy rule, storing it in a third-party observability vendor may itself be the violation.",
+        "The professional answer is to separate **metadata** from **content**. Metadata (model, versions, token counts, stop reasons, latencies, tool names, status, hashed IDs) is enough to diagnose most failures and is safe to keep. Content is off by default, or redacted, and when you truly need it you capture it inside your own boundary under the same controls as the source data.",
+        "Hashed identifiers are the bridge. If you hash the contract line ID the same way in the trace and in your own secured database, an investigator with access can join the two without the trace store ever holding the raw value.",
+        "Claude Code makes this the default: prompt text is redacted unless you set `OTEL_LOG_USER_PROMPTS=1`, and `OTEL_LOG_TOOL_DETAILS=1` must be set to add bash commands, MCP server and tool names, and tool inputs. A repository cannot configure telemetry exporters; managed settings can lock the OTLP endpoint (see D8.4). Each of these is a deliberate opt-in, which is the design the exam expects you to prefer."
+      ],
+      "zh": "调试最有用的是完整 prompt 和回复文本，但对 CVN 79 来说它就是 CUI，在 ZDR 等隐私要求下，把它存到第三方可观测性厂商本身就可能违规。正确做法是把元数据和内容分开：元数据（模型、版本、token、stop_reason、延迟、工具、状态、哈希 ID）足以诊断多数故障；内容默认关闭或脱敏，确需时在自己的边界内按源数据同等管控捕获。哈希 ID 是桥梁。Claude Code 默认脱敏 prompt 文本，需显式设置 OTEL_LOG_USER_PROMPTS=1 才记录；仓库不能配置 exporter，managed settings 可锁定 OTLP 端点。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 agent",
+      "body": [
+        "Your harness emits the spans because it owns every call. The root span is the nightly run; children are each model call, each `get_cost_lines` and `search_fmr` call, the `recon_checker` hop, and the `post_valuation_draft` call behind the approval gate.",
+        "The trace store holds metadata and hashed contract-line IDs only. Prompt and response text stays inside FM Insight, in a table with the same access controls as the source cost data. When the $412M figure appears, the investigator opens the trace, finds the first span whose output total disagrees with its input total, and only then pulls the content for that one call from the secured table.",
+        "With this in place, Monday's mystery takes ten minutes: the `get_cost_lines` span returned amounts in thousands (a units field the agent ignored), the model multiplied correctly from bad input, and the root cause is a tool contract issue, not a model error."
+      ],
+      "zh": "CVN 79 的 harness 掌握每次调用，所以由它产生 span：根 span 是夜间运行，子 span 包括每次模型调用、get_cost_lines、search_fmr、recon_checker 交接和审批门后的 post_valuation_draft。trace 存储只保存元数据和哈希后的合同行 ID，文本留在 FM Insight 内与成本数据同等管控的表里。有了这些，周一的谜题十分钟解决：get_cost_lines 返回的是千元单位，agent 忽略了单位字段，根因是工具契约问题，不是模型错误。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Expect two kinds of items. **Diagnostics:** you are given usage numbers or span data and asked what they mean. Know the three-field input total, what zero cache fields mean, and what a sudden drop in cache reads after a deploy means.",
+        "**Design under constraints:** you are told about ZDR, CUI, HIPAA, or a privacy rule, and asked how to instrument. The answer captures metadata plus hashed IDs, keeps content off or inside the boundary, and still records enough (stop reasons, versions, token fields, request-id) to debug. Options that turn on the vendor's full-content capture, or that log nothing because of privacy, are both wrong.",
+        "If an option says \"add more logging\" without saying which fields, it is usually a distractor. The right option names the span and the attribute that would have answered the question."
+      ],
+      "zh": "两类题：诊断题给出 usage 或 span 数据问含义，要会三字段总输入、缓存字段为 0 的含义、部署后缓存读取骤降的含义；约束下的设计题给出 ZDR、CUI 等隐私要求问如何埋点，答案是记录元数据加哈希 ID、内容关闭或留在边界内，同时仍记录 stop_reason、版本、token 字段和 request-id。开启厂商全量内容捕获，或因隐私什么都不记，都是错的。笼统的\"加更多日志\"通常是干扰项。"
+    }
+  ],
+  "rules": [
+    { "en": "Emit one span per model call and one per tool call, nested under a root span per run, plus one per subagent hop.", "zh": "每次模型调用、每次工具调用各一个 span，挂在每次运行的根 span 下；子 agent 交接也各一个。" },
+    { "en": "Model spans carry model, prompt version, `stop_reason`, latency, all three input token fields, output tokens, and the `request-id`.", "zh": "模型 span 记录模型、prompt 版本、stop_reason、延迟、三个输入 token 字段、输出 token 和 request-id。" },
+    { "en": "Total input = `cache_read_input_tokens` + `cache_creation_input_tokens` + `input_tokens`. Record all three.", "zh": "总输入 = cache_read + cache_creation + input_tokens，三项都记。" },
+    { "en": "Cache reads collapsing after a deploy means the cached prefix changed. Both cache fields at zero means the prompt was never cached.", "zh": "部署后缓存读取骤降说明前缀变了；两个缓存字段都为 0 说明从未缓存。" },
+    { "en": "Under ZDR or CUI rules, capture metadata and hashed IDs; keep content off, redacted, or inside your own boundary.", "zh": "在 ZDR 或 CUI 规则下，只记元数据和哈希 ID；内容关闭、脱敏或留在自己边界内。" },
+    { "en": "Record retrieved and cited chunk IDs with document versions, so a wrong answer can be traced to retrieval or generation.", "zh": "记录检索和引用的分块 ID 及文档版本，答错时能追到检索还是生成。" },
+    { "en": "Use structured events with named fields; free-text log lines cannot be counted or joined.", "zh": "用带命名字段的结构化事件；自由文本日志无法计数或关联。" }
+  ],
+  "traps": [
+    { "trap": "Turn on the observability vendor's default full prompt and response capture for better debugging.", "move": "Metadata spans plus hashed IDs; content stays off or inside the boundary.", "why": "Under ZDR or CUI rules, shipping content to a third party may itself be the violation.", "mis": null },
+    { "trap": "Record only `input_tokens` to track input cost.", "move": "Record `input_tokens`, `cache_read_input_tokens`, and `cache_creation_input_tokens`.", "why": "With caching, most input sits in the cache fields; one field hides both savings and cache breaks." },
+    { "trap": "Log a single 'run complete' line per job to keep log volume low.", "move": "Emit spans per model call and per tool call with structured attributes.", "why": "One line per run cannot locate the failing step in a 150-step agent run." },
+    { "trap": "Because of privacy rules, disable tracing entirely.", "move": "Keep metadata tracing; disable or redact content only.", "why": "Metadata carries no content and is enough to diagnose most failures." },
+    { "trap": "Add more logging everywhere after an incident.", "move": "Add the specific span attribute that would have answered the question.", "why": "Volume without the right field adds cost, not diagnosability." }
+  ],
+  "cues": ["zero-data-retention", "CUI must not leave the boundary", "cost tripled after a deploy", "cache_read_input_tokens near zero", "both cache fields are 0", "cannot reproduce the failure", "observability vendor default settings"],
+  "scene": {
+    "title": "Trace tree for one CVN 79 run",
+    "nodes": [
+      { "id": "root", "x": 500, "y": 60, "w": 240, "label": "run · nightly-2026-11-24", "sub": "tenant · prompt v13 · model", "kind": "box" },
+      { "id": "m1", "x": 200, "y": 190, "label": "model call #1", "sub": "stop · tokens · request-id", "kind": "model" },
+      { "id": "m2", "x": 500, "y": 190, "label": "model call #2", "sub": "stop · tokens · request-id", "kind": "model" },
+      { "id": "hop", "x": 800, "y": 190, "label": "recon_checker hop", "sub": "schema v2 · payload hash", "kind": "box" },
+      { "id": "t1", "x": 130, "y": 330, "w": 140, "label": "get_cost_lines", "sub": "ok · 340 ms", "kind": "tool" },
+      { "id": "t2", "x": 300, "y": 330, "w": 140, "label": "search_fmr", "sub": "chunks c12,c19", "kind": "tool" },
+      { "id": "t3", "x": 500, "y": 330, "w": 160, "label": "post_valuation_draft", "sub": "gated", "kind": "gate" },
+      { "id": "meta", "x": 230, "y": 470, "w": 220, "label": "Trace store", "sub": "metadata + hashed IDs", "kind": "store" },
+      { "id": "cui", "x": 770, "y": 470, "w": 220, "label": "FM Insight table", "sub": "content · CUI controls", "kind": "store" },
+      { "id": "vendor", "x": 500, "y": 470, "w": 180, "label": "Full-content capture", "sub": "vendor default", "kind": "alert" }
+    ],
+    "edges": [
+      { "id": "a1", "from": "root", "to": "m1" }, { "id": "a2", "from": "root", "to": "m2" }, { "id": "a3", "from": "root", "to": "hop" },
+      { "id": "b1", "from": "m1", "to": "t1" }, { "id": "b2", "from": "m1", "to": "t2" }, { "id": "b3", "from": "m2", "to": "t3" },
+      { "id": "c1", "from": "m1", "to": "meta", "dashed": true, "label": "metadata", "curve": -60 },
+      { "id": "c2", "from": "hop", "to": "cui", "dashed": true, "label": "content", "curve": 40 },
+      { "id": "c3", "from": "m2", "to": "vendor", "dashed": true }
+    ],
+    "steps": [
+      { "line": 0, "show": ["root"], "hi": ["root"], "caption": "One trace per run" },
+      { "line": 3, "show": ["m1", "m2", "hop", "a1", "a2", "a3"], "hi": ["m1", "m2"], "caption": "A span per model call" },
+      { "line": 5, "show": ["t1", "t2", "t3", "b1", "b2", "b3"], "hi": ["t1", "t2", "t3"], "caption": "A span per tool call" },
+      { "line": 7, "hi": ["hop"], "caption": "Subagent hop: schema + hash" },
+      { "line": 8, "hi": ["t2"], "caption": "Grounding: chunk IDs" },
+      { "line": 10, "hi": ["m1", "m2"], "caption": "Three input token fields" },
+      { "line": 12, "warn": ["m2"], "caption": "Cache reads → 0 after deploy" },
+      { "line": 14, "show": ["vendor", "c3"], "bad": ["vendor"], "caption": "CUI in a vendor store" },
+      { "line": 15, "strike": ["vendor", "c3"], "show": ["meta", "c1"], "ok": ["meta"], "caption": "Metadata + hashed IDs" },
+      { "line": 16, "show": ["cui", "c2"], "ok": ["cui"], "caption": "Content stays in boundary" },
+      { "line": 18, "warn": ["t1"], "caption": "First bad span: units" }
+    ]
+  },
+  "narration": [
+    "Monday morning. The CVN 79 report says the hull program executed four hundred twelve million dollars. Finance says forty one million.",
+    "The agent made thirty eight model calls and a hundred seventeen tool calls. The log says, run complete, zero errors.",
+    "To find the wrong step, you need a trace. A tree of timed steps for one run.",
+    "Each model call gets its own span. It records the model, the prompt version, the stop reason, the latency, and the token counts.",
+    "It also records the request ID that every API response carries. That is what you hand to support.",
+    "Each tool call gets a span too, as a child of the model call that asked for it. Tool name, version, status, latency.",
+    "Get cost lines, search F M R, and post valuation draft each show up as separate steps.",
+    "When work passes to the recon checker subagent, that hop gets a span with the schema version and a hash of the payload.",
+    "For retrieval, record which chunks came back and which were cited. Then a wrong answer tells you whether retrieval or generation broke.",
+    "Now the tokens. Input is split into three fields.",
+    "Total input equals cache read tokens, plus cache creation tokens, plus plain input tokens. Record all three.",
+    "If you only record input tokens, a cache break looks like nothing happened.",
+    "When cache reads fall to near zero right after a deploy, something in the cached prefix changed. A tool definition, the system prompt, an image.",
+    "And if both cache fields are always zero, the prompt was never cached. Usually it is under the minimum length.",
+    "Here is the privacy trap. The vendor's default captures every prompt and response. For CVN 79, that text is controlled unclassified information.",
+    "So the trace store keeps metadata only, with hashed identifiers that can be joined later.",
+    "Prompt and response text stays inside FM Insight, under the same controls as the cost data.",
+    "Claude Code works the same way. Prompt text is redacted unless you explicitly opt in.",
+    "With this in place, Monday takes ten minutes. The first bad span is get cost lines. It returned thousands, and the agent ignored the units field.",
+    "On the exam, prefer the answer that names the exact span and attribute, and keeps content inside the boundary."
+  ],
+  "narrationZh": [
+    "周一早上，CVN 79 报告显示船体项目执行了 4.12 亿美元，财务说是 4100 万。",
+    "agent 做了 38 次模型调用、117 次工具调用，日志只写着：运行完成，0 错误。",
+    "要找出错误的步骤，需要 trace：一次运行的计时步骤树。",
+    "每次模型调用一个 span，记录模型、prompt 版本、stop reason、延迟和 token 数。",
+    "还要记录每个 API 响应都带的 request ID，这是你交给支持团队的凭据。",
+    "每次工具调用也有一个 span，挂在请求它的模型调用下：工具名、版本、状态、延迟。",
+    "get_cost_lines、search_fmr、post_valuation_draft 各自是独立步骤。",
+    "工作交给 recon_checker 子 agent 时，这一跳记录 schema 版本和载荷哈希。",
+    "检索要记录取回哪些分块、引用哪些。答错时就能看出是检索还是生成坏了。",
+    "再看 token：输入分成三个字段。",
+    "总输入 = 缓存读取 + 缓存写入 + 普通输入 token，三项都要记。",
+    "只记普通输入 token，缓存失效时你什么也看不出来。",
+    "部署后缓存读取骤降到接近 0，说明缓存前缀变了：工具定义、系统提示或图片。",
+    "两个缓存字段一直为 0，说明从未缓存，通常是低于最小长度。",
+    "隐私陷阱：厂商默认捕获所有 prompt 和回复，而对 CVN 79 来说这些文本就是 CUI。",
+    "所以 trace 存储只保存元数据，配上之后可以关联的哈希 ID。",
+    "prompt 和回复文本留在 FM Insight 内，与成本数据同等管控。",
+    "Claude Code 也一样：除非显式开启，prompt 文本默认脱敏。",
+    "有了这些，周一的问题十分钟解决：第一个出错的 span 是 get_cost_lines，返回的是千元单位，agent 忽略了单位字段。",
+    "考试中，优先选指明具体 span 和属性、并把内容留在边界内的选项。"
+  ],
+  "cards": [
+    { "q": "Write the formula for total input tokens when prompt caching is on.", "a": "`cache_read_input_tokens` + `cache_creation_input_tokens` + `input_tokens`.", "zh": "缓存读取 + 缓存写入 + 普通输入。" },
+    { "q": "Cache reads drop to near zero right after a deploy. What does it mean?", "a": "The cached prefix changed (tools, system prompt, images, or a variable value placed before the breakpoint), so every call rewrites the cache.", "zh": "缓存前缀变了，每次调用都在重写缓存。" },
+    { "q": "Both cache usage fields are 0 on every call. Most likely cause?", "a": "The prompt was never cached, usually because it is below the minimum cacheable length (512 tokens on current models).", "zh": "从未缓存，通常是低于最小可缓存长度。" },
+    { "q": "What attributes belong on a model-call span?", "a": "Model, prompt version, stop_reason, latency, three input token fields, output tokens, request-id.", "zh": "模型、prompt 版本、stop_reason、延迟、三个输入字段、输出 token、request-id。" },
+    { "q": "How do you instrument under a zero-data-retention rule?", "a": "Metadata spans plus hashed IDs; content off or redacted, or captured only inside your own boundary.", "zh": "元数据加哈希 ID；内容关闭、脱敏或只在自己边界内捕获。" },
+    { "q": "What must you log to tell a retrieval failure from a generation failure?", "a": "Retrieved chunk IDs and document versions, and which ones the answer cited.", "zh": "取回的分块 ID、文档版本以及被引用的分块。" }
+  ],
+  "items": [
+    {
+      "id": "D3.1-q1", "tag": "D3 · Telemetry and Instrumentation",
+      "stem": "The CVN 79 agent runs on the first-party API with a 2,400-token system prompt and a 9,000-token tool and skill block marked with a cache breakpoint. On Thursday the team deployed a change that adds the current UTC timestamp to the top of the system prompt so the model knows the date. Since then, daily input cost is up 2.6x while request volume is flat. The dashboard tracks only `input_tokens`, which has barely changed. A teammate suggests the model provider raised prices.",
+      "evidence": ["Wed: cache_read_input_tokens avg 10,900/call · cache_creation avg 300/call", "Fri: cache_read_input_tokens avg 0/call · cache_creation avg 11,400/call", "input_tokens avg: Wed 1,850 · Fri 1,870", "pricing page: unchanged since October"],
+      "ask": "What is the most likely cause of the cost increase?",
+      "select": 1, "pattern": "P5",
+      "options": [
+        { "t": "The timestamp changes the start of the prefix on every call, so each call rewrites the cache at the write price and nothing is read back.", "ok": true, "why": "Reads fell to zero and writes jumped to the full prefix size right after the deploy. A value that changes per call, placed before the breakpoint, breaks the exact-prefix match. Writes cost more than base input, which explains the 2.6x." },
+        { "t": "Total input grew because the timestamp added tokens, which shows up as the small change in `input_tokens`.", "ok": false, "why": "input_tokens moved by 20 tokens. That cannot explain a 2.6x cost increase. The cost is hiding in the cache fields the dashboard ignores." },
+        { "t": "The prompt is now below the minimum cacheable length, so caching silently stopped.", "ok": false, "why": "Below-minimum shows both cache fields at zero. Here cache_creation is high, so caching is happening; it is just never read back." },
+        { "t": "The provider raised input prices, and the dashboard should be updated with the new rate before investigating further.", "ok": false, "mis": "M15", "why": "The pricing page is unchanged, and the usage fields fully explain the change. A plausible outside cause is not evidence." }
+      ],
+      "takeaway": "Record all three input fields. Reads to zero plus writes to full prefix after a deploy means a value inside the cached prefix now changes per call."
+    },
+    {
+      "id": "D3.1-q2", "tag": "D3 · Telemetry and Instrumentation",
+      "stem": "FM Insight must keep CUI inside the authorization boundary, and the CVN 79 workload runs under a zero-data-retention arrangement. The platform team wants distributed tracing for the agent loop so on-call can find failing steps. The observability vendor's SDK, by default, captures full prompts, completions, and tool arguments as span attributes and ships them to the vendor's cloud. The security officer has also asked for faster incident triage.",
+      "evidence": ["vendor SDK default: capture_content=true", "incident review: median time to locate failing step 2.5 days", "requirement: CUI may not be stored outside FM Insight"],
+      "ask": "Which TWO configuration choices meet both the privacy requirement and the triage goal?",
+      "select": 2, "pattern": "P3",
+      "options": [
+        { "t": "Disable content capture and emit metadata spans with model, versions, stop_reason, token fields, latency, tool status, and request-id.", "ok": true, "why": "Metadata is enough to locate the failing step and carries no CUI." },
+        { "t": "Attach hashed contract-line and run identifiers to spans, and keep raw prompt and response text in an FM Insight table under CUI controls.", "ok": true, "why": "Investigators join trace to content inside the boundary when needed; the vendor never holds CUI." },
+        { "t": "Keep the vendor default but set a 7-day retention on the vendor side so CUI is deleted quickly.", "ok": false, "why": "Short retention is still storage outside the boundary. Under ZDR and CUI rules the storage itself is the problem." },
+        { "t": "Skip tracing for this workload and rely on the existing per-run completion log, since any trace could leak CUI.", "ok": false, "why": "Metadata traces leak no content. Dropping tracing keeps triage at 2.5 days and fails the second goal." }
+      ],
+      "takeaway": "Split metadata from content. Metadata goes to the trace store; content stays inside the boundary, joined by hashed IDs."
+    },
+    {
+      "id": "D3.1-q3", "tag": "D3 · Telemetry and Instrumentation",
+      "stem": "Analysts report that about 4% of CVN 79 answers about FMR policy quote the wrong volume. Each answer cites sources retrieved by `mcp__fm_knowledge__search_fmr`. Spans today record the search query, latency, and the number of results, plus model-call spans with token counts. The team argues about whether to rebuild the embedding index or rewrite the answer prompt. Search latency rose 30 ms last week after a dependency upgrade.",
+      "evidence": ["search spans: query, latency_ms, n_results", "model spans: tokens, stop_reason", "no record of which chunks were returned or cited"],
+      "ask": "What should the team add first so it can decide between the two fixes?",
+      "select": 1, "pattern": "P5",
+      "options": [
+        { "t": "Record the retrieved chunk IDs and document versions on the search span, and the cited chunk IDs on the answer span.", "ok": true, "why": "With both, a wrong answer shows whether the right volume was never retrieved (fix the index) or was retrieved and ignored (fix the prompt or grounding). That is exactly the decision they are stuck on." },
+        { "t": "Rebuild the embedding index with a newer model, since wrong sources almost always mean poor retrieval.", "ok": false, "why": "This acts before the evidence exists. If the right chunk was retrieved, the rebuild changes nothing." },
+        { "t": "Investigate the 30 ms latency increase from the dependency upgrade, since it coincides with the reports.", "ok": false, "mis": "M15", "why": "Latency cannot cause a wrong citation. It is a recent change without a causal link." },
+        { "t": "Enable full prompt and response capture on all spans so investigators can read every answer.", "ok": false, "why": "Reading text one answer at a time does not scale and conflicts with CUI handling. Chunk IDs answer the question with metadata." }
+      ],
+      "takeaway": "Grounding traceability means logging retrieved and cited IDs. It turns 'retrieval or generation?' into a lookup."
+    },
+    {
+      "id": "D3.1-q4", "tag": "D3 · Telemetry and Instrumentation",
+      "stem": "A support engineer is investigating a single CVN 79 model call that returned a malformed response at 03:14:07 UTC. They need Anthropic support's help. The team's spans store model, prompt version, token counts, latency, and stop_reason for every call. Prompt text is not captured because of CUI rules. The engineer proposes temporarily enabling full content capture so support can see the request.",
+      "evidence": ["span 7f2c…: model ok, stop_reason end_turn, 1,912 output tokens", "headers captured: none"],
+      "ask": "What should the team change in instrumentation so the next case like this can be escalated without capturing content?",
+      "select": 1,
+      "options": [
+        { "t": "Record the `request-id` response header on every model-call span.", "ok": true, "why": "Every response carries a request-id, and it is what support uses to locate a specific call. It identifies the call without exposing content." },
+        { "t": "Temporarily enable full content capture on the vendor SDK during investigations.", "ok": false, "why": "It conflicts with CUI rules and is unnecessary: the request-id identifies the call." },
+        { "t": "Add the run start and end time to the root span so support can search by time window.", "ok": false, "why": "A time window matches many calls. Support needs the identifier for the exact request." },
+        { "t": "Increase the sampling rate to 100% so this call would certainly have been traced.", "ok": false, "why": "The call was traced; the span simply lacks the identifier support needs." }
+      ],
+      "takeaway": "Put request-id on every model span. It is the safe handle for escalation."
+    },
+    {
+      "id": "D3.1-q5", "tag": "D3 · Telemetry and Instrumentation",
+      "stem": "The CVN 79 agent hands each batch of contract lines to the `recon_checker` subagent. In 6 of 200 runs this week, recon_checker reported totals that differ from what the parent computed. The parent and child spans exist, but the hop between them records only start time, end time, and status 'ok'. A developer believes the child model is hallucinating and wants to raise its effort level. Both models were upgraded two weeks ago.",
+      "evidence": ["6/200 runs: child total ≠ parent total", "hop span: start, end, status=ok", "child model spans: stop_reason end_turn in all 6"],
+      "ask": "Which instrumentation change would most directly show where the totals diverge?",
+      "select": 1, "pattern": "P5",
+      "options": [
+        { "t": "Record the handoff payload's schema version and a hash of the payload on both sides of the hop, and validate the schema at the receiver.", "ok": true, "why": "If the hashes differ or validation fails, the handoff corrupted or truncated the data; if they match, the child computed wrongly. It isolates the hop." },
+        { "t": "Raise the child model's effort level and compare the divergence rate next week.", "ok": false, "why": "This changes behavior before locating the cause. If the payload was truncated, more effort cannot fix it." },
+        { "t": "Roll both models back to the versions from before the upgrade two weeks ago.", "ok": false, "mis": "M15", "why": "The upgrade is a hypothesis without evidence tying it to 6 of 200 runs. Locate the failing hop first." },
+        { "t": "Increase log verbosity on the child so every intermediate reasoning step is recorded.", "ok": false, "why": "Verbose child logs do not tell you whether the child received the right input. The hop is the unknown." }
+      ],
+      "takeaway": "Instrument handoffs, not just the agents. Schema version plus payload hash makes a hop checkable."
+    }
+  ],
+  "links": ["D3.2", "D3.3", "D4.1", "D2.4", "D6.1"]
+}
