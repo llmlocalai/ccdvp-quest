@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { useGame } from '@/lib/store';
 import { sfx } from '@/lib/sfx';
 
-interface Ep { id: string; title: string; zh: string; lines: string[]; linesZh: string[]; starts: number[] | null }
+interface Ep { id: string; title: string; zh: string; lines: string[]; linesZh: string[]; starts: number[] | null; src?: string; kind?: 'mission' | 'chain' }
 
 // Commute mode: audio-only playlist with a live transcript, plus recall pauses.
 export default function ListenClient({ eps }: { eps: Ep[] }) {
@@ -33,7 +33,7 @@ export default function ListenClient({ eps }: { eps: Ep[] }) {
     <div className="grid" style={{ gridTemplateColumns: 'minmax(240px, 320px) 1fr', gap: 16 }}>
       <div className="panel" style={{ alignSelf: 'start', maxHeight: '78vh', overflowY: 'auto' }}>
         <div className="kicker">COMMUTE MODE · 通勤模式</div>
-        <p className="dim" style={{ fontSize: 13.5 }}>Every mission briefing as an audio episode. Screen off, earbuds in. Auto-advances.</p>
+        <p className="dim" style={{ fontSize: 13.5 }}>Each mission briefing, followed by its reasoning chains, as audio episodes. Screen off, earbuds in. Auto-advances. · 每个任务简报及其推理链都是一集音频，自动连播。</p>
         <label className="mono dim" style={{ fontSize: 12 }}><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> auto-play next</label>
         <div className="grid" style={{ gap: 6, marginTop: 10 }}>
           {withAudio.map((e, i) => (
@@ -47,7 +47,7 @@ export default function ListenClient({ eps }: { eps: Ep[] }) {
       <div className="panel corners">
         <div className="kicker">NOW PLAYING · {ep.id}</div>
         <h2 style={{ margin: '6px 0 10px' }}>{ep.title}</h2>
-        <audio ref={a} src={`/audio/${ep.id}.mp3`} controls style={{ width: '100%' }} />
+        <audio ref={a} src={ep.src ?? `/audio/${ep.id}.mp3`} controls style={{ width: '100%' }} />
         <div style={{ display: 'flex', gap: 8, margin: '10px 0' }}>
           {[0.85, 1, 1.15, 1.3, 1.5, 1.75].map((s) => <button key={s} className="btn ghost" style={{ padding: '5px 10px', borderColor: speed === s ? 'var(--cyan)' : undefined }} onClick={() => setG({ speed: s })}>{s}×</button>)}
         </div>

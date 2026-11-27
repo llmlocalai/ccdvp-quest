@@ -20,3 +20,11 @@ Facts: only from CCDV-P-notes.md (knowledge ledger) and the exam guide.
 - All 25 objectives written with narration audio (D1.1-1.4, D2.1-2.4, D3.1-3.3, D4.1-4.2, D5.1-5.3, D6.1-6.2, D7.1-7.3, D8.1-8.4). 87 scenario items.
 - Incidents: INC-01 (prompt regression), INC-02 (injection exfiltration), INC-03 (quarter-end 429 storm).
 - Answer placement: correct options placed by a deterministic slot formula so A-D spread evenly; incident choices shuffled.
+
+## Batch 5 (2026-11-27): reasoning-first layer
+- content/knowledge-map.json: copy of ccdvp/00-system/ccdvp-map.json v18, with facts re-verified against docs on 2026-11-27 (fallback platforms, Bedrock gaps, hooks exit codes, SDK retries, cache read rates).
+- content/concepts/chains-*.json: 117 concepts (96 domain, P1-P5, F1-F14, FW1-2). Each: plain [en, zh], chain of 5 [see, inside, matters, rule, trap], analogy from DoD FM/audit.
+- content/glossary.json: ~110 terms; components/Rich.tsx adds hover tooltips (en + zh) on first use per block.
+- Pages: /web (Knowledge Web + path finder), /concept/[id] (ChainPlayer + ChainBuilder + facts + traps + links), /detective (12 cases, content/detective.json), /arcade (8 decks, content/arcade.json). Missions list their chains. /listen interleaves chains.
+- Audio: scripts/tts/render_concepts.py -> public/audio/c/<id>.mp3/.json. Missing audio falls back to browser speechSynthesis.
+- Push: incremental bundles (git bundle create X 69a5df4..main or last pushed sha..main) keep files under the 25 MB transfer cap. The bat row moved: double-click at (300,224) full-res now that tts-work/ exists.
