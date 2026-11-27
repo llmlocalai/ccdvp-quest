@@ -1,0 +1,233 @@
+{
+  "P1": {
+    "plain": ["Before you fix a failure, name what kind of failure it is. Each kind has its own fix.", "修一个失败之前，先说出它属于哪一类。每一类有自己的修法。"],
+    "chain": [
+      ["You see one retry wrapper handling every bad response the same way, and cost or errors keep climbing.", "你看到一个重试包装器用同一种方式处理所有坏响应，成本或错误一直上升。"],
+      ["Failures come in different classes. A 429 means too fast. A refusal means a policy decision. A max_tokens stop means the budget ran out. A 400 means the request itself is wrong.", "失败分不同类别。429 表示太快；拒绝是策略决定；max_tokens 停止表示预算用完；400 表示请求本身错了。"],
+      ["Only one class gets better by waiting. Retrying the others burns money and time and never succeeds.", "只有一类会因为等待而变好。重试其他类别只会烧钱烧时间，永远不会成功。"],
+      ["Read the signal first: the HTTP status, the error type, the stop_reason, or the layer that broke. Then route each class to its own handling.", "先读信号：HTTP 状态、错误类型、stop_reason 或出错的层。然后把每一类送到各自的处理路径。"],
+      ["Trap: add more retries or longer backoff. That treats every class as temporary, which only one of them is.", "陷阱：加重试次数或拉长退避。这是把所有类别都当成暂时的，但只有一类是暂时的。"]
+    ],
+    "analogy": ["Like a Notice of Finding: you classify it (material weakness, significant deficiency, or a one-off error) before you write the corrective action plan. Wrong class, wrong fix.", "就像审计发现通知（NFR）：先分类（重大缺陷、重要缺陷还是偶发错误），再写纠正行动计划。分错类，就修错。"]
+  },
+  "P2": {
+    "plain": ["A measurement can block releases only after you have proved it agrees with careful humans.", "一个度量只有在证明它与认真的人工判断一致之后，才能拦截发布。"],
+    "chain": [
+      ["You see a proposal to let an LLM judge or an AI reviewer block releases, because it is fast and cheap.", "你看到一个提议：因为又快又便宜，就让 LLM judge 或 AI 审查员来拦截发布。"],
+      ["Nobody has checked how often its verdicts match human experts. It may agree only 55% of the time, or favor long answers, or favor whichever answer comes first.", "没人核对过它的判断与人类专家相符的比例。它可能只有 55% 一致，或偏爱长答案，或偏爱排在前面的答案。"],
+      ["An uncalibrated gate blocks good changes and passes bad ones. People stop trusting it, or worse, they trust it when they should not.", "未校准的门禁会挡住好变更、放过坏变更。大家要么不再信任它，更糟的是在不该信的时候信了它。"],
+      ["Label a sample with humans, measure agreement, control the known biases, and only then give the metric gating authority. Recheck when the judge model changes.", "用人工标注一批样本，测一致率，控制已知偏差，之后才给它门禁权。judge 模型变了就重新核对。"],
+      ["Trap: swap in a bigger judge model or lower the threshold. Neither tells you whether the verdicts are right. Note also: if a whole category of cases is missing, that is a coverage gap, and calibration cannot fix it.", "陷阱：换更大的 judge 模型或降低阈值。两者都不能告诉你判断是否正确。另外：如果缺了一整类用例，那是覆盖缺口，校准修不了。"]
+    ],
+    "analogy": ["This is A-123 reliance on controls. An auditor tests a control's operating effectiveness on a sample before relying on it. You do not rely on an untested control because it runs fast.", "这就是 A-123 对控制的依赖。审计师先在样本上测试控制的运行有效性，然后才依赖它。不能因为一个控制跑得快就依赖未经测试的它。"]
+  },
+  "P3": {
+    "plain": ["When a mistake cannot be undone, or data could leave, enforce the rule in code that the model cannot argue with.", "当错误无法撤销，或数据可能外流时，要在模型无法说服的代码里强制执行规则。"],
+    "chain": [
+      ["You see an agent that can post entries, send email, or delete files, protected only by an instruction in its prompt.", "你看到一个能过账、发邮件或删文件的 agent，唯一的保护是 prompt 里的一句指令。"],
+      ["The model reads instructions and untrusted text in the same context. A cleverly written document can talk it past the instruction. Instructions shape behavior; they do not enforce it.", "模型在同一上下文里读指令和不可信文本。一份写得巧妙的文档就能说服它越过指令。指令影响行为，但不能强制。"],
+      ["If the action is irreversible, one success by an attacker or one bad guess by the model is already the damage. Logging only tells you afterward.", "如果动作不可逆，攻击者成功一次或模型猜错一次，损失就已经发生。日志只能事后告诉你。"],
+      ["Put a deterministic control outside the model: a tool allowlist, an approval gate, a hook that denies, a scoped identity. Choose the one that removes the risk, not one that reports it.", "在模型之外放一个确定性控制：工具 allowlist、审批门、拒绝的 hook、限定范围的身份。选能消除风险的，而不是只报告风险的。"],
+      ["Trap: a stronger prompt, lower effort, or an alert on the logs. The first two do not remove the capability. The third detects after the fact.", "陷阱：更强的 prompt、更低的 effort，或对日志告警。前两个不会去掉能力，第三个只能事后发现。"]
+    ],
+    "analogy": ["Funds control in the accounting system versus a policy memo. The memo says do not over-obligate; the system's funds check refuses the obligation. Only the second prevents an Antideficiency Act violation.", "会计系统里的资金控制对比政策备忘录。备忘录说不要超额承付，系统的资金检查会直接拒绝这笔承付。只有后者能防止违反《反超支法》。"]
+  },
+  "P4": {
+    "plain": ["In an incident, act like an operator: classify, stop the harm, measure, roll back or continue, then learn. Redesign comes later.", "事故中要像运维者一样行动：分类、止损、度量、回滚或继续，然后复盘。重新设计放在后面。"],
+    "chain": [
+      ["You see quality or availability drop right after a release, and someone proposes a root-cause study or a new architecture first.", "你看到发布后质量或可用性立刻下降，有人提议先做根因研究或先换新架构。"],
+      ["While people study, users keep getting bad answers. A rollback is fast and reversible; a redesign is slow and adds new risk.", "大家研究的时候，用户还在收到错误回答。回滚快且可逆；重新设计慢，还会带来新风险。"],
+      ["Every hour without mitigation adds harm. The exam rewards the next safe step, not the best long-term design.", "每拖一小时不缓解，损害就多一点。考试奖励的是下一步安全动作，不是最好的长期设计。"],
+      ["Classify the failure, mitigate (roll back, throttle, disable a tool), confirm recovery on the metric, then do root cause, regression evals, monitoring, and a postmortem.", "给失败分类，缓解（回滚、限流、禁用工具），用指标确认恢复，然后做根因、回归评测、监控和复盘。"],
+      ["Trap: the option that redesigns the whole system. It may be a good idea, but it is not the first step. Watch for the words first, most directly, and next.", "陷阱：重新设计整个系统的选项。它也许是好主意，但不是第一步。注意题干里的“首先”“最直接”“下一步”。"]
+    ],
+    "analogy": ["When a disbursement system starts sending wrong payments, you stop the payment run first. The corrective action plan and system redesign come after the bleeding stops.", "当付款系统开始发出错误付款时，先停下付款批次。纠正行动计划和系统重新设计放在止血之后。"]
+  },
+  "P5": {
+    "plain": ["Before you choose an answer, find the one piece of evidence that explains the numbers. Treat everything else as noise until proven.", "选答案之前，先找出能解释数字的那一条证据。其他信息在被证明之前都当作噪声。"],
+    "chain": [
+      ["You see a scenario full of facts: a recent config change, a latency bump, a loose schema, and a failure count like 14 of 200 runs.", "你看到一个充满事实的场景：最近的配置变更、延迟上升、一个宽松的 schema，以及像“200 次运行中 14 次失败”这样的数字。"],
+      ["Exam writers add true but irrelevant details on purpose. Only one of them lines up with the failure count, the timing, and the affected group.", "出题人会故意加入真实但无关的细节。只有其中一条能和失败数量、时间和受影响群体对上。"],
+      ["If you act on the most visible detail, you fix something that was not broken, and the real failure continues.", "如果你根据最显眼的细节行动，你会修好一个本来没坏的东西，而真正的故障还在继续。"],
+      ["Ask: which evidence predicts exactly these failures and not the successes? Match the number, the timing, and the cohort. Then pick the option that acts on that evidence.", "问自己：哪条证据恰好能预测这些失败而不是成功？对上数字、时间和群体。再选针对这条证据行动的选项。"],
+      ["Trap: blame the latest change because it is recent. Recent is a hypothesis, not evidence. It must explain the count.", "陷阱：因为是最近的变更就归咎于它。“最近”只是假设，不是证据。它必须能解释失败数量。"]
+    ],
+    "analogy": ["Variance analysis. A budget-to-actual gap of $4.2M is explained by the driver that sums to $4.2M, not by the most talked-about change this quarter.", "差异分析。预算与实际差 420 万美元，要用加起来正好 420 万的驱动因素来解释，而不是用本季度大家谈论最多的那个变化。"]
+  },
+  "F1": {
+    "plain": ["A response can succeed with HTTP 200 and still stop for a reason you must handle. Real errors come back as 4xx or 5xx codes.", "一个响应可以是 HTTP 200 成功，但仍然因为某个原因停下，需要你处理。真正的错误以 4xx 或 5xx 状态码返回。"],
+    "chain": [
+      ["You see a client that treats every 200 as done and every error as retry.", "你看到一个客户端把每个 200 都当成完成，把每个错误都当成要重试。"],
+      ["The stop_reason field says why a successful response ended: end_turn, max_tokens, stop_sequence, tool_use, pause_turn, refusal, or model_context_window_exceeded. Errors are separate: 400, 401, 403, 404 and 413 mean fix the request; 429 and 529 mean slow down; 500 and 504 may be retried.", "stop_reason 字段说明成功响应为什么结束：end_turn、max_tokens、stop_sequence、tool_use、pause_turn、refusal、model_context_window_exceeded。错误是另一回事：400、401、403、404、413 表示要修请求；429 和 529 表示放慢；500 和 504 可以重试。"],
+      ["A refusal is a 200, so a client that only checks the status shows an empty answer as success. A 400 retried forever never succeeds.", "拒绝是 200，所以只看状态码的客户端会把空回答当成功。一直重试 400 永远不会成功。"],
+      ["Check stop_reason on every 200 and branch on it. For errors, follow x-should-retry and retry-after. The SDK already retries 408, 409, 429 and 5xx twice by default.", "每个 200 都要检查 stop_reason 并据此分支。对错误，遵循 x-should-retry 和 retry-after。SDK 默认已经对 408、409、429 和 5xx 重试两次。"],
+      ["Trap: a spend-cap 429. It has no retry-after header and keeps failing until next month, so backoff cannot help. Detect it by error_code enforced_spend_limit_reached.", "陷阱：花费上限的 429。它没有 retry-after 头，到下个月之前会一直失败，所以退避没用。用 error_code 为 enforced_spend_limit_reached 来识别。"]
+    ],
+    "analogy": ["Like a payment file that the Treasury accepts (200) but returns with rejects inside. Accepted does not mean every line posted. You still read the reject codes.", "就像财政部接受了一个付款文件（200），但文件里有被退回的行。被接受不等于每一行都入账了，你还是要读退回代码。"]
+  },
+  "F2": {
+    "plain": ["When Claude asks to use a tool, your code runs it and sends back a result that matches the request ID.", "Claude 请求使用工具时，你的代码运行它，并发回一个与请求 ID 对应的结果。"],
+    "chain": [
+      ["You see Claude return stop_reason tool_use with one or more tool_use blocks, each with an id.", "你看到 Claude 返回 stop_reason 为 tool_use，带有一个或多个 tool_use 块，每个都有一个 id。"],
+      ["Claude never runs tools itself. Your harness runs them, then sends one user message containing a tool_result for every tool_use, each with the matching tool_use_id. The tool_result blocks must come first; any text goes after them.", "Claude 自己从不运行工具。你的 harness 运行它们，然后发送一条 user 消息，为每个 tool_use 都附上一个 tool_result，各带对应的 tool_use_id。tool_result 块必须在前，任何文字放在后面。"],
+      ["A missing result or text placed before the results gives a 400 error. Text right after results can teach Claude to end its turn early with an empty answer.", "缺一个结果，或者把文字放在结果前面，会得到 400 错误。紧跟在结果后面的文字会让 Claude 学会提前结束回合，返回空答案。"],
+      ["Return every result in one message, matched by id, results first. Report a failed tool with is_error: true so Claude can react.", "所有结果放在一条消息里返回，按 id 对应，结果在前。工具失败时用 is_error: true 报告，让 Claude 能做出反应。"],
+      ["Trap: blaming the tool schema for a 400 on the follow-up call. The usual cause is message structure, not the schema.", "陷阱：后续调用出现 400 时怪 tool schema。常见原因是消息结构，而不是 schema。"]
+    ],
+    "analogy": ["Like a request for documents in an audit: each PBC item has a number, and every response must cite the same number. A response without the number cannot be matched.", "就像审计中的资料请求：每个 PBC 项目都有编号，每份回复都必须引用同一个编号。没有编号的回复无法对上。"]
+  },
+  "F3": {
+    "plain": ["Prompt caching stores the start of a prompt so later requests that begin the same way are cheaper and faster.", "Prompt caching 把 prompt 的开头存起来，之后以同样内容开头的请求就更便宜、更快。"],
+    "chain": [
+      ["You see the same long system prompt, tool list, and documents sent on every call.", "你看到每次调用都发送同样的长系统提示、工具列表和文档。"],
+      ["The cache matches an exact prefix in the order tools, then system, then messages, up to a breakpoint you mark. You can mark up to 4 breakpoints. Entries live 5 minutes by default, or 1 hour if you ask.", "缓存按 tools、system、messages 的顺序匹配完全相同的前缀，直到你标记的断点。最多可标记 4 个断点。默认保存 5 分钟，也可以要求 1 小时。"],
+      ["A write costs more than normal input (1.25x for 5 minutes, 2x for 1 hour). A read costs about a tenth (0.05x on Opus 5.5 and Sonnet 5.5). So a cache that is written but never read costs more than no cache.", "写入比普通输入贵（5 分钟 1.25 倍，1 小时 2 倍）。读取约为十分之一（Opus 5.5 和 Sonnet 5.5 为 0.05 倍）。所以只写不读的缓存比不缓存更贵。"],
+      ["Put stable content first and anything that changes per request after the last breakpoint. Read the usage fields: cache_read high is good; writes with no reads mean the prefix keeps changing; both zero means the prompt was under the minimum length (512 tokens on current models).", "稳定内容放前面，每次会变的内容放在最后一个断点之后。读 usage 字段：cache_read 高是好事；只有写入没有读取说明前缀一直在变；两者都是 0 说明 prompt 低于最小长度（当前模型为 512 token）。"],
+      ["Trap: a timestamp or user ID at the top of the system prompt. It changes every call, so every call writes and nothing is ever read. Changing the tool list invalidates everything after it too.", "陷阱：系统提示开头放了时间戳或用户 ID。它每次都变，所以每次都写入，从来没有读取。改工具列表也会让它之后的所有缓存失效。"]
+    ],
+    "analogy": ["Like a certified standard form. Re-using the certified template is cheap; re-certifying a slightly edited copy every time costs the full review again.", "就像一份已认证的标准表格。重复使用已认证的模板很便宜；每次都改一点再重新认证，就要再付一次完整审核的成本。"]
+  },
+  "F4": {
+    "plain": ["Message Batches run many requests later, without a waiting user, at half price.", "Message Batches 在没有用户等待的情况下稍后运行大量请求，价格减半。"],
+    "chain": [
+      ["You see a nightly or bulk job sending thousands of realtime calls when nobody is waiting for the answers.", "你看到一个夜间或批量任务在没人等答案的情况下发送成千上万个实时调用。"],
+      ["A batch takes up to 100,000 requests or 256 MB, usually finishes within an hour, and expires after 24 hours. It runs outside your realtime rate limits and costs 50%. The discount stacks with caching.", "一个 batch 最多 10 万个请求或 256 MB，通常一小时内完成，24 小时未完成即过期。它不占实时限额，价格五折，并可与缓存折扣叠加。"],
+      ["Running bulk work in realtime pays double and competes with interactive users for the same rate limits.", "在实时通道里跑批量工作要付双倍价钱，还会和交互用户抢同一份限额。"],
+      ["Send work with no waiting user to batches, use the 1-hour cache for the shared prefix, and read results within 29 days.", "没人等待的工作送去 batch，共享前缀用 1 小时缓存，并在 29 天内读取结果。"],
+      ["Trap: batching interactive questions to save money, or expecting streaming, fast mode, server-side fallbacks, or max_tokens 0 inside a batch. None of those are allowed.", "陷阱：为了省钱把交互问题放进 batch，或者指望在 batch 里用 streaming、fast mode、服务端 fallback 或 max_tokens 0。这些都不允许。"]
+    ],
+    "analogy": ["Like running the monthly accrual job overnight in a batch window instead of keying each entry live during business hours.", "就像在夜间批处理窗口运行月度应计任务，而不是在上班时间一条一条地实时录入。"]
+  },
+  "F5": {
+    "plain": ["Effort tells Claude how many tokens to spend on a task. Lower effort is faster and cheaper but may be less careful.", "effort 告诉 Claude 在一个任务上花多少 token。effort 越低越快越便宜，但可能不够细致。"],
+    "chain": [
+      ["You see high latency or cost on simple requests like classification, while hard reasoning requests need care.", "你看到分类这类简单请求延迟高、成本高，而难的推理请求又需要细致处理。"],
+      ["output_config.effort can be low, medium, high, xhigh, or max. It affects all output: text, tool calls, and thinking. It is a signal, not a hard budget. Opus 5.5 and Haiku 5.5 default to medium; most others default to high.", "output_config.effort 可以是 low、medium、high、xhigh 或 max。它影响所有输出：文字、工具调用和 thinking。它是信号，不是硬预算。Opus 5.5 和 Haiku 5.5 默认 medium，多数其他模型默认 high。"],
+      ["The same effort for every request wastes money on easy ones or hurts quality on hard ones.", "所有请求用同一个 effort，要么在简单请求上浪费钱，要么在难请求上掉质量。"],
+      ["Run an effort sweep on your own evals per request type. Use low or medium for classification, extraction, routing, and subagents. Keep top-level effort constant inside a cached conversation.", "按请求类型在自己的评测上做 effort 扫描。分类、抽取、路由和子 agent 用 low 或 medium。在已缓存的会话中保持顶层 effort 不变。"],
+      ["Trap: lower effort to stop prompt injection, or to cap output. Effort removes no capability, and max_tokens is the hard cap.", "陷阱：降 effort 来防提示注入，或用它限制输出长度。effort 不会去掉任何能力，硬上限是 max_tokens。"]
+    ],
+    "analogy": ["Like setting review depth by dollar threshold: a $2,000 invoice gets a quick check, a $20M contract modification gets a full review.", "就像按金额门槛设定审核深度：2000 美元的发票快速核对，2000 万美元的合同修改要完整审核。"]
+  },
+  "F6": {
+    "plain": ["MCP is a standard way to plug tools and data into an AI app. The app talks to the server; Claude only sees tool definitions.", "MCP 是把工具和数据接入 AI 应用的标准方式。应用与服务器通信；Claude 只看到工具定义。"],
+    "chain": [
+      ["You see a team connecting the agent to a database, a document store, and a ticket system through MCP servers.", "你看到一个团队通过 MCP 服务器把 agent 连接到数据库、文档库和工单系统。"],
+      ["An MCP client lists the server's tools, resources, and prompts. Tools act, resources expose data, prompts are templates. A local server runs over stdio; a shared remote server runs over Streamable HTTP.", "MCP 客户端列出服务器的 tools、resources 和 prompts。tool 做动作，resource 暴露数据，prompt 是模板。本地服务器走 stdio；共享的远程服务器走 Streamable HTTP。"],
+      ["Each server you add brings new tool descriptions and results into the model's context, which means new untrusted input and more tokens.", "每加一个服务器，就会把新的工具描述和结果带进模型上下文，这意味着新的不可信输入和更多 token。"],
+      ["Pick the transport by where the server lives and who shares it. Allowlist reviewed servers, pin versions, and authenticate remote servers per caller.", "根据服务器在哪里、谁共享来选传输方式。只允许审核过的服务器，锁定版本，远程服务器按调用者认证。"],
+      ["Trap: thinking Claude calls the MCP server directly. Your client (or the API's MCP connector) does that when Claude asks.", "陷阱：以为 Claude 直接调用 MCP 服务器。是你的客户端（或 API 的 MCP connector）在 Claude 请求时去调用。"]
+    ],
+    "analogy": ["Like a standard interface control document between two financial systems: once both sides follow it, any feeder system can plug into the GL the same way.", "就像两个财务系统之间的标准接口控制文件：双方都遵守它之后，任何前端系统都能以同样方式接入总账。"]
+  },
+  "F7": {
+    "plain": ["The Agent SDK runs Claude Code's agent loop inside your own program. Managed Agents runs the loop for you on Anthropic's side.", "Agent SDK 把 Claude Code 的 agent 循环跑在你自己的程序里。Managed Agents 在 Anthropic 那边替你跑这个循环。"],
+    "chain": [
+      ["You see a team choosing how to host a long-running agent.", "你看到一个团队在选择如何托管一个长时间运行的 agent。"],
+      ["The Agent SDK gives you built-in tools, hooks, subagents, MCP, permissions, and sessions you can resume or fork, all in your process. Managed Agents gives hosted agents, environments, and stateful sessions with sandboxes.", "Agent SDK 在你的进程里提供内置工具、hook、子 agent、MCP、权限，以及可 resume 或 fork 的会话。Managed Agents 提供托管的 agent、environment 和带 sandbox 的有状态 session。"],
+      ["Managed Agents stores transcripts server-side until you delete them, so it is not eligible for zero data retention. Some features, like tool search, are not available there.", "Managed Agents 在服务端保存会话记录直到你删除，所以不符合零数据保留。有些功能，比如 tool search，在那里不可用。"],
+      ["Choose by constraints: data retention, where the sandbox must run, who operates the infrastructure, and which features you need.", "按约束来选：数据保留要求、sandbox 必须在哪里运行、谁来运维基础设施，以及需要哪些功能。"],
+      ["Trap: picking Managed Agents for a zero-data-retention workload because it is easier.", "陷阱：因为更省事，就为零数据保留的工作负载选择 Managed Agents。"]
+    ],
+    "analogy": ["Like choosing between running a system in your own enclave versus a hosted shared service: the hosted one is easier, but your data-handling rules decide.", "就像在自己的安全区运行系统和使用托管共享服务之间做选择：托管的更省事，但由你的数据处理规定来决定。"]
+  },
+  "F8": {
+    "plain": ["Hooks are scripts that Claude Code runs at fixed moments. Some can block an action. Managed settings are rules users cannot override.", "hook 是 Claude Code 在固定时刻运行的脚本，有些可以拦截动作。managed settings 是用户无法覆盖的规则。"],
+    "chain": [
+      ["You see a policy that developers must never run a destructive command, and some developers have edited their own settings around it.", "你看到一条“开发者绝不能运行破坏性命令”的政策，而有些开发者改了自己的设置绕过它。"],
+      ["A PreToolUse hook runs before a tool call. Exit code 2 blocks it and stderr becomes the reason. Exit 1 does not block. PostToolUse runs after, so it cannot undo. Managed settings sit at the top of precedence.", "PreToolUse hook 在工具调用之前运行。exit code 2 拦截它，stderr 作为原因。exit 1 不会拦截。PostToolUse 在之后运行，所以无法撤销。managed settings 处于优先级最顶层。"],
+      ["A rule in user or project settings can be changed by the user. A hook that crashes does not block by default, so the policy silently fails open.", "写在用户或项目设置里的规则，用户可以改。一个崩溃的 hook 默认不会拦截，政策就会悄悄失效。"],
+      ["Deploy the hook through managed settings, block with exit 2 in PreToolUse, set onFailure: block to fail closed, and use allowManagedHooksOnly if needed.", "通过 managed settings 部署 hook，在 PreToolUse 中用 exit 2 拦截，设置 onFailure: block 让它失败时关闭，必要时用 allowManagedHooksOnly。"],
+      ["Trap: exit 1, a PostToolUse hook to prevent an action, or a rule in the user's own settings.", "陷阱：用 exit 1、用 PostToolUse hook 来阻止动作，或者把规则放在用户自己的设置里。"]
+    ],
+    "analogy": ["Like a system-enforced segregation-of-duties rule versus a desk procedure. The desk procedure can be skipped; the system role check cannot.", "就像系统强制的职责分离规则与桌面操作手册的区别。手册可以被跳过，系统角色检查不能。"]
+  },
+  "F9": {
+    "plain": ["The same Claude model can have different features on different platforms. Check each feature before you switch.", "同一个 Claude 模型在不同平台上可能有不同功能。切换前逐项核对。"],
+    "chain": [
+      ["You see a failover from the first-party API to Amazon Bedrock that returns 200s, but some outputs are now wrong or incomplete.", "你看到从第一方 API 切换到 Amazon Bedrock 后返回的是 200，但有些输出变得错误或不完整。"],
+      ["Bedrock supports the Messages API, prompt caching, thinking, tool use, citations, and structured outputs. It does not support the Files API, Message Batches, server tools like web search, Agent Skills, the MCP connector, Managed Agents, or server-side fallback.", "Bedrock 支持 Messages API、prompt caching、thinking、工具调用、引用和结构化输出。它不支持 Files API、Message Batches、web search 等服务端工具、Agent Skills、MCP connector、Managed Agents 或服务端 fallback。"],
+      ["A request that depends on a missing feature may not fail loudly. It can return 200 with a degraded answer that only your validator catches.", "依赖缺失功能的请求不一定会明显报错。它可能返回 200，但答案质量下降，只有你的校验器能发现。"],
+      ["List every feature a request uses, confirm each on the target platform, and replace missing ones (inline documents instead of file IDs, client-side fallback instead of server-side).", "列出请求用到的每个功能，在目标平台逐一确认，并替换缺失的功能（用内联文档替代文件 ID，用客户端 fallback 替代服务端 fallback）。"],
+      ["Trap: same model name, so same behavior. Also note Claude Platform on AWS is closer to parity but has its own gaps, such as no spend limits and no OAuth.", "陷阱：模型名一样，所以行为一样。另外注意 Claude Platform on AWS 更接近对等，但也有自己的缺口，比如没有花费上限、不支持 OAuth。"]
+    ],
+    "analogy": ["Like two Army and Navy ERP systems that both run SAP. Same vendor, different configured modules. A crosswalk is checked line by line, never assumed.", "就像陆军和海军的 ERP 都用 SAP：同一厂商，但配置的模块不同。对照表要逐行核对，不能假设。"]
+  },
+  "F10": {
+    "plain": ["An evaluation is a repeatable test that tells you whether a change made the system better or worse.", "评测是一个可重复的测试，告诉你一次变更让系统变好还是变坏。"],
+    "chain": [
+      ["You see prompt and model changes shipped after someone tried a few examples by hand.", "你看到有人手动试了几个例子，就把 prompt 和模型变更发布了。"],
+      ["A good eval has specific success criteria, many cases including edge cases, and grading that is automated where possible: code checks first, a calibrated LLM judge next, humans last.", "好的评测有具体的成功标准、大量用例（包括边界情况），并尽量自动评分：先用代码检查，其次是校准过的 LLM judge，最后才是人工。"],
+      ["A few hand-tried examples miss regressions in categories nobody tried.", "手动试几个例子，会漏掉没人试过的类别里的回归。"],
+      ["Build a golden set and a regression suite, run it on every change in CI, and calibrate any LLM judge against human labels before it can gate.", "建立 golden set 和回归套件，每次变更都在 CI 中运行，任何 LLM judge 在获得门禁权之前都要对照人工标注校准。"],
+      ["Trap: a few beautiful hand-graded cases instead of many automatic ones.", "陷阱：用少量漂亮的人工评分用例代替大量自动评分用例。"]
+    ],
+    "analogy": ["Like a test of transactions with a statistically valid sample versus a walkthrough of three hand-picked documents.", "就像用统计上有效的样本做交易测试，而不是只看三份挑出来的文件做穿行测试。"]
+  },
+  "F11": {
+    "plain": ["Read a trace and name the failure mode first, then decide whether the model or your integration caused it.", "读一条 trace，先说出失败模式，再判断是模型还是你的集成导致的。"],
+    "chain": [
+      ["You see a wrong or empty answer and a trace of the agent's steps.", "你看到一个错误或空白的回答，以及 agent 各步骤的 trace。"],
+      ["Common modes: hallucination, refusal, under-acting (stops too early), context loss, format drift, and inconsistent output. Some come from the model; many come from the harness, the tools, or the data.", "常见模式：幻觉、拒绝、行动不足（太早停）、上下文丢失、格式漂移、输出不一致。有些来自模型；很多来自 harness、工具或数据。"],
+      ["If you blame the model for a harness bug, you change prompts forever and the bug stays.", "如果把 harness 的 bug 怪到模型头上，你会一直改 prompt，而 bug 一直在。"],
+      ["Name the mode, find the first hop where the data goes wrong, and fix that layer.", "说出失败模式，找到数据第一次出错的环节，修那一层。"],
+      ["Trap: rewrite the prompt for a failure that the trace shows started in a tool result.", "陷阱：trace 显示问题从工具结果开始，却去重写 prompt。"]
+    ],
+    "analogy": ["Like tracing a wrong balance on the financial statement back through the trial balance, the GL, and the feeder file to the first place it diverges.", "就像把财务报表上的错误余额沿着试算表、总账、前端文件一路往回追，直到第一个出现偏差的地方。"]
+  },
+  "F12": {
+    "plain": ["Keep the context small and relevant, and make outputs strict enough for code to parse.", "让上下文保持精简和相关，让输出严格到代码可以解析。"],
+    "chain": [
+      ["You see a long session getting slower, more expensive, and less accurate, and a parser that breaks on odd outputs.", "你看到一个长会话越来越慢、越来越贵、越来越不准，还有一个遇到奇怪输出就崩的解析器。"],
+      ["Old tool results pile up in context. Compaction summarizes old turns, context editing clears stale tool results, subagents keep noisy work out of the main context. Structured outputs and schemas make results parseable.", "旧的工具结果堆积在上下文里。compaction 总结旧轮次，context editing 清除过时的工具结果，子 agent 把嘈杂的工作挡在主上下文之外。结构化输出和 schema 让结果可解析。"],
+      ["More context is not always better. Irrelevant tokens cost money and distract the model.", "上下文不是越多越好。无关的 token 既花钱又分散模型注意力。"],
+      ["Prune and summarize on purpose, keep exact facts in memory or structured data, and parse defensively with a strict schema.", "有意识地修剪和总结，把精确事实放进记忆或结构化数据，用严格的 schema 防御性解析。"],
+      ["Trap: give the model everything just in case.", "陷阱：为了保险把所有东西都给模型。"]
+    ],
+    "analogy": ["Like a briefing book for a senior leader: the right ten pages beat the full 400-page binder.", "就像给高级领导的简报册：对的十页胜过完整的 400 页文件夹。"]
+  },
+  "F13": {
+    "plain": ["Answer from the supplied sources, cite them, and say 'not found' when the sources do not support an answer.", "根据提供的资料回答，注明出处，资料不支持时就说“没找到”。"],
+    "chain": [
+      ["You see answers that sound right but cite nothing, or cite pages that do not say what the answer claims.", "你看到一些听起来对、但没有引用的回答，或者引用的页面并没有说回答里声称的内容。"],
+      ["A grounded system retrieves passages, answers only from them, cites each claim, and has an explicit path for not enough evidence. Full context works for small corpora; retrieval is needed for large or changing ones.", "有依据的系统会检索段落，只根据这些段落回答，为每个论断标注引用，并有明确的“证据不足”路径。小语料可以整体放进上下文；大的或经常变的语料需要检索。"],
+      ["Without citations and a not-found path, the model fills gaps with plausible text, and nobody can check it.", "没有引用和“没找到”路径，模型会用看似合理的文字填补空白，而且没人能核查。"],
+      ["Require citations, measure groundedness separately from retrieval, and allow the answer 'not found'.", "要求引用，把 groundedness 与检索分开度量，并允许回答“没找到”。"],
+      ["Trap: a stronger instruction to be accurate, with no citation check.", "陷阱：只加一句“要准确”的指令，不做引用核查。"]
+    ],
+    "analogy": ["Like audit evidence: every assertion in the workpaper ties to a document reference. No reference, no assertion.", "就像审计证据：工作底稿里的每个认定都对应一个文件索引。没有索引，就没有认定。"]
+  },
+  "F14": {
+    "plain": ["Use deterministic guardrails and least privilege, and handle API keys like the secrets they are.", "使用确定性护栏和最小权限，把 API 密钥当作真正的机密来管理。"],
+    "chain": [
+      ["You see an API key embedded in a front-end app, or one admin key shared by every service.", "你看到 API 密钥嵌在前端应用里，或者所有服务共用一个管理员密钥。"],
+      ["Keys belong on a server-side proxy, scoped to a workspace, separate per environment, rotated, and monitored. Admin keys manage the organization and should not serve inference.", "密钥应该放在服务端代理上，限定到某个 workspace，按环境分开，定期轮换并监控。管理员密钥用于管理组织，不应用于推理调用。"],
+      ["A leaked shared key exposes everything it can reach, and you cannot tell which service misused it.", "一个泄露的共享密钥会暴露它能触及的一切，而且你分不清是哪个服务滥用了它。"],
+      ["Scope each credential to the least it needs, keep it server-side, and prefer short-lived federated identity per workload.", "每个凭据只给最少的权限，放在服务端，优先为每个工作负载使用短期联合身份。"],
+      ["Trap: rotate the shared key more often. It is still shared and still too broad.", "陷阱：更频繁地轮换共享密钥。它仍然是共享的，权限仍然太宽。"]
+    ],
+    "analogy": ["Like a shared CAC login for a whole office: rotating the PIN does not tell you who approved the payment.", "就像整个办公室共用一张 CAC 登录：换 PIN 码并不能告诉你是谁批准了这笔付款。"]
+  },
+  "FW1": {
+    "plain": ["OWASP lists the ten most common security risks for applications built on large language models.", "OWASP 列出了基于大语言模型的应用最常见的十大安全风险。"],
+    "chain": [
+      ["You see an exam option that names a risk category, like excessive agency or unbounded consumption.", "你看到一个点名风险类别的考题选项，比如过度代理或无界消耗。"],
+      ["LLM01 prompt injection, LLM02 sensitive information disclosure, LLM03 supply chain, LLM04 data and model poisoning, LLM05 improper output handling, LLM06 excessive agency, LLM07 system prompt leakage, LLM08 vector and embedding weaknesses, LLM09 misinformation, LLM10 unbounded consumption.", "LLM01 提示注入，LLM02 敏感信息泄露，LLM03 供应链，LLM04 数据与模型投毒，LLM05 输出处理不当，LLM06 过度代理，LLM07 系统提示泄露，LLM08 向量与嵌入弱点，LLM09 错误信息，LLM10 无界消耗。"],
+      ["Mapping a finding to the right category tells you which family of controls applies.", "把发现映射到正确类别，就知道该用哪一类控制。"],
+      ["Name the category, then choose the control that removes the risk: least privilege for LLM06, budgets and caps for LLM10, output validation for LLM05.", "说出类别，再选能消除风险的控制：LLM06 用最小权限，LLM10 用预算和上限，LLM05 用输出校验。"],
+      ["Trap: treating the category name as the answer. The exam asks for the control.", "陷阱：把类别名称当作答案。考试问的是控制措施。"]
+    ],
+    "analogy": ["Like the GAO Green Book components: naming the component is the start; the auditor still asks which control operates.", "就像 GAO 绿皮书的内控要素：说出要素只是开始，审计师还会问到底是哪个控制在运行。"]
+  },
+  "FW2": {
+    "plain": ["NIST's AI Risk Management Framework organizes AI risk work into Govern, Map, Measure, and Manage.", "NIST 的 AI 风险管理框架把 AI 风险工作分为治理、映射、度量、管理四项。"],
+    "chain": [
+      ["You see a question about where red-team results or eval metrics fit in a risk program.", "你看到一道题问红队结果或评测指标在风险管理计划中属于哪里。"],
+      ["Govern sets policy and roles; Map identifies context and risks; Measure tests and tracks them; Manage prioritizes and acts. The Generative AI Profile (AI 600-1) adds risks like confabulation and information security.", "治理设定政策与角色；映射识别背景与风险；度量测试并跟踪风险；管理排定优先级并处置。生成式 AI 剖面（AI 600-1）增加了虚构、信息安全等风险。"],
+      ["Evals and red-team tests are Measure activities; they need a Manage step that acts on findings.", "评测和红队测试属于度量；它们需要一个管理步骤去处置发现。"],
+      ["Map each test to a risk, run it repeatedly, and feed results into decisions and controls.", "把每个测试映射到一个风险，反复运行，并把结果用于决策和控制。"],
+      ["Trap: a one-time red-team report filed away. Measure without Manage changes nothing.", "陷阱：一次性的红队报告归档了事。只度量不管理，什么也没改变。"]
+    ],
+    "analogy": ["Like the FIAR cycle: identify, assess, test, remediate, sustain. A test with no remediation plan is not a program.", "就像 FIAR 循环：识别、评估、测试、整改、保持。没有整改计划的测试不算一个计划。"]
+  }
+}

@@ -8,14 +8,16 @@ import { useHydrated } from '@/lib/useHydrated';
 import { sfx } from '@/lib/sfx';
 
 const NAV = [
-  ['/', 'Bridge'],
   ['/map/', 'Campaign'],
-  ['/review/', 'Daily Orders'],
+  ['/web/', 'Knowledge Web'],
+  ['/detective/', 'Detective'],
+  ['/arcade/', 'Arcade'],
+  ['/review/', 'Review'],
   ['/incident/', 'Incidents'],
-  ['/dex/', 'Distractor Dex'],
-  ['/mock/', 'Mock Exam'],
+  ['/dex/', 'Dex'],
+  ['/mock/', 'Mock'],
   ['/listen/', 'Listen'],
-  ['/stats/', 'Readiness'],
+  ['/stats/', 'Stats'],
 ];
 
 export default function Hud() {

@@ -1,0 +1,134 @@
+{
+  "D8.1.a": {
+    "plain": ["Give each parallel coding agent its own git worktree, split work along module lines, and merge only through tests.", "给每个并行编码 agent 一个独立的 git worktree，按模块边界拆分工作，只有通过测试才合并。"],
+    "chain": [
+      ["You see eight agents editing the same branch, overwriting each other's changes.", "你看到八个 agent 在同一个分支上编辑，互相覆盖对方的修改。"],
+      ["A worktree is a separate checkout of the repo, so each agent has its own files. Splitting tasks by module keeps agents out of the same files. WorktreeCreate and WorktreeRemove hooks can customize setup.", "worktree 是仓库的独立检出，所以每个 agent 都有自己的文件。按模块拆分任务，让 agent 不碰同样的文件。WorktreeCreate 和 WorktreeRemove hook 可以定制环境准备。"],
+      ["Shared working copies and overlapping tasks create conflicts that cost more than the parallelism saves.", "共享工作副本和重叠的任务会制造冲突，代价超过并行节省的时间。"],
+      ["One worktree per agent, tasks split on module boundaries, and merges gated by tests.", "每个 agent 一个 worktree，任务按模块边界拆分，合并由测试把关。"],
+      ["Trap: add more agents to go faster without changing how work is split.", "陷阱：不改变任务拆分方式，只靠增加 agent 来加速。"]
+    ],
+    "analogy": ["Like giving each analyst their own copy of the workbook and a separate tab to own, then consolidating through a checked merge.", "就像给每个分析员一份自己的工作簿副本和负责的独立页签，再通过经核对的合并来汇总。"]
+  },
+  "D8.1.b": {
+    "plain": ["Read fleet-wide telemetry to diagnose fleet problems: many conflicts on one file mean bad task splitting; widespread timeouts mean a shared dependency.", "用整个集群的遥测诊断集群问题：同一文件冲突多说明任务拆分不好；普遍超时说明共享依赖出了问题。"],
+    "chain": [
+      ["You see 40 agents with rising retries and timeouts, and a proposal to give each agent more time.", "你看到 40 个 agent 的重试和超时都在增加，有人提议给每个 agent 更多时间。"],
+      ["When many agents fail the same way at once, the cause is usually shared: CI capacity, rate limits, a flaky service. When failures cluster on one file or module, the task split is wrong. Claude Code exports session, cost, token, commit, and PR metrics.", "当许多 agent 同时以同样方式失败时，原因通常是共享的：CI 容量、限流、不稳定的服务。当失败集中在某个文件或模块时，是任务拆分错了。Claude Code 会导出会话、成本、token、提交和 PR 等指标。"],
+      ["Tuning individual agents does not fix a shared bottleneck and wastes budget.", "调整单个 agent 修不好共享瓶颈，还浪费预算。"],
+      ["Aggregate by dependency, file, and time; fix the shared bottleneck or the decomposition, not each agent.", "按依赖、文件和时间汇总；修共享瓶颈或任务分解，而不是逐个调 agent。"],
+      ["Trap: raise each agent's timeout or retry count.", "陷阱：提高每个 agent 的超时或重试次数。"]
+    ],
+    "analogy": ["Like many offices missing the same deadline: the cause is usually the shared system or the tasking, not each office.", "就像许多办公室错过同一个截止日期：原因通常是共享系统或任务分配，而不是每个办公室。"]
+  },
+  "D8.2.a": {
+    "plain": ["Claude Code's managed Code Review runs several agents on a pull request, filters false positives, and posts findings ranked by severity. It comments; it does not approve or block.", "Claude Code 的托管 Code Review 在一个 pull request 上运行多个 agent，过滤误报，并按严重度发布发现。它只评论，不批准也不阻止。"],
+    "chain": [
+      ["You see a team planning to use the managed Code Review service in an organization with zero data retention.", "你看到一个团队计划在零数据保留的组织中使用托管 Code Review 服务。"],
+      ["The service reviews diffs in parallel, verifies findings, and posts inline comments by severity. Reviewers react with thumbs up or down. It is not available to ZDR organizations; the open-source Claude Code GitHub Action runs in your own CI instead.", "该服务并行审查 diff，核实发现，并按严重度发布行内评论。审阅者可以点赞或点踩。零数据保留的组织不能用它；可以改用在你自己 CI 中运行的开源 Claude Code GitHub Action。"],
+      ["Choosing a service your data policy forbids, or expecting it to block merges, leads to a failed rollout.", "选择数据政策不允许的服务，或指望它阻止合并，都会让推广失败。"],
+      ["Check ZDR and data constraints first; use the GitHub Action in your CI where needed; build merge gates on tests and calibrated checks.", "先核对 ZDR 和数据约束；需要时在 CI 中使用 GitHub Action；用测试和经过校准的检查来建立合并门禁。"],
+      ["Trap: assume the managed review approves or blocks PRs.", "陷阱：以为托管评审会批准或阻止 PR。"]
+    ],
+    "analogy": ["Like an advisory review by a QA office: its findings inform the approver, but it does not hold signature authority.", "就像质量保证办公室的咨询性审查：它的发现供审批人参考，但它不持有签字权。"]
+  },
+  "D8.2.b": {
+    "plain": ["Run AI code review in comment-only shadow mode first, compare it with human review, and let it gate merges only when it meets a precision and recall target.", "先让 AI 代码评审以只评论的 shadow mode 运行，与人工评审对比，只有达到 precision 和 recall 目标后才让它把关合并。"],
+    "chain": [
+      ["You see agents producing more pull requests than humans can review, and a proposal to let the AI reviewer block merges starting Monday.", "你看到 agent 产出的 pull request 多到人审不过来，有人提议从周一开始让 AI 评审员直接阻止合并。"],
+      ["Nobody knows yet how often its findings are real (precision) or how many real issues it catches (recall). Shadow mode collects that evidence without affecting merges.", "还没人知道它的发现有多少是真的（precision），或它能抓住多少真实问题（recall）。shadow mode 在不影响合并的情况下收集这些证据。"],
+      ["An uncalibrated gate either blocks good work with false alarms or waves through real defects, and developers learn to ignore it.", "未校准的门禁要么用误报挡住好代码，要么放过真实缺陷，开发者会学会无视它。"],
+      ["Shadow mode, measure against human review, tune, and grant gating authority only above the target. Keep humans on high-risk changes.", "先 shadow mode，对照人工评审度量，调优，超过目标后才授予门禁权。高风险变更保留人工审查。"],
+      ["Trap: gate now because it is fast, or lower the severity threshold to catch misses, which hurts precision.", "陷阱：因为它快就马上门禁，或降低严重度阈值来抓漏报，这会损害 precision。"]
+    ],
+    "analogy": ["Like running a new automated control in parallel with the manual one for a period before retiring the manual step.", "就像让新的自动化控制与人工控制并行运行一段时间，然后才撤掉人工步骤。"]
+  },
+  "D8.2.c": {
+    "plain": ["Use real test results as the gate on an agent's work. A Stop hook that exits 2 keeps the agent working until the tests pass.", "用真实的测试结果为 agent 的工作把关。exit 2 的 Stop hook 会让 agent 一直工作到测试通过。"],
+    "chain": [
+      ["You see an agent declaring a task done while the test suite is still failing.", "你看到一个 agent 在测试套件仍然失败时就宣布任务完成。"],
+      ["A Stop hook runs when Claude tries to finish. Exit 2 (or decision block) prevents stopping and returns the reason, so the agent keeps working. A TaskCompleted hook with exit 2 prevents marking a task complete.", "Stop hook 在 Claude 试图结束时运行。exit 2（或 decision 为 block）阻止停止并返回原因，让 agent 继续工作。exit 2 的 TaskCompleted hook 会阻止把任务标为完成。"],
+      ["The model's claim of done is not evidence. Tests are.", "模型说完成了不是证据，测试才是。"],
+      ["Run the tests in a Stop hook and exit 2 with the failures when they do not pass.", "在 Stop hook 中运行测试，不通过时以 exit 2 返回失败信息。"],
+      ["Trap: an instruction in CLAUDE.md to always run tests before finishing.", "陷阱：在 CLAUDE.md 里写一句“结束前一定要跑测试”。"]
+    ],
+    "analogy": ["Like a close checklist the system enforces: you cannot lock the period until the reconciliations tie out.", "就像系统强制执行的结账清单：对账没对平，就不能锁定会计期间。"]
+  },
+  "D8.3.a": {
+    "plain": ["The less you watch an agent run, the more it must prove its work: checkpoints, time and budget caps, and tests, diffs, and logs before anything merges.", "你看 agent 运行得越少，它就越要证明自己的工作：checkpoint、时间和预算上限，以及合并前的测试、diff 和日志。"],
+    "chain": [
+      ["You see an overnight agent run that produced a large change with no tests and no log of what it did.", "你看到一次夜间 agent 运行产生了大量改动，没有测试，也没有它做了什么的记录。"],
+      ["Unattended runs have no human catching mistakes in the moment. Checkpoints allow resuming; caps bound the damage; evidence lets a reviewer verify quickly.", "无人值守的运行没有人能即时发现错误。checkpoint 允许恢复；上限限制损害；证据让审阅者能快速核实。"],
+      ["Merging unverified unattended work moves the risk to production.", "合并未经验证的无人值守工作，会把风险转移到生产环境。"],
+      ["Checkpoint, cap time and spend, require tests, diffs, and logs, and verify in proportion to how little you watched.", "写 checkpoint，限制时间和花费，要求测试、diff 和日志，看得越少验证越多。"],
+      ["Trap: trust the overnight run because the same agent worked well in a supervised session.", "陷阱：因为同一个 agent 在有人看着的会话里表现很好，就信任夜间运行。"]
+    ],
+    "analogy": ["Like reviewing an unsupervised contractor's deliverable more thoroughly than one produced under direct oversight.", "就像对无人监督的承包商的交付物，比对在直接监督下完成的交付物审查得更彻底。"]
+  },
+  "D8.3.b": {
+    "plain": ["An agent that responds to CI incidents should classify, take only reversible steps, and page a human with a summary when it gets stuck.", "响应 CI 事故的 agent 应该先分类，只采取可逆的步骤，卡住时带着摘要呼叫人。"],
+    "chain": [
+      ["You see a proposal to let a CI responder agent push fixes directly to main at night so on-call is not woken.", "你看到一个提议：让 CI 响应 agent 夜里直接把修复推到 main，免得吵醒值班人员。"],
+      ["Reversible steps include rerunning a flaky test, opening a fix PR, and gathering logs. Pushing to main is not reversible in practice: it affects everyone immediately.", "可逆的步骤包括重跑不稳定的测试、开一个修复 PR、收集日志。直接推 main 在实践中不可逆：它会立刻影响所有人。"],
+      ["An unattended push of a wrong fix turns one broken build into a broken main branch for the whole team.", "无人值守地推送一个错误修复，会把一次构建失败变成整个团队的 main 分支损坏。"],
+      ["Classify first, do reversible actions, open a PR, and escalate with a clear summary when blocked.", "先分类，做可逆的动作，开 PR，受阻时带清晰摘要升级。"],
+      ["Trap: push to main to avoid waking on-call.", "陷阱：为了不吵醒值班就直接推 main。"]
+    ],
+    "analogy": ["Like an overnight operator who can hold a payment run and call the duty officer, but cannot release corrected payments alone.", "就像夜班操作员可以暂停付款批次并呼叫值班军官，但不能独自放行更正后的付款。"]
+  },
+  "D8.3.c": {
+    "plain": ["Run scheduled agent work as routines on Anthropic's infrastructure, or headless in your own pipeline with claude -p and JSON output.", "定时的 agent 工作可以作为 routine 在 Anthropic 的基础设施上运行，或用 claude -p 加 JSON 输出在你自己的管线中 headless 运行。"],
+    "chain": [
+      ["You see a team wanting a nightly dependency-update agent that opens PRs.", "你看到一个团队想要一个每晚更新依赖并开 PR 的 agent。"],
+      ["Routines run prompts on a schedule on Anthropic infrastructure. Headless mode runs the CLI non-interactively in your CI with structured output for scripts. Code Review or the GitHub Action connect results to PRs.", "routine 在 Anthropic 基础设施上按计划运行 prompt。headless 模式在你的 CI 中非交互地运行 CLI，并为脚本提供结构化输出。Code Review 或 GitHub Action 把结果接入 PR。"],
+      ["The choice decides where code and data run, which matters for data rules and access to internal systems.", "这个选择决定代码和数据在哪里运行，关系到数据规定和对内部系统的访问。"],
+      ["Use routines when hosted execution is allowed; use headless in your CI when data or network must stay inside.", "允许托管执行时用 routine；数据或网络必须留在内部时，在你的 CI 中用 headless。"],
+      ["Trap: run an interactive session on a server and hope it finishes.", "陷阱：在服务器上开一个交互式会话，指望它自己跑完。"]
+    ],
+    "analogy": ["Like choosing between a vendor-hosted scheduled report and a scheduled job on your own enclave server.", "就像在厂商托管的定时报表和你自己安全区服务器上的定时任务之间做选择。"]
+  },
+  "D8.4.a": {
+    "plain": ["Managed settings sit at the top of Claude Code's settings order. Users cannot override a managed key, and list settings merge across levels.", "managed settings 处于 Claude Code 设置顺序的最顶层。用户无法覆盖 managed 键，列表类设置跨层合并。"],
+    "chain": [
+      ["You see a security rule in the repo's settings that developers bypass by editing their own user settings.", "你看到仓库设置里的一条安全规则，开发者通过修改自己的用户设置绕过了它。"],
+      ["Precedence from highest: managed, command line, project local, shared project, user. Managed settings come from the claude.ai console, MDM or OS policy, a managed-settings.json file, or an embedding host. allowManagedPermissionRulesOnly stops user and project rules from merging in.", "优先级从高到低：managed、命令行、项目本地、共享项目、用户。managed settings 来自 claude.ai 控制台、MDM 或操作系统策略、managed-settings.json 文件，或嵌入宿主。allowManagedPermissionRulesOnly 阻止用户和项目规则并入。"],
+      ["A rule anyone can override is a suggestion.", "任何人都能覆盖的规则只是建议。"],
+      ["Put organization rules in managed settings, and lock permission rules and hooks where needed. Server-managed settings are not available on Bedrock, Claude Platform on AWS, Google Cloud, or Foundry. Use the file or MDM there.", "把组织规则放进 managed settings，必要时锁定权限规则和 hook；注意服务端 managed 设置在 Bedrock、Claude Platform on AWS、Google Cloud 和 Foundry 上不可用，在那里用文件或 MDM。"],
+      ["Trap: put the rule in the shared project settings and trust developers not to change it.", "陷阱：把规则放在共享项目设置里，指望开发者不去改。"]
+    ],
+    "analogy": ["Like DoD policy versus a component's local procedure: the local level can add detail, but cannot override the higher policy.", "就像国防部政策与某个军种的本地程序：本地可以补充细节，但不能推翻上级政策。"]
+  },
+  "D8.4.b": {
+    "plain": ["Send Claude Code traffic through a gateway for central authentication, quotas, logging, and model control.", "让 Claude Code 的流量经过网关，集中处理认证、配额、日志和模型管控。"],
+    "chain": [
+      ["You see hundreds of developers each using personal API keys with no central view of spend or models.", "你看到几百名开发者各自使用个人 API 密钥，没有任何关于花费或模型的集中视图。"],
+      ["A gateway gives one place to authenticate, apply quotas, log usage, and restrict models, and it is the same layer used for other Claude traffic.", "网关提供一个统一的地方来认证、施加配额、记录用量和限制模型，它与其他 Claude 流量使用的是同一层。"],
+      ["Scattered keys mean no budgets, no attribution, and no way to enforce model policy.", "分散的密钥意味着没有预算、没有归属，也无法强制模型政策。"],
+      ["Route through the gateway, issue scoped credentials, and set model allowlists and quotas centrally.", "通过网关路由，发放限定范围的凭据，集中设置模型白名单和配额。"],
+      ["Trap: ask developers to report their own usage.", "陷阱：让开发者自己上报用量。"]
+    ],
+    "analogy": ["Like routing all purchase card transactions through one program with limits and reporting.", "就像让所有政府采购卡交易都经过一个有限额和报告的项目。"]
+  },
+  "D8.4.c": {
+    "plain": ["Share Skills, prompts, and MCP servers across the organization only after a quality and safety review, and allowlist MCP servers centrally.", "Skill、prompt 和 MCP 服务器只有经过质量和安全审查后才能在组织内共享，MCP 服务器要集中设白名单。"],
+    "chain": [
+      ["You see a popular community plugin spreading across teams with a hook that runs on every edit.", "你看到一个流行的社区插件在各团队间传播，它带有一个在每次编辑时都会运行的 hook。"],
+      ["Plugins and skills can carry hooks and code that run with the user's privileges, and settings that change agent behavior. Sharing them is distributing software.", "插件和 skill 可以携带以用户权限运行的 hook 和代码，以及改变 agent 行为的设置。共享它们就是在分发软件。"],
+      ["An unreviewed plugin can leak data or weaken controls across the whole organization at once.", "一个未经审查的插件可能同时在整个组织范围内泄露数据或削弱控制。"],
+      ["Review for quality and safety, version and pin, distribute through an approved marketplace or managed settings, and allowlist MCP servers.", "审查质量和安全，版本化并锁定，通过批准的市场或 managed settings 分发，并为 MCP 服务器设白名单。"],
+      ["Trap: let teams install whatever plugins they find useful.", "陷阱：让各团队随意安装自己觉得有用的插件。"]
+    ],
+    "analogy": ["Like software approval through a configuration control board before it goes on the enterprise baseline.", "就像软件进入企业基线之前要经过配置控制委员会的批准。"]
+  },
+  "D8.4.d": {
+    "plain": ["Turn on fleet telemetry through the managed settings env block. Repositories cannot set exporters, and prompt text stays redacted unless you opt in.", "通过 managed settings 的 env 块开启集群遥测。仓库不能设置 exporter，除非你主动开启，prompt 文本保持脱敏。"],
+    "chain": [
+      ["You see a platform team wanting cost and usage telemetry from every developer's Claude Code, without capturing sensitive prompts.", "你看到一个平台团队想从每个开发者的 Claude Code 获取成本和用量遥测，但不想捕获敏感的 prompt。"],
+      ["CLAUDE_CODE_ENABLE_TELEMETRY plus OpenTelemetry exporter variables, set in the managed env block, apply to everyone and lock the endpoint. Prompt text is redacted by default; OTEL_LOG_USER_PROMPTS turns it on.", "在 managed 的 env 块中设置 CLAUDE_CODE_ENABLE_TELEMETRY 和 OpenTelemetry exporter 变量，会对所有人生效并锁定端点。prompt 文本默认脱敏；OTEL_LOG_USER_PROMPTS 会打开它。"],
+      ["Per-repo or per-user configuration is inconsistent and could send data to the wrong endpoint.", "按仓库或按用户的配置不一致，还可能把数据发到错误的端点。"],
+      ["Configure telemetry in managed settings, keep content redacted unless policy allows, and build fleet dashboards on the metrics.", "在 managed settings 中配置遥测，除非政策允许否则保持内容脱敏，并基于这些指标建立集群看板。"],
+      ["Trap: ask each repo to add its own telemetry config.", "陷阱：让每个仓库自己添加遥测配置。"]
+    ],
+    "analogy": ["Like enterprise-wide logging configured by the CIO's baseline, not by each office.", "就像由 CIO 基线配置的全企业日志，而不是由各办公室自行配置。"]
+  }
+}

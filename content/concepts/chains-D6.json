@@ -1,0 +1,79 @@
+{
+  "D6.1.a": {
+    "plain": ["Cache long prompt parts that stay the same. Writes cost a bit more than normal input, reads cost about a tenth, and reads do not count against input rate limits.", "缓存长而不变的 prompt 部分。写入比普通输入贵一点，读取约为十分之一，而且读取不计入输入限流。"],
+    "chain": [
+      ["You see a 9,000-token system and skill prefix sent identically on every call, uncached.", "你看到一个 9000 token 的系统与 skill 前缀，每次调用都一模一样地发送，而且没有缓存。"],
+      ["A 5-minute cache write costs 1.25x base input, a 1-hour write 2x, a read 0.1x (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable and Mythos). The minimum cacheable length is 512 tokens on current models. You can pre-warm with a max_tokens 0 request.", "5 分钟缓存写入是基础输入的 1.25 倍，1 小时写入 2 倍，读取 0.1 倍（Opus 5.5 和 Sonnet 5.5 为 0.05 倍，Fable 和 Mythos 为 0.025 倍）。当前模型最小可缓存长度为 512 token。可以用 max_tokens 0 的请求预热。"],
+      ["Repeated prefixes are often the largest share of input cost, and also of ITPM usage.", "重复的前缀往往是输入成本中占比最大的部分，也是 ITPM 用量的最大部分。"],
+      ["Put a breakpoint after the stable prefix, move anything variable after it, pre-warm before the first users, and confirm reads in the usage fields.", "在稳定前缀之后放一个断点，把可变内容移到它后面，在第一批用户到来前预热，并在 usage 字段中确认有读取。"],
+      ["Trap: cache a prefix that contains a timestamp or user ID. Every call writes, nothing is read, and you pay more than with no cache.", "陷阱：缓存一个包含时间戳或用户 ID 的前缀。每次都写入，从不读取，比不缓存花得还多。"]
+    ],
+    "analogy": ["Like paying once to certify a standard template, then reusing it at a fraction of the review cost.", "就像付一次费用认证一份标准模板，之后以很小的审核成本反复使用。"]
+  },
+  "D6.1.b": {
+    "plain": ["Send easy request types to a smaller model at low effort and keep hard ones on a larger model. Decide per type with evals, never all at once.", "把简单的请求类型发给小模型并用低 effort，难的留在大模型上。按类型用评测来决定，绝不一刀切。"],
+    "chain": [
+      ["You see all traffic on the largest model at high effort, and a proposal to move everything to the smallest model.", "你看到所有流量都用最大模型、高 effort，有人提议全部换成最小模型。"],
+      ["Request types differ in difficulty. An eval per type shows where a smaller model or lower effort holds accuracy (extraction, routing) and where it loses points (reconciliation reasoning). A cascade tries small first and escalates on low confidence.", "不同请求类型难度不同。按类型评测可以看出在哪里小模型或低 effort 能保持准确率（抽取、路由），在哪里会掉分（对账推理）。级联先试小模型，低置信时再升级。"],
+      ["A uniform downgrade hurts the hardest, most valuable requests, while most of the savings were available elsewhere.", "统一降级会伤害最难、最有价值的请求，而大部分节省本来可以从别处获得。"],
+      ["Route by request type based on measured accuracy, use low effort where it holds, and keep the larger model where it scores higher.", "根据实测准确率按请求类型路由，在能保持准确率的地方用低 effort，在大模型得分更高的地方保留大模型。"],
+      ["Trap: move all requests to the smallest model, or lower thinking for all traffic.", "陷阱：所有请求都换成最小模型，或者对所有流量都降低 thinking。"]
+    ],
+    "analogy": ["Like assigning routine invoice matching to technicians and complex contract disputes to senior accountants.", "就像把常规发票匹配交给技术员，把复杂合同争议交给资深会计师。"]
+  },
+  "D6.1.c": {
+    "plain": ["If nobody is waiting for the answer, use batches: 50% off, and the discount stacks with caching.", "如果没人在等答案，就用 batch：五折，而且折扣可以和缓存叠加。"],
+    "chain": [
+      ["You see 41% of spend coming from a nightly job run as realtime calls at 2 a.m.", "你看到 41% 的花费来自一个凌晨两点以实时调用运行的夜间任务。"],
+      ["Message Batches cost half, run outside realtime limits, usually finish within an hour, and stack with cache discounts. Use the 1-hour cache for batches.", "Message Batches 半价，不占实时限额，通常一小时内完成，并可与缓存折扣叠加。batch 用 1 小时缓存。"],
+      ["Realtime pricing for work with a morning deadline is money spent for nothing.", "为早上才截止的工作支付实时价格，是白花钱。"],
+      ["Move every no-waiting-user workload to batches with the shared prefix cached.", "把所有没人等待的工作负载移到 batch，并缓存共享前缀。"],
+      ["Trap: batch interactive questions to save money; batches can take hours.", "陷阱：为了省钱把交互问题放进 batch；batch 可能要几个小时。"]
+    ],
+    "analogy": ["Like moving bulk year-end processing to the overnight window where compute is cheaper and nobody is waiting.", "就像把年终批量处理移到夜间窗口，那时算力便宜，也没人在等。"]
+  },
+  "D6.1.d": {
+    "plain": ["Break spending down by tenant and feature, cap each tenant's budget, and stop loops that regenerate unchanged results.", "按租户和功能拆分花费，为每个租户设预算上限，并停掉对未变化结果反复生成的循环。"],
+    "chain": [
+      ["You see three tenants making up 61% of spend, one with a widget that regenerates the same summaries every 10 minutes all day.", "你看到三个租户占了 61% 的花费，其中一个有个组件整天每 10 分钟重新生成同样的摘要。"],
+      ["Spend concentrates. A breakdown by tenant and feature shows where. Workspaces and gateways can enforce spend limits per tenant. Waste often comes from regenerating work when the input has not changed.", "花费是集中的。按租户和功能拆分就能看出在哪里。workspace 和网关可以按租户强制花费上限。浪费常常来自输入没变却重新生成。"],
+      ["Without per-tenant limits one runaway pattern drives the whole bill, and nobody notices until month end.", "没有按租户的上限，一个失控的模式就能主导整张账单，月底之前没人察觉。"],
+      ["Regenerate only on input change, set per-tenant budgets with alerts, and review the breakdown regularly.", "只在输入变化时重新生成，设按租户的预算和告警，并定期查看拆分数据。"],
+      ["Trap: raise the organization spend limit to stop the alerts.", "陷阱：提高组织花费上限来让告警消失。"]
+    ],
+    "analogy": ["Like cost-center reporting with spending limits per office, plus a review of recurring charges that no longer deliver value.", "就像按成本中心报告并对每个办公室设支出上限，再审查那些已经不再产生价值的经常性费用。"]
+  },
+  "D6.2.a": {
+    "plain": ["Slow can mean two things: waiting for the first word to appear, or waiting for the whole job to finish. They have different fixes.", "慢可以指两件事：等第一个字出现，或者等整个任务完成。它们的修法不同。"],
+    "chain": [
+      ["You see a reconciliation check with a 20-second total-latency SLO taking 34 seconds, and a teammate who turned on streaming.", "你看到一个总延迟 SLO 为 20 秒的对账检查要花 34 秒，而一位同事开启了 streaming。"],
+      ["Time to first token is how long until output starts; streaming and a cached prefix shorten it. Total latency is how long until the work is done; it depends on output length, sequential steps, effort, and model speed.", "首 token 时间是输出开始前要等多久；streaming 和缓存前缀能缩短它。总延迟是工作完成要多久；它取决于输出长度、顺序步骤、effort 和模型速度。"],
+      ["Streaming made the first tokens appear sooner, but the downstream step still waits for the full verdict, so the SLO is still missed.", "streaming 让首个 token 来得更早，但下游步骤仍在等完整结论，所以 SLO 仍然没达标。"],
+      ["Classify the latency target first. For TTFT, stream and cache. For total latency, run independent tools in parallel, shorten output, tune effort, or use a faster model.", "先给延迟目标分类。对 TTFT，用 streaming 和缓存。对总延迟，并行运行独立工具、缩短输出、调 effort，或换更快的模型。"],
+      ["Trap: streaming for a total-latency SLO. Also on select-two items, count the picks before you answer.", "陷阱：为总延迟 SLO 选 streaming。另外遇到选两项的题，作答前先数清要选几个。"]
+    ],
+    "analogy": ["Like the difference between acknowledging a request quickly and actually delivering the completed report on time.", "就像快速确认收到请求，与按时交付完整报告之间的区别。"]
+  },
+  "D6.2.b": {
+    "plain": ["When Claude asks for several tools that do not depend on each other, run them at the same time and send all results back in one message.", "当 Claude 请求多个互不依赖的工具时，同时运行它们，并把所有结果放在一条消息里发回。"],
+    "chain": [
+      ["You see a trace with get_cost_lines, search_fmr, and a second search_fmr run one after another, four seconds each.", "你看到一条 trace 里，get_cost_lines、search_fmr 和第二次 search_fmr 一个接一个运行，各 4 秒。"],
+      ["Claude can request several tools in one turn. If none depends on another's result, your harness can execute them concurrently; the turn then waits only for the slowest. All tool_result blocks go back in one user message.", "Claude 可以在一轮中请求多个工具。如果没有任何一个依赖另一个的结果，你的 harness 就可以并发执行它们；这一轮只需等最慢的那个。所有 tool_result 块放在一条 user 消息里返回。"],
+      ["Sequential execution adds every tool's latency together for no reason.", "顺序执行会毫无理由地把每个工具的延迟加在一起。"],
+      ["Run independent tool calls in parallel and return results together, matched by tool_use_id.", "并行运行独立的工具调用，把结果一起返回，按 tool_use_id 对应。"],
+      ["Trap: split the results into separate messages, which breaks the protocol.", "陷阱：把结果拆成多条消息返回，这会破坏协议。"]
+    ],
+    "analogy": ["Like sending three data calls to three offices at once instead of waiting for each office to reply before asking the next.", "就像同时向三个办公室发出三份数据征集，而不是等一个回复后再问下一个。"]
+  },
+  "D6.2.c": {
+    "plain": ["Lower effort makes Claude spend fewer tokens on text, tool calls, and thinking. It is a signal, not a hard limit, so test it per request type.", "降低 effort 会让 Claude 在文字、工具调用和 thinking 上花更少的 token。它是信号，不是硬限制，所以要按请求类型测试。"],
+    "chain": [
+      ["You see a developer lower effort to low on every request type at once and ship the same day.", "你看到一位开发者一次性把所有请求类型的 effort 降为 low，当天就发布了。"],
+      ["Effort affects all output tokens, including how many tool calls Claude makes. It does not remove abilities or set a hard cap; max_tokens does that. The right level differs by task, so the docs recommend an effort sweep on your own evals.", "effort 影响所有输出 token，包括 Claude 调用工具的次数。它不会去掉能力，也不是硬上限；硬上限是 max_tokens。合适的级别因任务而异，所以文档建议在自己的评测上做 effort 扫描。"],
+      ["A uniform cut can drop accuracy on hard tasks that share the endpoint, and changing top-level effort mid-conversation can break the cache.", "统一降低可能让共用同一端点的难任务掉准确率，而在会话中途改变顶层 effort 还可能破坏缓存。"],
+      ["Sweep effort per request type on evals, apply lower effort only where accuracy holds, and keep effort constant within cached conversations.", "按请求类型在评测上扫描 effort，只在准确率能保持的地方降低，并在已缓存的会话中保持 effort 不变。"],
+      ["Trap: lower effort to stop prompt injection. Effort does not remove the capability an attacker would use.", "陷阱：降低 effort 来阻止提示注入。effort 不会去掉攻击者会利用的能力。"]
+    ],
+    "analogy": ["Like setting review depth by risk tier after testing what each tier misses, rather than cutting all reviews to a skim.", "就像在测试了每个层级会漏掉什么之后，再按风险等级设定审查深度，而不是把所有审查都砍成走马观花。"]
+  }
+}

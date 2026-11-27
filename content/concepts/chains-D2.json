@@ -1,0 +1,200 @@
+{
+  "D2.1.a": {
+    "plain": ["Send each kind of failure down its own path: wait and retry, raise the budget, use a fallback, shrink the input, or fix the request.", "把每一类失败送到自己的路径：等待重试、加预算、用 fallback、缩小输入，或修正请求。"],
+    "chain": [
+      ["You see one retry loop catching rate limits, max_tokens stops, refusals, and context overflow, and the cost per answer has doubled.", "你看到一个重试循环同时接住限流、max_tokens 停止、拒绝和上下文超限，每个回答的成本翻了一倍。"],
+      ["Each class has a different cause. 429 and 529: too much traffic, so waiting helps. max_tokens: the budget was too small. refusal: a policy decision. model_context_window_exceeded: the input plus output did not fit.", "每一类有不同原因。429 和 529：流量太大，等待有用。max_tokens：预算太小。refusal：策略决定。model_context_window_exceeded：输入加输出放不下。"],
+      ["Retrying a refusal or an overflow with the same input gets the same result every time, and each attempt is billed.", "用同样的输入重试拒绝或超限，每次结果都一样，而且每次都要付费。"],
+      ["Branch on the class. Back off on 429 and 529 and honor retry-after. Raise max_tokens when a tool_use block was cut off. Route refusals to a fallback model or safety path. Shrink or compact input on overflow. Fix and do not retry 400, 401, 403, 404, 413.", "按类别分支。429 和 529 退避并遵守 retry-after。tool_use 块被截断就提高 max_tokens。拒绝转到 fallback 模型或安全路径。超限就缩小或压缩输入。400、401、403、404、413 要修正，不重试。"],
+      ["Trap: more retries or wider backoff for everything. It fixes only the one class that was already transient.", "陷阱：对所有失败都加重试或拉长退避。它只修好了本来就是暂时性的那一类。"]
+    ],
+    "analogy": ["Like rejected payment lines: a timing reject is resubmitted next cycle, a bad TAS is corrected first, a funds-availability reject goes to the budget office. Resubmitting all of them blindly fixes nothing.", "就像被退回的付款行：时间类退回下个周期重新提交，TAS 错误要先改正，资金不足的退回要找预算办公室。全部盲目重提什么也修不好。"]
+  },
+  "D2.1.b": {
+    "plain": ["A refusal comes back as a successful response with stop_reason refusal. Handle it with a fallback model or a safety path, not a plain retry.", "拒绝会以成功响应返回，stop_reason 为 refusal。用 fallback 模型或安全路径处理，而不是简单重试。"],
+    "chain": [
+      ["You see empty answers marked as success in the logs, and the same request retried on the same model with the same result.", "你看到日志里有标为成功的空回答，同一个请求在同一个模型上重试，结果一样。"],
+      ["A refusal is HTTP 200 with stop_reason refusal and a stop_details object naming the policy category. Server-side fallback (the fallbacks parameter plus a beta header) retries on another model inside the same call, where the platform supports it. Client-side SDK middleware works on any platform.", "拒绝是 HTTP 200，stop_reason 为 refusal，stop_details 对象说明策略类别。服务端 fallback（fallbacks 参数加 beta 头）在平台支持的情况下于同一次调用内换模型重试。客户端 SDK 中间件在任何平台都能用。"],
+      ["Retrying the same model repeats the same decision. A reasoning_extraction refusal will refuse on every model, because the prompt itself asks for the model's hidden reasoning.", "在同一模型上重试只会重复同样的决定。reasoning_extraction 类拒绝在任何模型上都会拒绝，因为 prompt 本身在要求模型交出内部推理。"],
+      ["Branch on stop_reason refusal. Use server-side fallback where supported, client-side middleware elsewhere, and change the prompt for reasoning_extraction. Detect a fallback answer by the fallback block and the fallback_message entry in usage.iterations.", "按 stop_reason 为 refusal 分支。支持的地方用服务端 fallback，其他地方用客户端中间件，reasoning_extraction 要改 prompt。通过 fallback 块和 usage.iterations 中的 fallback_message 条目识别 fallback 回答。"],
+      ["Trap: assume server-side fallback works on Bedrock or inside a batch. It does not; use client-side fallback there.", "陷阱：以为服务端 fallback 在 Bedrock 或 batch 里能用。不能，那里要用客户端 fallback。"]
+    ],
+    "analogy": ["Like a payment rejected by a certifying officer: resubmitting the same voucher to the same officer gets the same answer. You route it to the right authority or fix the voucher.", "就像付款被核证官退回：把同一张凭证再交给同一个人，答案不变。要么转给有权限的人，要么改凭证。"]
+  },
+  "D2.1.c": {
+    "plain": ["When a dependency keeps failing, stop calling it for a while and serve a simpler answer, instead of retrying into the outage.", "当一个依赖持续失败时，暂停调用它一段时间，提供一个简化的回答，而不是对着故障一直重试。"],
+    "chain": [
+      ["You see a downstream service failing for minutes while thousands of retries pile up and every user waits for timeouts.", "你看到一个下游服务连续几分钟失败，同时堆积了成千上万次重试，每个用户都在等超时。"],
+      ["A circuit breaker counts failures. After a threshold it opens: calls fail fast and a degraded answer is served. After a cool-down it lets a few test calls through and closes again if they succeed.", "熔断器统计失败次数。超过阈值后它打开：调用快速失败，返回降级答案。冷却之后它放少量试探调用通过，成功了就重新关闭。"],
+      ["Retries during an outage add load to a struggling system and slow its recovery, and users wait longer for the same failure.", "故障期间的重试会给本已吃力的系统加压，拖慢恢复，用户等得更久，结果还是失败。"],
+      ["Open the breaker on sustained failure, serve a clearly labeled degraded result, probe for recovery, and return to the primary when it is healthy.", "持续失败时打开熔断器，提供标注清楚的降级结果，试探是否恢复，健康后切回主路径。"],
+      ["Trap: route all traffic to the fallback permanently. The fallback may lack features or quality; degradation is meant to be temporary.", "陷阱：把所有流量永久切到 fallback。fallback 可能缺功能或质量较差；降级本该是临时的。"]
+    ],
+    "analogy": ["Like suspending a feeder system interface when it keeps sending bad files: you stop loading, post a manual estimate, and reconnect once it passes validation again.", "就像某个前端系统接口不断发送错误文件时暂停它：停止加载，先做人工估计入账，等它重新通过校验后再接上。"]
+  },
+  "D2.1.d": {
+    "plain": ["Before failing over to another platform or region, check that it supports every feature the request uses.", "在切换到另一个平台或区域之前，先核对它是否支持请求用到的每一个功能。"],
+    "chain": [
+      ["You see a failover route to the same model on another platform return 200s, but the validator now rejects 30% of outputs.", "你看到切换到另一平台上的同一模型后返回的都是 200，但校验器现在拒收 30% 的输出。"],
+      ["Platforms differ. Bedrock lacks the Files API, batches, server tools, the MCP connector, Skills, Managed Agents, and server-side fallback. A request that relied on one of them now runs without it.", "各平台不同。Bedrock 没有 Files API、batch、服务端工具、MCP connector、Skills、Managed Agents 和服务端 fallback。依赖其中之一的请求现在在缺少它的情况下运行。"],
+      ["A missing feature rarely raises an error. The output just gets worse, and you only notice through validation or quality metrics.", "缺功能很少会报错。只是输出变差，只有通过校验或质量指标才能发现。"],
+      ["List the features each request uses, confirm them on the target, and give the fallback route supported equivalents, such as inline documents instead of file IDs.", "列出每个请求用到的功能，在目标平台确认，并为 fallback 路径准备受支持的替代方案，比如用内联文档代替文件 ID。"],
+      ["Trap: same model, so same features. Model and platform are separate choices.", "陷阱：模型一样，所以功能一样。模型和平台是两个独立的选择。"]
+    ],
+    "analogy": ["Like a continuity-of-operations site that has the same application but not the same interfaces. You verify each interface before declaring the backup ready.", "就像一个灾备站点装了同样的应用，但接口不一样。宣布备份就绪之前要逐个验证接口。"]
+  },
+  "D2.1.e": {
+    "plain": ["Long requests should stream or run as batches. Errors can arrive in the middle of a stream that started with 200.", "长请求应使用 streaming 或 batch。错误可能出现在以 200 开始的流的中间。"],
+    "chain": [
+      ["You see long non-streaming requests dropping after several minutes, and a client that treats a 200 stream as guaranteed success.", "你看到长时间的非流式请求在几分钟后断开，还有一个把 200 的流当作必然成功的客户端。"],
+      ["Requests that may take more than about 10 minutes should use streaming or the Batch API; idle connections can be dropped. In a stream, the 200 is sent first, and an error event can still arrive later. stop_reason arrives in message_delta.", "可能超过约 10 分钟的请求应使用 streaming 或 Batch API；空闲连接可能被断开。在流中，先发送 200，之后仍可能收到错误事件。stop_reason 在 message_delta 中到达。"],
+      ["A client that only checks the opening status saves partial or broken output as complete. The SDK does not retry errors inside a stream.", "只检查开头状态的客户端会把不完整或损坏的输出当作完整保存。SDK 不会重试流里的错误。"],
+      ["Stream long requests, read the error event type inside the stream, and read stop_reason from message_delta before you accept the result.", "长请求用 streaming，读流里的错误事件类型，并在接受结果之前从 message_delta 读取 stop_reason。"],
+      ["Trap: raise the client timeout on a non-streaming request. The connection can still be dropped.", "陷阱：对非流式请求提高客户端超时。连接仍然可能被断开。"]
+    ],
+    "analogy": ["Like a file transfer that is acknowledged at the start but can still fail before the trailer record. You validate the trailer, not the handshake.", "就像一次文件传输在开始时已确认收到，但在尾记录之前仍可能失败。要校验尾记录，而不是握手。"]
+  },
+  "D2.2.a": {
+    "plain": ["Rate limits count requests per minute, input tokens per minute, and output tokens per minute. Hitting any one returns 429.", "限流统计每分钟请求数、每分钟输入 token 数和每分钟输出 token 数。触到任意一项都会返回 429。"],
+    "chain": [
+      ["You see 429s while the request count is far below the RPM limit.", "你看到请求数远低于 RPM 上限，却仍出现 429。"],
+      ["Limits are per organization and model class: RPM, ITPM, OTPM, refilled continuously like a token bucket. Uncached input and cache writes count toward ITPM; cache reads do not. OTPM counts tokens actually generated, not max_tokens. A sudden jump can also hit a ramp limit.", "限额按组织和模型类别计算：RPM、ITPM、OTPM，像令牌桶一样持续补充。未缓存的输入和缓存写入计入 ITPM，缓存读取不计入。OTPM 统计实际生成的 token，而不是 max_tokens。突然暴增还可能触发 ramp 限制。"],
+      ["If you look only at RPM you miss the real constraint. A long uncached prefix can exhaust ITPM with few requests.", "只看 RPM 会错过真正的约束。一个很长的未缓存前缀，用很少的请求就能耗尽 ITPM。"],
+      ["Find the dimension that binds. If ITPM binds, cache the shared prefix: with an 80% cache hit rate, a 2M ITPM limit handles about 10M total input tokens per minute. For ramp limits, grow traffic step by step.", "找出真正受限的维度。如果是 ITPM，就缓存共享前缀：缓存命中率 80% 时，2M 的 ITPM 上限每分钟可处理约 10M 总输入 token。遇到 ramp 限制，就逐步增加流量。"],
+      ["Trap: raise max_tokens worries or blame OTPM. max_tokens does not count; and a spend-cap 429 has no retry-after and will not recover with waiting.", "陷阱：担心 max_tokens 或怪 OTPM。max_tokens 不计入；花费上限的 429 没有 retry-after，等待也不会恢复。"]
+    ],
+    "analogy": ["Like apportionment and allotment limits: a fund can be blocked by the quarterly apportionment even when the annual total has room. You find which limit binds.", "就像分配和分拨限额：即使全年总额还有余量，一笔资金也可能被季度分配额卡住。要找出是哪一个限额在起作用。"]
+  },
+  "D2.2.b": {
+    "plain": ["One tenant must not use up a limit shared by everyone. Give each tenant its own quota.", "一个租户不能用光大家共享的限额。给每个租户分配自己的配额。"],
+    "chain": [
+      ["You see other tenants getting 429s in the same hour that one tenant's scheduled job runs.", "你看到某个租户的定时任务运行的那个小时里，其他租户都在收到 429。"],
+      ["Rate limits are shared at the organization level. Workspaces can have their own RPM, ITPM, OTPM, and spend limits, but organization-wide limits always apply. A gateway can enforce per-tenant quotas and separate queues.", "限额在组织层面共享。workspace 可以有自己的 RPM、ITPM、OTPM 和花费上限，但组织级限额始终生效。网关可以强制按租户配额，并使用独立队列。"],
+      ["Without isolation, the noisiest tenant sets everyone else's service level.", "没有隔离，最吵的租户就决定了其他所有人的服务水平。"],
+      ["Enforce per-tenant quotas at the gateway or with workspace limits, give bulk work its own queue or batches, and alert on per-tenant usage.", "在网关或用 workspace 限额按租户强制配额，给批量工作单独的队列或 batch，并对每个租户的用量告警。"],
+      ["Trap: raise the organization limit. It makes room for the noisy tenant to grow and fixes nothing structurally.", "陷阱：提高组织总限额。这只是给吵闹的租户留出更多空间，结构上什么也没修好。"]
+    ],
+    "analogy": ["Like sub-allotting funds to each program office instead of letting everyone draw from one account. One office's overspend no longer stops the others.", "就像把资金分拨给各项目办公室，而不是让大家都从同一个账户支取。一个办公室超支，不会再拖累其他办公室。"]
+  },
+  "D2.2.c": {
+    "plain": ["Large jobs where nobody is waiting should run as Message Batches: half price and outside realtime limits.", "没人等待的大型任务应该用 Message Batches 运行：半价，并且不占实时限额。"],
+    "chain": [
+      ["You see a 180,000-line backfill running through the realtime API and starving interactive users.", "你看到一个 18 万行的回填任务走实时 API，挤占了交互用户。"],
+      ["The Batch API accepts up to 100,000 requests or 256 MB per batch, processes them asynchronously, usually within an hour, and charges 50%. Batches are not subject to ramp limits.", "Batch API 每批最多接受 10 万个请求或 256 MB，异步处理，通常一小时内完成，收费五折。batch 不受 ramp 限制。"],
+      ["Realtime capacity is for people waiting. Bulk jobs there cost double and push interactive work into 429s.", "实时容量是给等待中的人用的。批量任务放在那里要付双倍，还会把交互工作挤进 429。"],
+      ["Move work with no waiting user to batches, cache the shared prefix with the 1-hour TTL, and design for results arriving later.", "把没人等待的工作移到 batch，用 1 小时 TTL 缓存共享前缀，并按结果稍后到达来设计。"],
+      ["Trap: confusing batches with retries for your own side effects. Batches retry nothing in your systems; checkpoints and idempotency keys do that.", "陷阱：把 batch 当成你自己副作用的重试机制。batch 不会重试你系统里的任何东西；那要靠 checkpoint 和幂等键。"]
+    ],
+    "analogy": ["Like moving the year-end mass obligation upload to the overnight batch cycle instead of the daytime transaction screen.", "就像把年终大批量承付上传移到夜间批处理周期，而不是用白天的交易界面录入。"]
+  },
+  "D2.2.d": {
+    "plain": ["Absorb traffic spikes with a queue and admission control, so clients slow down instead of retrying harder.", "用队列和准入控制吸收流量高峰，让客户端放慢，而不是更猛烈地重试。"],
+    "chain": [
+      ["You see a spike at quarter-end, rising 429s, and retries per minute growing faster than the original traffic.", "你看到季度末出现流量高峰，429 不断增加，每分钟重试次数比原始流量增长得还快。"],
+      ["Every failed request that retries adds new load. A queue holds work and releases it at the rate the limits allow. Admission control rejects or defers low-priority work early.", "每个失败后重试的请求都会增加新的负载。队列保存工作，按限额允许的速度放出。准入控制提前拒绝或推迟低优先级工作。"],
+      ["Retry storms keep the bucket empty, so even high-priority users fail.", "重试风暴让令牌桶一直是空的，连高优先级用户也会失败。"],
+      ["Shape load before it reaches the API: queue, prioritize, throttle the biggest consumer, and move bulk work to batches.", "在负载到达 API 之前就整形：排队、排优先级、对最大的消耗者限流，把批量工作移到 batch。"],
+      ["Trap: more retries and wider backoff during the spike. That adds load at the worst moment.", "陷阱：高峰期加重试、加退避。这是在最糟的时刻增加负载。"]
+    ],
+    "analogy": ["Like a disbursing office at fiscal year-end: you queue and prioritize payment files instead of letting every system push files at once.", "就像财年末的付款办公室：把付款文件排队、排优先级，而不是让所有系统同时推送文件。"]
+  },
+  "D2.3.a": {
+    "plain": ["Run MCP servers locally over stdio, or share them remotely over Streamable HTTP.", "MCP 服务器可以通过 stdio 在本地运行，或通过 Streamable HTTP 远程共享。"],
+    "chain": [
+      ["You see a team asking how to give 200 analysts the same document-search tools without installing anything on each machine.", "你看到一个团队在问，怎样不在每台机器上安装东西，就让 200 名分析员使用同样的文档检索工具。"],
+      ["stdio runs the server as a local subprocess of one client. Streamable HTTP runs one shared server that many clients reach over the network; it can use SSE to send messages back. A stateless HTTP server scales behind a load balancer but limits server-started messages.", "stdio 把服务器作为某个客户端的本地子进程运行。Streamable HTTP 运行一个共享服务器，许多客户端通过网络访问；它可以用 SSE 回传消息。无状态 HTTP 服务器可以在负载均衡器后扩展，但会限制服务器主动发起的消息。"],
+      ["A remote server becomes shared infrastructure: it needs authentication, versioning, and monitoring like any production service.", "远程服务器成为共享基础设施：它和任何生产服务一样，需要认证、版本管理和监控。"],
+      ["Use stdio for one user's local tools, Streamable HTTP for shared ones, with per-caller authorization and versioned deployments.", "单个用户的本地工具用 stdio，共享工具用 Streamable HTTP，并配合按调用者授权和版本化部署。"],
+      ["Trap: a shared remote server with one static key for everyone. You lose per-user access control and attribution.", "陷阱：一个所有人共用一个静态密钥的远程共享服务器。你会失去按用户的访问控制和责任归属。"]
+    ],
+    "analogy": ["Like a desktop macro each analyst runs versus an enterprise reporting service on Advana: the shared service needs roles, versions, and monitoring.", "就像每个分析员各自运行的桌面宏，对比 Advana 上的企业级报表服务：共享服务需要角色、版本和监控。"]
+  },
+  "D2.3.b": {
+    "plain": ["Release a breaking tool change as a new version next to the old one. Never edit a live tool in place.", "破坏性的工具变更要作为新版本与旧版本并存发布。不要原地修改线上工具。"],
+    "chain": [
+      ["You see a tool's argument renamed in place, and agents across several teams start failing.", "你看到某个工具的参数被原地改了名，好几个团队的 agent 开始失败。"],
+      ["Agents and prompts were built against the old schema. Changing tool definitions also invalidates every prompt cache level, so cost and latency jump at the same moment.", "agent 和 prompt 都是按旧 schema 构建的。修改工具定义还会让所有层级的 prompt 缓存失效，成本和延迟会在同一时刻跳升。"],
+      ["An in-place change breaks every caller at once with no way to roll back one caller.", "原地变更会同时破坏所有调用方，而且无法只为某一个调用方回滚。"],
+      ["Add get_cost_lines_v2 next to v1, migrate callers one by one with evals, watch metrics, then retire v1.", "在 v1 旁边新增 get_cost_lines_v2，配合评测逐个迁移调用方，观察指标，再下线 v1。"],
+      ["Trap: a small rename seems harmless. Any change to the definition counts as a breaking change for caching and callers.", "陷阱：觉得小小的改名无伤大雅。对定义的任何修改，对缓存和调用方来说都是破坏性变更。"]
+    ],
+    "analogy": ["Like changing an SFIS element: you publish the new value with an effective date and a crosswalk, you do not overwrite the old code in every system overnight.", "就像修改 SFIS 数据元素：发布带生效日期和对照表的新值，而不是一夜之间在所有系统里覆盖旧代码。"]
+  },
+  "D2.3.c": {
+    "plain": ["Every prompt or model change gets a version, passes regression evals, starts on a small slice, is watched live, and can be rolled back in one step.", "每次 prompt 或模型变更都要有版本，通过回归评测，先在小流量上运行，实时监控，并能一步回滚。"],
+    "chain": [
+      ["You see a prompt edited directly in production and quality dropping the next day with no record of what changed.", "你看到有人直接在生产环境改了 prompt，第二天质量下降，却没有任何变更记录。"],
+      ["Versioning makes the change identifiable. Regression evals catch known failures before release. A canary exposes a small share of traffic. Online metrics catch what evals miss. Rollback restores the last good version.", "版本化让变更可以识别。回归评测在发布前抓住已知失败。canary 只暴露一小部分流量。线上指标抓住评测漏掉的问题。回滚恢复到上一个正常版本。"],
+      ["Without these steps a bad change hits everyone at once, and you cannot even name what to roll back.", "没有这些步骤，一个坏变更会同时影响所有人，你甚至说不出该回滚什么。"],
+      ["Version every prompt and model setting, gate on evals in CI, canary, keep online quality monitoring on after full rollout, and keep rollback one step away. Test model migrations for behavior changes first.", "每个 prompt 和模型设置都版本化，在 CI 中用评测把关，做 canary，全量之后继续开着线上质量监控，回滚保持一步之遥。换模型前先测行为变化。"],
+      ["Trap: the canary passed, so stop watching at 100%. Some failures only appear at full traffic or in rare categories.", "陷阱：canary 通过了，全量后就不再监控。有些失败只在全量流量或少见类别中出现。"]
+    ],
+    "analogy": ["Like a system change request in a financial system of record: documented, tested, approved, deployed to one component first, with a back-out plan.", "就像财务记录系统里的系统变更请求：有文档、经测试、经批准，先部署到一个组件，并有回退计划。"]
+  },
+  "D2.3.d": {
+    "plain": ["A gateway puts authentication, routing, quotas, and logging in one place across platforms. Keep each platform's settings in line and write down the differences.", "网关把跨平台的认证、路由、配额和日志集中在一处。保持各平台设置一致，并把差异记录下来。"],
+    "chain": [
+      ["You see the same agent running on the first-party API and on a cloud platform with different prompts, models, and limits nobody tracked.", "你看到同一个 agent 在第一方 API 和某个云平台上运行，prompt、模型和限额都不一样，而且没人在跟踪。"],
+      ["A gateway centralizes routing and policy. A parity record lists which features and settings differ by platform.", "网关集中管理路由和策略。对等记录列出各平台在哪些功能和设置上有差异。"],
+      ["Untracked drift makes failover unsafe and incidents hard to reproduce.", "未被跟踪的漂移让故障切换变得不安全，也让事故难以复现。"],
+      ["Route through one gateway, keep configuration as code per platform, and maintain a parity table checked before any failover.", "通过一个网关路由，每个平台的配置都写成代码，并维护一张在任何切换前都要核对的对等表。"],
+      ["Trap: assume parity because the vendor slide says same API.", "陷阱：因为厂商幻灯片上写着同一个 API，就假设功能对等。"]
+    ],
+    "analogy": ["Like maintaining a crosswalk between Navy ERP and GFEBS: you do not assume the same field means the same thing; you document it.", "就像维护 Navy ERP 与 GFEBS 之间的对照表：不假设同名字段含义相同，而是写成文档。"]
+  },
+  "D2.4.a": {
+    "plain": ["Use keyword search and meaning-based search together, then rerank the best results. Add context to chunks before you embed them.", "把关键词检索和语义检索结合起来，再对最好的结果重排。嵌入之前给分块补上上下文。"],
+    "chain": [
+      ["You see questions about contract number N0002421C9999 return passages about a similar but wrong contract.", "你看到关于合同号 N0002421C9999 的问题返回的是一个相似但错误的合同的段落。"],
+      ["Embeddings capture meaning but blur exact codes and IDs. BM25 keyword search matches exact strings. Hybrid search combines both; a reranker reorders the top results. Contextual retrieval adds a short description of where each chunk came from before embedding.", "嵌入捕捉含义，但会模糊精确代码和 ID。BM25 关键词检索匹配精确字符串。混合检索把两者结合；重排器对前几名结果重新排序。contextual retrieval 在嵌入前给每个分块加上来源说明。"],
+      ["Financial data is full of exact identifiers. Pure semantic search returns near misses, which look right and are wrong.", "财务数据充满精确标识符。纯语义检索会返回近似但错误的结果，看起来对，实际上错。"],
+      ["Use hybrid search for corpora with codes and IDs, rerank, and measure retrieval precision and recall on labeled questions.", "对包含代码和 ID 的语料使用混合检索，进行重排，并在带标注的问题上度量检索 precision 和 recall。"],
+      ["Trap: a bigger embedding model. It still blurs exact strings.", "陷阱：换更大的嵌入模型。它仍然会模糊精确字符串。"]
+    ],
+    "analogy": ["Like searching for a document number in a records system: you use the exact number field, not a 'similar documents' feature.", "就像在档案系统里找一个文件编号：你用精确编号字段，而不是“相似文档”功能。"]
+  },
+  "D2.4.b": {
+    "plain": ["When an answer is wrong, first check whether the right passage was retrieved. That tells you which stage to fix.", "回答错误时，先查正确段落有没有被检索到。这能告诉你该修哪一段。"],
+    "chain": [
+      ["You see wrong answers from a RAG system and a proposal to rebuild the whole index.", "你看到 RAG 系统给出错误回答，有人提议重建整个索引。"],
+      ["Two stages can fail. If the right passage is not in the retrieved set, retrieval failed. If it is there and the answer is still wrong, generation or grounding failed.", "两个阶段都可能出错。如果正确段落不在检索结果里，是检索失败。如果它在，回答仍然错，是生成或 grounding 失败。"],
+      ["Fixing the wrong stage wastes time and can make the healthy stage worse.", "修错了阶段既浪费时间，还可能把正常的阶段弄坏。"],
+      ["Log retrieved chunk IDs with each answer. Check whether the gold passage was retrieved, then fix only the failing stage.", "每个回答都记录检索到的分块 ID。检查标准段落是否被检索到，然后只修出错的阶段。"],
+      ["Trap: rebuild the index when traces show the right documents were retrieved. The problem is in the prompt or grounding step.", "陷阱：trace 显示已经检索到正确文档，却去重建索引。问题出在 prompt 或 grounding 步骤。"]
+    ],
+    "analogy": ["Like a wrong report: first check whether the query pulled the right records, then check whether the calculation used them correctly.", "就像一份错误的报表：先查询数是否取到了正确记录，再查计算是否正确使用了它们。"]
+  },
+  "D2.4.c": {
+    "plain": ["Agentic search lets the model run searches itself step by step. Prebuilt RAG retrieves once from an index. Choose by corpus size, freshness, and latency.", "agentic search 让模型自己一步步发起搜索。预建 RAG 从索引里检索一次。按语料大小、新鲜度和延迟来选。"],
+    "chain": [
+      ["You see a debate about whether to build a vector index or let the agent search.", "你看到一场关于要建向量索引还是让 agent 自己搜索的争论。"],
+      ["Agentic search issues queries, reads results, and refines; it suits small or fast-changing corpora and complex questions. Prebuilt RAG suits large, stable corpora with tight latency targets.", "agentic search 发起查询、读结果、再改进；适合小型或变化快的语料以及复杂问题。预建 RAG 适合大型、稳定且延迟要求严格的语料。"],
+      ["Agentic search takes more turns, so it costs more and is slower per question; RAG can go stale.", "agentic search 需要更多轮次，所以每个问题更贵也更慢；RAG 可能会过时。"],
+      ["Choose by data: corpus size, update rate, latency SLO, and measured answer quality.", "按数据来选：语料大小、更新频率、延迟 SLO 和实测的回答质量。"],
+      ["Trap: picking one style for all corpora on principle.", "陷阱：出于原则对所有语料都用同一种方式。"]
+    ],
+    "analogy": ["Like a staff officer who researches a new question across sources versus a standing report that answers the usual question instantly.", "就像一名参谋针对新问题跨来源调研，对比一份能即时回答常规问题的固定报表。"]
+  },
+  "D2.4.d": {
+    "plain": ["Make the model cite its sources and allow it to say there is not enough evidence. Measure grounding separately.", "让模型注明出处，并允许它说证据不足。单独度量 grounding。"],
+    "chain": [
+      ["You see confident answers with no citations, and analysts unable to check them.", "你看到一些自信却没有引用的回答，分析员无法核查。"],
+      ["Citations tie each claim to a passage. A not-enough-evidence path gives the model a correct way out. Groundedness measures whether claims are supported by the cited text.", "引用把每个论断与一个段落对应起来。证据不足路径给模型一个正确的退路。groundedness 度量论断是否得到所引文字的支持。"],
+      ["Without a way out, the model fills gaps with plausible text, which is misinformation (OWASP LLM09).", "没有退路，模型就会用看似合理的文字填补空白，这就是错误信息（OWASP LLM09）。"],
+      ["Require citations, allow and reward 'not found', and track groundedness apart from retrieval quality.", "要求引用，允许并鼓励“没找到”，把 groundedness 与检索质量分开跟踪。"],
+      ["Trap: one combined accuracy score. It hides whether retrieval or grounding failed.", "陷阱：一个综合准确率分数。它掩盖了是检索还是 grounding 出了问题。"]
+    ],
+    "analogy": ["Like an audit workpaper: every number ties to source documentation, and 'unable to verify' is an acceptable, reportable result.", "就像审计工作底稿：每个数字都对应原始凭证，“无法核实”是可接受、可报告的结果。"]
+  },
+  "D2.4.e": {
+    "plain": ["Keep published numbers in a fact table with page, version, and units. Let agents cite passages but compute only with the facts.", "把公布的数字放进一张带页码、版本和单位的事实表。让 agent 引用段落，但只用事实表计算。"],
+    "chain": [
+      ["You see an agent reading a dollar figure off a retrieved PDF page and getting the units or the year wrong.", "你看到一个 agent 从检索到的 PDF 页面上读取金额，结果把单位或年份弄错了。"],
+      ["Passages are good for explanation but bad for exact numbers: tables split across chunks, units sit in headers, versions differ. A fact table stores each number with its source page, version, units, and validation status.", "段落适合解释，但不适合精确数字：表格被拆到不同分块，单位写在表头，版本各不相同。事实表把每个数字与其来源页、版本、单位和校验状态一起存储。"],
+      ["One misread unit (thousands versus millions) makes a correct-looking answer wrong by a factor of a thousand.", "一个读错的单位（千与百万）就会让一个看起来正确的回答错上一千倍。"],
+      ["Extract numbers once into a validated fact table, let agents compute with facts and cite passages for context, and back the rule with a deterministic check.", "把数字一次性抽取到经校验的事实表中，让 agent 用事实计算、用段落引用说明，并用确定性检查支撑这条规则。"],
+      ["Trap: a skill instruction telling the model to read numbers carefully. A skill is advice, not enforcement.", "陷阱：用一条 skill 指令叫模型仔细读数字。skill 是建议，不是强制。"]
+    ],
+    "analogy": ["This is the P-1 and R-1 exhibit problem: you load the exhibit tables into structured data once, instead of having every analyst retype numbers from the PDF.", "这正是 P-1、R-1 预算附表的问题：把附表一次性载入结构化数据，而不是让每个分析员从 PDF 上重新抄数字。"]
+  }
+}

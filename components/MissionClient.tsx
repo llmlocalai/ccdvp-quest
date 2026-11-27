@@ -19,7 +19,8 @@ const STAGES = [
   { k: 'combat', en: 'Scenario Combat', zh: '场景实战', icon: '⚔️' },
 ] as const;
 
-export default function MissionClient({ o, starts, prev, next }: { o: Objective; starts: number[] | null; prev?: string; next?: string }) {
+export default function MissionClient({ o, starts, prev, next, chains = [] }: { o: Objective; starts: number[] | null; prev?: string; next?: string; chains?: { id: string; title: string; zh: string }[] }) {
+  const cprog = useGame((s) => s.concepts);
   const [stage, setStage] = useState<(typeof STAGES)[number]['k'] | 'debrief'>('briefing');
   const [result, setResult] = useState<CombatResult[] | null>(null);
   const h = useHydrated();
@@ -46,6 +47,18 @@ export default function MissionClient({ o, starts, prev, next }: { o: Objective;
       </motion.h1>
       <div className="zh" style={{ fontSize: 17, marginBottom: 14 }}>{o.zh}</div>
       <p style={{ fontSize: 17, lineHeight: 1.7, color: '#d6e5f3', maxWidth: 900 }}>{o.hook}</p>
+      {chains.length > 0 && (
+        <div className="panel" style={{ padding: '12px 14px', marginTop: 12, background: 'rgba(167,139,250,.06)', borderColor: 'rgba(167,139,250,.35)' }}>
+          <div className="kicker" style={{ color: '#c4b5fd' }}>Reasoning chains in this mission · 本任务的推理链 · {h ? chains.filter((c) => cprog?.[c.id]?.built).length : 0}/{chains.length} mastered</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            {chains.map((c) => (
+              <Link key={c.id} href={`/concept/${c.id}/`} className={`chip ${h && cprog?.[c.id]?.built ? 'solid' : ''}`} style={{ fontSize: 12.5, padding: '5px 10px' }} onClick={() => sfx.click()}>
+                {h && cprog?.[c.id]?.built ? '✓' : '▶'} {c.id} · {c.title}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div style={{ display: 'flex', gap: 8, margin: '18px 0 20px', flexWrap: 'wrap' }}>
         {STAGES.map((s, i) => {

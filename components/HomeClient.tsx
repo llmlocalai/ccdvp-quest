@@ -41,6 +41,43 @@ export default function HomeClient({ idx, reviewIds }: { idx: IdxRow[]; reviewId
         <CarrierArt height={200} />
       </motion.div>
 
+      <div className="grid g2" style={{ marginTop: 16 }}>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="panel corners" style={{ borderColor: 'rgba(167,139,250,.5)' }}>
+          <div className="kicker" style={{ color: '#c4b5fd' }}>HOW TO LEARN HERE · 学习路线</div>
+          <p className="dim" style={{ fontSize: 14.5, lineHeight: 1.6, margin: '6px 0 10px' }}>Understand first, then speed. Every idea is a five-step chain: what you see, what is really happening, why it matters, the rule, and the trap. · 先理解，再求快。每个知识点都是五步推理链：看到什么、实际发生什么、为什么重要、规则、陷阱。</p>
+          {[
+            ['/web/', '1', 'Knowledge Web', '知识网络', 'See how the 117 ideas connect. Start at the 5 patterns in the center.', '看 117 个知识点如何相连，从中心的 5 个模式开始。'],
+            ['/concept/P1/', '2', 'Reasoning chains', '推理链', 'Listen to a chain, then rebuild it yourself. Analogies come from DoD FM and audit.', '听一条推理链，再自己重建它。类比来自国防财务与审计。'],
+            ['/map/', '3', 'Missions', '任务', 'Deep dive per exam objective, then real-difficulty scenario combat.', '按考试目标深入讲解，再做真实难度的场景题。'],
+            ['/detective/', '4', 'Evidence Detective', '证据侦探', 'Train your top miss: find the clue that explains the numbers.', '练你最常错的一点：找出能解释数字的线索。'],
+            ['/arcade/', '5', 'Triage Arcade', '分诊街机', 'Classify under time pressure until it is automatic.', '在时间压力下分类，直到变成本能。'],
+            ['/mock/', '6', 'Mock exam', '模拟考', '70 items, 120 minutes, blueprint weights.', '70 题、120 分钟、按大纲权重。'],
+          ].map(([href, n, en, zh, d, dz]) => (
+            <Link key={href} href={href} className="linkrow" style={{ marginTop: 6 }} onClick={() => sfx.select()}>
+              <span className="mono cyan" style={{ fontSize: 18, width: 22 }}>{n}</span>
+              <span style={{ flex: 1 }}><b>{en}</b> <span className="zh" style={{ fontSize: 13 }}>{zh}</span><br /><span className="dim" style={{ fontSize: 13.5 }}>{d}</span> <span className="zh" style={{ fontSize: 12.5 }}>{dz}</span></span>
+              <span className="cyan">→</span>
+            </Link>
+          ))}
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="panel corners" style={{ borderColor: 'rgba(255,181,71,.5)' }}>
+          <div className="kicker amber">YOUR KNOWN TRAPS · 你已知的陷阱</div>
+          <p className="dim" style={{ fontSize: 14.5, lineHeight: 1.6, margin: '6px 0 10px' }}>From your diagnostic on Nov 24 (17/24). Each has a drill. · 来自 11 月 24 日的诊断（17/24），每一项都有专项练习。</p>
+          {[
+            ['/detective/', 'P5', 'You pick the most visible detail before the evidence that explains the count.', '你会在找到能解释数量的证据之前，就选择最显眼的细节。', 'Detective'],
+            ['/concept/D5.1.c/', 'D5.1.c', 'You apply calibration to what is really a coverage gap.', '你会把实际上是覆盖缺口的问题当成校准问题。', 'Chain'],
+            ['/concept/D6.2.a/', 'D6.2.a', 'You under-select on multiple-response items. Count the picks first.', '多选题你会少选。先数清要选几个。', 'Chain'],
+            ['/concept/P4/', 'P4', 'Your CCAR-P habit: redesign the system instead of the operator\'s next step.', '你的 CCAR-P 习惯：重新设计系统，而不是运维者的下一步。', 'Chain'],
+          ].map(([href, id, en, zh, cta]) => (
+            <Link key={id} href={href} className="linkrow" style={{ marginTop: 6 }} onClick={() => sfx.select()}>
+              <span className="chip weak" style={{ minWidth: 62, justifyContent: 'center' }}>{id}</span>
+              <span style={{ flex: 1, fontSize: 14.5 }}>{en}<br /><span className="zh" style={{ fontSize: 13 }}>{zh}</span></span>
+              <span className="amber mono" style={{ fontSize: 12 }}>{cta} →</span>
+            </Link>
+          ))}
+        </motion.div>
+      </div>
+
       <div className="grid g3" style={{ marginTop: 16 }}>
         <motion.div whileHover={{ y: -3 }} className="panel" style={{ borderColor: 'var(--cyan)' }}>
           <div className="kicker">NEXT MISSION · 下一个任务 (weight × gap)</div>

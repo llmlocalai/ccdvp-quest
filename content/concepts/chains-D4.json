@@ -1,0 +1,79 @@
+{
+  "D4.1.a": {
+    "plain": ["Follow the data step by step and find the first place it goes wrong. That step is where the failure starts.", "沿着数据一步步走，找到它第一次出错的地方。那一步就是失败的起点。"],
+    "chain": [
+      ["You see a wrong number in the final report and a recent config change that everyone suspects.", "你看到最终报告里有一个错误数字，以及一个大家都怀疑的最近配置变更。"],
+      ["A multi-step system has hops: input data, tool call, tool result, handoff, model output, post-processing. Check each hop's payload in order. The first hop with bad data is the origin; every later hop just carries the error forward.", "多步骤系统有多个环节：输入数据、工具调用、工具结果、交接、模型输出、后处理。按顺序检查每个环节的载荷。第一个出现坏数据的环节就是源头；之后的环节只是把错误往下传。"],
+      ["Fixing a downstream hop treats a symptom. The recent change is only a hypothesis until it explains the failure count.", "修下游环节只是治标。最近的变更在能解释失败数量之前，只是一个假设。"],
+      ["Count failures per hop across the bad runs, find the first wrong hop, and fix that layer: model, harness, tool, or data.", "在出错的运行中按环节统计失败，找到第一个出错的环节，修那一层：模型、harness、工具或数据。"],
+      ["Trap: blame the latest config change because it is recent, when the traces show the data was already wrong before it.", "陷阱：因为是最近的配置变更就怪它，而 trace 显示数据在那之前就已经错了。"]
+    ],
+    "analogy": ["Like a reconciliation break: you walk from the source system through the interface and the GL until the first point the numbers stop agreeing.", "就像对账差异：从源系统经过接口一直走到总账，直到数字第一次对不上的地方。"]
+  },
+  "D4.1.b": {
+    "plain": ["Treat refusals as their own failure class. First decide if the refusal is appropriate, then read stop_details to choose the handling.", "把拒绝当作一类独立的失败。先判断拒绝是否合理，再读 stop_details 决定怎么处理。"],
+    "chain": [
+      ["You see refusals rise after a prompt change that asks the model to show its reasoning in a JSON field.", "你看到在一次 prompt 变更之后拒绝增多，这次变更要求模型在一个 JSON 字段里展示推理过程。"],
+      ["stop_details.category names the policy area. reasoning_extraction is triggered when a prompt asks for the model's reasoning in the output, such as a reasoning field or a scratchpad tag. Other categories may succeed on a fallback model.", "stop_details.category 说明策略领域。当 prompt 要求模型把推理放进输出（比如 reasoning 字段或草稿标签）时，会触发 reasoning_extraction。其他类别在 fallback 模型上可能成功。"],
+      ["Retrying or falling back on a reasoning_extraction refusal fails every time; the prompt itself causes it.", "对 reasoning_extraction 拒绝重试或用 fallback，每次都会失败；原因就在 prompt 本身。"],
+      ["Classify by category. For reasoning_extraction, ask for a short explanation or evidence instead, or read summarized thinking blocks. For others, use the fallback path if the refusal is not appropriate.", "按类别分类。对 reasoning_extraction，改为要求简短解释或证据，或读取摘要后的 thinking 块。对其他类别，如果拒绝不合理，就走 fallback 路径。"],
+      ["Trap: strip the safety context or retry until it answers.", "陷阱：删掉安全上下文，或者一直重试直到它回答。"]
+    ],
+    "analogy": ["Like a rejected request for records: if it was rejected because the request asked for restricted data, rewording the request fixes it; resubmitting it does not.", "就像被拒的调档请求：如果是因为请求了受限数据而被拒，改写请求就能解决；原样重提不行。"]
+  },
+  "D4.1.c": {
+    "plain": ["Steady 400 errors and odd stop reasons often come from how your harness builds messages, not from the model.", "稳定出现的 400 错误和奇怪的 stop reason，常常来自你的 harness 构造消息的方式，而不是模型。"],
+    "chain": [
+      ["You see every second tool turn fail with a 400, or the model end its turn with an empty answer right after a tool result.", "你看到每隔一个工具回合就出现 400，或者模型在收到工具结果后立刻以空回答结束回合。"],
+      ["The protocol is strict: every tool_use needs a tool_result with the same id, results first and text after. Text right after results teaches Claude to stop. pause_turn means send the assistant content back unchanged with the same tools.", "协议很严格：每个 tool_use 都要有同 id 的 tool_result，结果在前，文字在后。紧跟结果的文字会让 Claude 学会停下。pause_turn 表示要把 assistant 内容原样发回，并带上同样的工具。"],
+      ["These bugs are deterministic, so no amount of retrying, prompt tuning, or model switching helps.", "这些 bug 是确定性的，所以重试、调 prompt、换模型都没用。"],
+      ["Validate message structure in the harness, return all results in one message, handle pause_turn correctly, and do not retry an empty end_turn unchanged.", "在 harness 中校验消息结构，所有结果放在一条消息中返回，正确处理 pause_turn，不要原样重试空的 end_turn。"],
+      ["Trap: blame the tool schema or the model for a 400 on the follow-up call.", "陷阱：后续调用 400 时怪 tool schema 或模型。"]
+    ],
+    "analogy": ["Like an interface file rejected for a bad record layout: the content is fine, the format is wrong, and resending the same file fails again.", "就像因记录格式错误被退回的接口文件：内容没问题，格式错了，原样重发还会失败。"]
+  },
+  "D4.1.d": {
+    "plain": ["For failures that happen only sometimes, measure the failure rate over many runs and replay stored traces instead of rerunning live.", "对只偶尔发生的失败，在多次运行中度量失败率，并重放已存储的 trace，而不是实时重跑。"],
+    "chain": [
+      ["You see a bug that appears in 7 of 100 runs, and a developer who cannot reproduce it on their laptop.", "你看到一个在 100 次运行中出现 7 次的 bug，而开发者在自己电脑上复现不了。"],
+      ["Model outputs vary, so one rerun proves nothing. Stored traces let you replay the exact inputs and intermediate states. Correlating the failure rate with versions, inputs, and tenants shows the cause.", "模型输出会变化，所以重跑一次说明不了什么。存储的 trace 让你能重放完全相同的输入和中间状态。把失败率与版本、输入和租户关联起来，就能看出原因。"],
+      ["Rerunning live and seeing success leads to closing a real bug as 'cannot reproduce'.", "实时重跑看到成功，就会把一个真实的 bug 以“无法复现”关掉。"],
+      ["Measure the rate over many runs, replay stored traces, and slice the rate by version and input type.", "在多次运行中度量失败率，重放已存储的 trace，并按版本和输入类型切分失败率。"],
+      ["Trap: set temperature to zero and declare it fixed after one clean run.", "陷阱：把 temperature 设为零，跑一次干净的就宣布修好了。"]
+    ],
+    "analogy": ["Like an intermittent posting error: you analyze the population of failed transactions, not one manual re-entry that happened to work.", "就像间歇性的过账错误：你分析失败交易的总体，而不是看一笔碰巧成功的手工重录。"]
+  },
+  "D4.2.a": {
+    "plain": ["When quality drops right after a release, roll back first, confirm recovery on the metric, then find the root cause.", "发布后质量立刻下降时，先回滚，用指标确认恢复，再找根因。"],
+    "chain": [
+      ["You see the online judge score fall from 0.86 to 0.71 within an hour of prompt v14 going live, and a product owner asking for root cause before any change.", "你看到 prompt v14 上线一小时内，在线 judge 分数从 0.86 降到 0.71，产品负责人要求在任何改动之前先找根因。"],
+      ["Rollback is fast and reversible. Root cause analysis takes hours or days. During that time every user gets the degraded version.", "回滚快且可逆。根因分析需要几小时甚至几天。在此期间，每个用户拿到的都是降级的版本。"],
+      ["Delaying mitigation for analysis multiplies harm, and the old version is already known to be good.", "为了分析而推迟缓解会成倍放大损害，而旧版本已知是好的。"],
+      ["Roll back to the last good version, confirm the metric recovers, then investigate offline with stored traces.", "回滚到上一个正常版本，确认指标恢复，再用存储的 trace 离线调查。"],
+      ["Trap: root cause before any production change, or rebuild a component that the traces show is healthy.", "陷阱：在任何生产改动前先做根因，或者重建一个 trace 显示正常的组件。"]
+    ],
+    "analogy": ["Like reversing a bad mass update to vendor banking data immediately, then investigating how it happened.", "就像先立即撤回一次错误的供应商银行信息批量更新，再调查它是怎么发生的。"]
+  },
+  "D4.2.b": {
+    "plain": ["After an incident, add its cases to the regression suite, add the monitor that would have caught it, and write a blameless postmortem.", "事故之后，把它的用例加入回归套件，补上本可以发现它的监控，并写一份不追责的复盘。"],
+    "chain": [
+      ["You see an incident closed once the metric recovered, with no follow-up.", "你看到一个事故在指标恢复后就关闭了，没有任何后续行动。"],
+      ["The same failure can return with the next change. Regression cases stop it at the gate; a monitor catches it in production; a postmortem fixes the process.", "同样的失败可能在下一次变更时卷土重来。回归用例在门禁处拦住它；监控在生产中抓住它；复盘改进流程。"],
+      ["Without these, the organization pays for the same incident twice.", "没有这些，组织会为同一个事故付两次代价。"],
+      ["Turn incident inputs into labeled eval cases, add the specific alert that would have fired early, and record contributing factors without blame.", "把事故输入变成带标注的评测用例，补上本可以早早触发的具体告警，记录促成因素但不追责。"],
+      ["Trap: a one-time report with no new test or monitor.", "陷阱：只写一份一次性报告，没有新的测试或监控。"]
+    ],
+    "analogy": ["Like closing an audit finding: the corrective action plan includes a new control and a test that shows it works, not just a memo.", "就像关闭审计发现：纠正行动计划要包含新控制和证明其有效的测试，而不只是一份备忘录。"]
+  },
+  "D4.2.c": {
+    "plain": ["During an incident, one commander runs it and sends updates on a fixed schedule with impact, mitigation, and the next update time.", "事故期间，由一名指挥负责，按固定节奏发布更新，说明影响、缓解措施和下次更新时间。"],
+    "chain": [
+      ["You see five engineers each messaging stakeholders with different stories during an outage.", "你看到一次故障中，五名工程师各自向相关方发消息，说法各不相同。"],
+      ["A single incident commander coordinates work and communication. Regular updates say what is affected, what is being done, and when the next update comes.", "一名事故指挥协调工作和沟通。定期更新说明什么受影响、正在做什么、下次何时更新。"],
+      ["Mixed messages cause duplicate work and lost trust, and leaders make decisions on wrong information.", "混乱的信息导致重复劳动和信任流失，领导会基于错误信息做决策。"],
+      ["Name one commander, set an update cadence, and state impact, mitigation, and next update every time.", "指定一名指挥，设定更新节奏，每次都说明影响、缓解措施和下次更新时间。"],
+      ["Trap: wait to communicate until the root cause is known.", "陷阱：等找到根因后再沟通。"]
+    ],
+    "analogy": ["Like a single point of contact for a data call during a crisis, with a fixed reporting rhythm.", "就像危机中的数据征集只设一个联系人，并按固定节奏报告。"]
+  }
+}

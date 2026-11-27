@@ -15,6 +15,7 @@ export interface ObjProgress {
   best: number; // best combat accuracy 0-1
   sectionsRead: string[];
 }
+export interface ConceptProg { heard?: boolean; built?: boolean; tries?: number; at?: number }
 export interface ItemLog { n: number; ok: number; lastOk: boolean; lastConf: Conf; at: number; hyper?: boolean }
 export interface MockLog { at: number; correct: number; total: number; byDomain: Record<string, [number, number]>; scaled: number }
 
@@ -35,6 +36,9 @@ interface State {
   dex: Record<string, { met: number; beat: number }>;
   incidents: Record<string, number>;
   mocks: MockLog[];
+  concepts: Record<string, ConceptProg>;
+  arcade: Record<string, number>;
+  detective: Record<string, number>;
   toasts: { id: number; text: string; kind: 'xp' | 'rank' | 'streak' | 'info' }[];
 
   addXp: (n: number, why?: string) => void;
@@ -47,6 +51,8 @@ interface State {
   dueIds: (ids: string[]) => string[];
   setIncident: (id: string, score: number) => void;
   addMock: (m: MockLog) => void;
+  markConcept: (id: string, patch: Partial<ConceptProg>) => void;
+  setBest: (kind: 'arcade' | 'detective', id: string, score: number) => void;
   set: (p: Partial<State>) => void;
   dismissToast: (id: number) => void;
   reset: () => void;
@@ -84,6 +90,17 @@ export const useGame = create<State>()(
       xp: 0, streak: 0, lastDay: '', dayXp: 0, freezes: 1, examDate: DEFAULT_EXAM,
       sfx: true, zhSubs: true, speed: 1,
       progress: {}, items: {}, srs: {}, calib: [], dex: {}, incidents: {}, mocks: [], toasts: [],
+      concepts: {}, arcade: {}, detective: {},
+
+      markConcept: (id, patch) => {
+        const c = { ...(get().concepts?.[id] ?? {}), ...patch, at: Date.now() };
+        set({ concepts: { ...(get().concepts ?? {}), [id]: c } });
+      },
+      setBest: (kind, id, score) => {
+        const cur = (get()[kind] ?? {}) as Record<string, number>;
+        if ((cur[id] ?? -1) >= score) return;
+        set({ [kind]: { ...cur, [id]: score } } as Partial<State>);
+      },
 
       touchDay: () => {
         const t = today();
@@ -163,7 +180,7 @@ export const useGame = create<State>()(
       addMock: (m) => set({ mocks: [...get().mocks, m] }),
       set: (p) => set(p),
       dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
-      reset: () => set({ xp: 0, streak: 0, lastDay: '', dayXp: 0, freezes: 1, progress: {}, items: {}, srs: {}, calib: [], dex: {}, incidents: {}, mocks: [] }),
+      reset: () => set({ xp: 0, streak: 0, lastDay: '', dayXp: 0, freezes: 1, progress: {}, items: {}, srs: {}, calib: [], dex: {}, incidents: {}, mocks: [], concepts: {}, arcade: {}, detective: {} }),
     }),
     { name: 'ccdvp-quest-v1', partialize: (s) => { const { toasts, ...rest } = s; return rest as unknown as State; } }
   )

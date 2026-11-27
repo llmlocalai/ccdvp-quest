@@ -1,0 +1,222 @@
+{
+  "D1.1.a": {
+    "plain": ["Give noisy work like searching and log reading to a subagent with its own context, and ask it for a short structured report.", "把搜索、读日志这类嘈杂的工作交给有独立上下文的子 agent，并要求它返回简短的结构化报告。"],
+    "chain": [
+      ["You see the main agent's context filling with raw search results and log lines, and its answers getting worse as the session grows.", "你看到主 agent 的上下文被原始搜索结果和日志行塞满，会话越长回答越差。"],
+      ["A subagent runs in its own context window. It reads the noise, then returns only what the caller asked for. A defined output format gives it a clear stopping point.", "子 agent 在自己的上下文窗口里运行。它读完噪声，只返回调用方要的内容。明确的输出格式给它一个清楚的停止点。"],
+      ["Every token of noise in the main context costs money on every later turn and pushes important facts out of attention.", "主上下文里每一个噪声 token，在之后每一轮都要付费，还会把重要事实挤出注意力。"],
+      ["Delegate separable, exploratory work to subagents with a fixed report format. Keep tightly coupled steps in one context.", "把可分离的探索性工作委派给有固定报告格式的子 agent。紧耦合的步骤留在同一个上下文里。"],
+      ["Trap: pass the whole parent transcript to every worker. That copies the noise into every context and defeats the purpose.", "陷阱：把整个父会话传给每个 worker。这会把噪声复制到每个上下文里，违背了初衷。"]
+    ],
+    "analogy": ["Like tasking an action officer to research and return a one-page point paper, instead of forwarding the leader every raw email.", "就像让一名承办官调研后交回一页要点文件，而不是把所有原始邮件都转给领导。"]
+  },
+  "D1.1.b": {
+    "plain": ["Pass numbers, IDs, and decisions between agents as structured data, not as prose summaries.", "agent 之间传递数字、ID 和决定时，用结构化数据，而不是文字摘要。"],
+    "chain": [
+      ["You see the SQL tool return the correct obligation total, but the final report shows a different number in 3 of 40 runs.", "你看到 SQL 工具返回了正确的承付总额，但在 40 次运行中有 3 次，最终报告里的数字不一样。"],
+      ["The supervisor summarized the tool output in prose before passing it on. Summaries can truncate, round, or paraphrase numbers.", "supervisor 在转交之前用文字总结了工具输出。摘要可能会截断、四舍五入或改写数字。"],
+      ["The error enters at the handoff, so changing the drafting model's settings never fixes it.", "错误是在交接时进入的，所以调整撰写模型的设置永远修不好它。"],
+      ["Define a schema for every handoff, pass the exact values, and validate the payload at the receiving agent.", "为每次交接定义 schema，传递精确数值，并在接收方 agent 校验载荷。"],
+      ["Trap: lower the downstream temperature. The number was already wrong before the downstream model saw it.", "陷阱：降低下游 temperature。数字在下游模型看到之前就已经错了。"]
+    ],
+    "analogy": ["Like an interface file versus a status email: the GL loads the file, never the email.", "就像接口文件与状态邮件的区别：总账加载的是文件，从来不是邮件。"]
+  },
+  "D1.1.c": {
+    "plain": ["A failing worker returns a structured error, and the supervisor decides to retry, skip, or escalate. One worker should never sink the whole run.", "失败的 worker 返回结构化错误，由 supervisor 决定重试、跳过还是升级。一个 worker 不应该拖垮整次运行。"],
+    "chain": [
+      ["You see a nightly run of 30 contract checks abort completely because one worker timed out.", "你看到一次 30 个合同检查的夜间运行，因为一个 worker 超时而整体中止。"],
+      ["Without an error contract, a worker failure surfaces as an exception that stops the supervisor. With one, the worker reports what failed and why.", "没有错误契约时，worker 失败会变成异常，让 supervisor 停下。有了契约，worker 会报告什么失败了以及原因。"],
+      ["Twenty-nine good results are lost because of one bad input.", "因为一个错误输入，29 个正确结果全部丢失。"],
+      ["Give each worker a time and token budget and a defined error shape. Let the supervisor retry transient errors, skip and flag bad inputs, and escalate the rest.", "给每个 worker 设定时间和 token 预算，以及明确的错误格式。让 supervisor 重试暂时性错误，跳过并标记错误输入，其余的升级处理。"],
+      ["Trap: wrap the whole run in a bigger retry loop. That repeats the 29 successes and still fails on the bad input.", "陷阱：给整次运行套一个更大的重试循环。这会重复那 29 个成功的检查，而且错误输入还是会失败。"]
+    ],
+    "analogy": ["Like a month-end close where one rejected subledger feed is flagged and worked separately, instead of stopping the whole close.", "就像月末结账时，一个被退回的明细账接口单独标记处理，而不是让整个结账停下。"]
+  },
+  "D1.1.d": {
+    "plain": ["Put a human approval in front of any irreversible or high-impact step, and enforce it in the harness, not in the prompt.", "在任何不可逆或高影响的步骤前加入人工审批，并在 harness 中强制，而不是写在 prompt 里。"],
+    "chain": [
+      ["You see an agent that drafts valuations and can also post them, with a prompt line saying to wait for approval.", "你看到一个 agent 既能起草估值，也能直接过账，prompt 里写着要等审批。"],
+      ["The model may skip an instruction if a document or a long session nudges it. The harness controls whether the posting tool runs at all.", "如果某份文档或长时间会话引导了模型，它可能跳过指令。而 harness 决定过账工具是否真的执行。"],
+      ["A posted valuation becomes part of the official record. Undoing it takes a correcting entry and an explanation.", "已过账的估值会成为正式记录的一部分。撤销它需要冲正分录和说明。"],
+      ["Make the harness pause before the posting tool, show the human the exact payload, and run only after an explicit approval.", "让 harness 在过账工具前暂停，向人展示确切的载荷，只有明确批准后才执行。"],
+      ["Trap: a prompt instruction to ask for approval. Instructions are not an enforceable boundary.", "陷阱：在 prompt 里写“请先征求批准”。指令不是可强制的边界。"]
+    ],
+    "analogy": ["Like a certifying officer's signature before disbursement: the system will not release funds without it, no matter what the voucher says.", "就像付款前的核证官签字：没有签字系统就不放款，不管凭证上写什么。"]
+  },
+  "D1.1.e": {
+    "plain": ["An investigation loop works leads from a shared case file: subagents gather evidence, code does the math, a skeptic challenges, and humans decide at gates.", "调查循环围绕一个共享的案卷工作：子 agent 收集证据，代码做计算，怀疑者提出反驳，人在关口做决定。"],
+    "chain": [
+      ["You see an agent asked to find every cost line tied to CVN 79 across a large GL, producing confident totals that do not reconcile.", "你看到一个 agent 被要求在庞大的总账中找出与 CVN 79 相关的每条成本行，给出自信却对不上账的总额。"],
+      ["A single agent mixes searching, judging, and summing in one context. An investigation loop separates them: a persistent case file holds leads; subagents trace; deterministic tools query and sum; a skeptic tries to refute; people decide at gates; the loop stops on saturation or budget.", "单个 agent 在同一上下文里混合了搜索、判断和求和。调查循环把它们分开：持久的案卷保存线索；子 agent 追踪；确定性工具查询和求和；怀疑者试图反驳；人在关口做决定；循环在饱和或预算用尽时停止。"],
+      ["When the model does the arithmetic or accepts one weak signal, small errors compound into a wrong total that looks authoritative.", "当模型自己做算术或只凭一个弱信号就采纳时，小错误会累积成一个看似权威的错误总额。"],
+      ["Require two signals per lead, keep obligations, invoices, and disbursements separate, compute with code, never write inferences back to the source, and compare only same-basis numbers.", "每条线索要求两个信号，把承付、发票、付款分开，用代码计算，推断值绝不写回源数据，只比较同口径的数字。"],
+      ["Trap: sum all transaction types for executed cost, or include a line on a single free-text match.", "陷阱：把所有交易类型加起来当作已执行成本，或者只凭一次自由文本匹配就纳入某一行。"]
+    ],
+    "analogy": ["This is how an audit team works a universe of transactions: leads, evidence, a reviewer who challenges, and a manager who signs off.", "这就是审计团队处理交易总体的方式：线索、证据、提出质疑的复核人，以及签字确认的经理。"]
+  },
+  "D1.1.f": {
+    "plain": ["A generic investigation engine attaches evidence to identifiers and lets labels spread across linked records. A new case needs a registry file, not new code.", "通用调查引擎把证据挂在标识符上，让标签沿关联记录传播。新案件只需要一个登记文件，不需要新代码。"],
+    "chain": [
+      ["You see a team rewriting the investigation logic for each new weapon system.", "你看到一个团队为每个新武器系统重写调查逻辑。"],
+      ["The engine treats document numbers, contract numbers, and line items as identifiers. Evidence attaches to identifier values, labels propagate through lineage, and the engine learns which identifiers are shared by many programs. Humans answer the highest-dollar ambiguous questions.", "引擎把文件号、合同号和行项目当作标识符。证据挂在标识符的值上，标签沿数据血缘传播，引擎学会识别哪些标识符被多个项目共用。人来回答金额最大的模糊问题。"],
+      ["Hard-coded rules from one sample break on the next program, and a shared code wrongly anchors unrelated lines.", "从一个样本硬编码的规则在下一个项目上就会失效，共享代码还会错误地把无关的行锚定进来。"],
+      ["Drive the engine with an identifier registry, resolve collisions on shared codes, use four-eyes review on human answers, and do not treat closed status as assurance.", "用标识符登记文件驱动引擎，消解共享代码上的冲突，对人工回答采用双人复核，不要把“已关闭”状态当成保证。"],
+      ["Trap: hard-code 'BLI only with BSN' as a universal rule, or trust a document anchor on a code that many programs share.", "陷阱：把“BLI 只与 BSN 一起用”硬编码为通用规则，或者信任一个许多项目共用代码上的文档锚点。"]
+    ],
+    "analogy": ["Like building a reusable data lineage service on Advana instead of a one-off reconciliation spreadsheet per program.", "就像在 Advana 上建一个可复用的数据血缘服务，而不是为每个项目做一次性的对账表格。"]
+  },
+  "D1.2.a": {
+    "plain": ["Save a checkpoint after every side effect and send an idempotency key with it, so a restart neither repeats nor loses work.", "每个副作用之后保存一个 checkpoint，并附带幂等键，这样重启既不会重复也不会丢失工作。"],
+    "chain": [
+      ["You see a nightly reconciliation agent restart at hour four and re-post 1,140 journal entries.", "你看到一个夜间对账 agent 在第四个小时重启，并重复过账了 1140 笔分录。"],
+      ["On restart the agent started from the beginning. Nothing recorded which entries were already posted, and the posting system could not tell a replay from a new entry.", "重启时 agent 从头开始。没有任何记录说明哪些分录已经过账，过账系统也分不清是重放还是新分录。"],
+      ["Duplicates in a financial system are worse than a stopped job: they must be found and reversed one by one.", "财务系统里的重复记录比任务停下更糟：必须一笔一笔找出来再冲销。"],
+      ["Checkpoint after each side effect, resume from the last checkpoint, and send an idempotency key derived from the business key (such as the invoice number) so a replayed call is harmless.", "每个副作用之后写 checkpoint，从最后一个 checkpoint 恢复，并发送由业务键（如发票号）生成的幂等键，让重放的调用无害。"],
+      ["Trap: move the job to the Batch API to get retries, or use a random UUID per attempt as the key. Batches do not protect your side effects, and a random key changes on every retry.", "陷阱：改用 Batch API 来获得重试，或每次尝试用随机 UUID 作键。batch 不保护你的副作用，随机键每次重试都会变。"]
+    ],
+    "analogy": ["Like a document number on every obligation: the system rejects a second obligation with the same document number, so a resubmitted file cannot double-count.", "就像每笔承付都有文件号：系统拒绝同一文件号的第二次承付，所以重新提交的文件不会重复计数。"]
+  },
+  "D1.2.b": {
+    "plain": ["Agent SDK sessions can be resumed or forked in your own process. Managed Agents keeps sessions on Anthropic's servers, which matters for data retention.", "Agent SDK 会话可以在你自己的进程里恢复或分叉。Managed Agents 把会话保存在 Anthropic 的服务器上，这对数据保留很重要。"],
+    "chain": [
+      ["You see a long-running agent that must survive pauses and restarts, under a zero-data-retention requirement.", "你看到一个必须经得起暂停和重启的长时间 agent，而且有零数据保留要求。"],
+      ["Agent SDK sessions are stored where you choose and can be resumed or forked. Managed Agents sessions are server-side resources that keep history, sandbox state, and outputs until you delete them.", "Agent SDK 会话存放在你选择的地方，可以恢复或分叉。Managed Agents 会话是服务端资源，会保存历史、sandbox 状态和产出，直到你删除。"],
+      ["Because Managed Agents persists transcripts, it is not eligible for zero data retention (except the self-hosted option).", "因为 Managed Agents 会持久保存会话记录，它不符合零数据保留要求（自托管选项除外）。"],
+      ["Under ZDR, run the loop with the Agent SDK or the Messages API in your own environment and store state where your policy allows.", "在 ZDR 要求下，用 Agent SDK 或 Messages API 在自己的环境里运行循环，并把状态存放在政策允许的地方。"],
+      ["Trap: pick Managed Agents because it handles persistence for you. The persistence is the problem under ZDR.", "陷阱：因为 Managed Agents 帮你处理持久化就选它。在 ZDR 下，持久化本身就是问题。"]
+    ],
+    "analogy": ["Like a cloud service that keeps your working files on its servers: convenient, but your records-retention policy decides whether you may use it.", "就像把工作文件保存在服务方服务器上的云服务：方便，但能不能用由你的记录保留政策决定。"]
+  },
+  "D1.2.c": {
+    "plain": ["Keep a running session on the same model, or switch only at a checkpoint. Switching models also restarts the prompt cache.", "运行中的会话保持同一个模型，或只在 checkpoint 处切换。切换模型还会让 prompt 缓存重新开始。"],
+    "chain": [
+      ["You see a model upgrade rolled out while hundred-step agent sessions are halfway done.", "你看到在上百步的 agent 会话进行到一半时推出了模型升级。"],
+      ["The new model may behave differently mid-task. Each model has its own cache, so the first request after a switch re-reads the whole conversation at full price.", "新模型在任务中途可能表现不同。每个模型有自己的缓存，所以切换后的第一个请求要按全价重新读取整个会话。"],
+      ["Mixed-model sessions are hard to debug and cost spikes appear without a code change.", "混合模型的会话很难调试，成本会在没有代码变更的情况下突增。"],
+      ["Pin in-flight sessions to their model, start new sessions on the new one, or migrate at a checkpoint after evals pass.", "进行中的会话固定原模型，新会话用新模型，或者在评测通过后于 checkpoint 处迁移。"],
+      ["Trap: switch every live session at once to get the improvement sooner.", "陷阱：为了早点享受改进，一次性切换所有进行中的会话。"]
+    ],
+    "analogy": ["Like a policy change during the fiscal year: transactions in flight finish under the old rules; new ones start under the new rules.", "就像财年中途的政策变化：在途交易按旧规则完成，新交易按新规则开始。"]
+  },
+  "D1.2.d": {
+    "plain": ["For work that spans many sessions, keep a progress log and checklist that each session reads first and updates last.", "对跨多个会话的工作，维护一份进度日志和清单，每个会话开始先读、结束时更新。"],
+    "chain": [
+      ["You see a multi-day coding or analysis task where each new session repeats work or marks things done that do not work.", "你看到一个持续多天的编码或分析任务，每个新会话都重复已做的工作，或把不能用的东西标为完成。"],
+      ["A new session starts with no memory. An initializer session writes a progress file and checklist; later sessions read it, work one item, verify it end to end, and update the file.", "新会话开始时没有记忆。初始化会话写下进度文件和清单；后续会话读它，做一项，端到端验证，再更新文件。"],
+      ["Without the log, sessions drift, and 'done' means 'code written', not 'works'.", "没有日志，会话就会跑偏，“完成”变成“代码写了”而不是“能用了”。"],
+      ["Keep the log in persistent memory or files, mark items complete only after verification, and end every session by updating it.", "把日志放在持久记忆或文件里，只有验证后才标记完成，每次会话结束都更新它。"],
+      ["Trap: rely on compaction to carry exact progress across sessions. Summaries lose details.", "陷阱：指望 compaction 跨会话保留精确进度。摘要会丢细节。"]
+    ],
+    "analogy": ["Like a shift turnover log in an operations center: the next shift reads it first and signs it at the end.", "就像运行中心的交接班日志：下一班先读它，下班时签字。"]
+  },
+  "D1.2.e": {
+    "plain": ["A Managed Agents session keeps running on the server even if your client disconnects. A new stream shows only new events, so fetch history to catch up.", "即使客户端断开，Managed Agents 会话仍在服务器上运行。新的流只显示新事件，所以要拉取历史来补齐。"],
+    "chain": [
+      ["You see a dashboard that reconnects after a network drop and shows a gap in the agent's steps.", "你看到一个看板在网络中断后重新连接，agent 的步骤中出现了缺口。"],
+      ["The SSE stream is a window onto a server-side session. It delivers only events emitted after it opens and never replays. The session itself kept running.", "SSE 流是服务端会话的一个窗口。它只传送打开之后产生的事件，从不重放。会话本身一直在运行。"],
+      ["If you assume the agent stopped, you may start a duplicate. If you assume the stream replays, you miss steps.", "如果以为 agent 停了，你可能启动一个重复的。如果以为流会重放，你会漏掉步骤。"],
+      ["On reconnect, open a new stream and also fetch the event history, then deduplicate by event id.", "重新连接时，打开新流，同时拉取事件历史，再按事件 id 去重。"],
+      ["Trap: rely on the new stream to replay missed events, or assume self-hosted sandboxes keep all data inside your boundary; tool inputs and outputs still flow to Anthropic's side.", "陷阱：指望新流重放漏掉的事件，或以为自托管 sandbox 能把所有数据留在你的边界内；工具的输入输出仍会流到 Anthropic 那边。"]
+    ],
+    "analogy": ["Like joining a conference call late: you hear only what is said from now on, and you read the minutes for what you missed.", "就像晚加入电话会议：你只能听到从现在起说的话，错过的部分要看会议纪要。"]
+  },
+  "D1.3.a": {
+    "plain": ["If the steps can be decided in advance, use a workflow. Use an agent only where the path cannot be predicted.", "如果步骤能提前定好，就用 workflow。只有路径无法预测的地方才用 agent。"],
+    "chain": [
+      ["You see traces showing the agent takes the same five steps in the same order on 98% of requests.", "你看到 trace 显示，98% 的请求里 agent 都按同样顺序走同样的五步。"],
+      ["Chaining, routing, and parallelization are workflows: the code fixes the path. An agent decides its own path each time, which costs more tokens and adds variance.", "chaining、routing、parallelization 都是 workflow：路径由代码固定。agent 每次自己决定路径，花更多 token，也带来更多不确定性。"],
+      ["Paying for flexibility you never use raises cost and lowers reliability.", "为从来用不到的灵活性付费，会提高成本、降低可靠性。"],
+      ["Let production data decide. Move stable paths into a workflow and keep an agent only for the open-ended part.", "让生产数据来决定。把稳定的路径移进 workflow，只在开放式的部分保留 agent。"],
+      ["Trap: rebuild a stable workflow as an agent for flexibility, or redesign the whole system when a small change is enough.", "陷阱：为了灵活性把稳定的 workflow 改成 agent，或者在一个小改动就够的时候重新设计整个系统。"]
+    ],
+    "analogy": ["Like a standard operating procedure for routine payments versus an analyst's judgment for unusual ones.", "就像对例行付款用标准作业程序，对异常付款才靠分析员判断。"]
+  },
+  "D1.3.b": {
+    "plain": ["Pick the harness by who runs the loop: your own code with the Client SDK, Claude Code's loop as a library with the Agent SDK, the CLI in headless mode, or Anthropic's hosted Managed Agents.", "按谁来运行循环选择 harness：用 Client SDK 自己写，用 Agent SDK 把 Claude Code 的循环当作库，用 CLI headless 模式，或用 Anthropic 托管的 Managed Agents。"],
+    "chain": [
+      ["You see a team deciding how to run an agent inside a CI pipeline, with data that must stay in their environment.", "你看到一个团队在决定如何在 CI 管线里运行 agent，而数据必须留在他们的环境里。"],
+      ["Client SDK: you write the loop. Agent SDK: Claude Code's tools, hooks, subagents, and sessions in your process. CLI headless: claude -p with JSON output for scripts. Managed Agents: hosted harness and sandboxes.", "Client SDK：自己写循环。Agent SDK：在你的进程里使用 Claude Code 的工具、hook、子 agent 和会话。CLI headless：claude -p 输出 JSON 供脚本使用。Managed Agents：托管的 harness 和 sandbox。"],
+      ["Each option moves work and data to a different place. The wrong one breaks a data rule or adds code you must maintain.", "每个选项把工作和数据放在不同的地方。选错会违反数据规定，或增加你要维护的代码。"],
+      ["Choose by constraints first: data retention, where the sandbox runs, language, and needed features. The tool runner saves code, not cost or latency.", "先按约束来选：数据保留、sandbox 在哪里运行、编程语言、所需功能。tool runner 省的是代码，不是成本或延迟。"],
+      ["Trap: adopt the tool runner to cut cost or latency. It runs the same calls.", "陷阱：为了降低成本或延迟采用 tool runner。它执行的是同样的调用。"]
+    ],
+    "analogy": ["Like choosing between building a report in-house, using a licensed tool on your own servers, or buying a hosted service.", "就像选择自己开发报表、在自己服务器上用授权工具，还是购买托管服务。"]
+  },
+  "D1.3.c": {
+    "plain": ["Package a repeated procedure as a Skill: a SKILL.md file loaded only when needed. Share it through the repo, a plugin, or managed settings.", "把重复的流程打包成 Skill：一个只在需要时才加载的 SKILL.md 文件。通过仓库、插件或 managed settings 共享。"],
+    "chain": [
+      ["You see every analyst pasting the same long cost-mapping instructions into their prompts.", "你看到每个分析员都把同一段很长的成本映射说明粘贴进自己的 prompt。"],
+      ["A Skill uses progressive disclosure: about 100 tokens of metadata are always loaded; the SKILL.md body (under 5k tokens) loads when triggered; bundled files load only when read; scripts return only their output.", "Skill 采用渐进披露：约 100 token 的元数据始终加载；SKILL.md 正文（少于 5k token）在触发时加载；附带文件只有被读取时才加载；脚本只返回输出。"],
+      ["Copied instructions drift, cost tokens on every call, and cannot be versioned or reviewed.", "复制粘贴的说明会走样，每次调用都消耗 token，也无法版本化或审核。"],
+      ["Put the procedure in a Skill, pin versions in production, evaluate triggering and output quality, and distribute through the repo, a plugin marketplace, or managed settings.", "把流程放进 Skill，生产环境锁定版本，评估触发与输出质量，通过仓库、插件市场或 managed settings 分发。"],
+      ["Trap: treat a Skill as enforcement, or let the agent edit its own skills in production. A Skill is advice; a rule that must always hold needs a hook.", "陷阱：把 Skill 当作强制手段，或让 agent 在生产环境改自己的 skill。Skill 是建议；必须始终成立的规则需要 hook。"]
+    ],
+    "analogy": ["Like a desk guide in the shared drive versus every clerk's personal notes: one version, maintained and approved.", "就像共享盘里的桌面操作指南，对比每个职员的个人笔记：只有一个版本，有人维护、经过批准。"]
+  },
+  "D1.3.d": {
+    "plain": ["Keep the loop, tools, gates, and evals independent of any one model vendor, and choose the model per task by eval results.", "让循环、工具、关口和评测不依赖任何一家模型厂商，并按评测结果为每个任务选模型。"],
+    "chain": [
+      ["You see an agent hard-wired to one vendor's API, and a new policy limiting which models are available in your environment.", "你看到一个 agent 被硬绑定在一家厂商的 API 上，而新政策限制了你环境中可用的模型。"],
+      ["If the model sits behind one gateway route with a small response adapter, switching vendors changes a route, not the harness. Gates and evals stay the same.", "如果模型位于一个网关路由之后、只有一个很小的响应适配层，换厂商只是换路由，不用改 harness。关口和评测保持不变。"],
+      ["Hard-wiring means a policy change forces a rewrite, and old thresholds may no longer fit the new model.", "硬绑定意味着政策一变就得重写，而且旧的阈值可能不再适合新模型。"],
+      ["Isolate the model behind a gateway, re-run evals and recalibrate thresholds after any switch, and check feature differences per vendor.", "把模型隔离在网关之后，任何切换后都重跑评测并重新校准阈值，并核对各厂商的功能差异。"],
+      ["Trap: keep the gate threshold after switching models, or assume every vendor has the same features.", "陷阱：切换模型后沿用原来的门禁阈值，或者假设每家厂商的功能都一样。"]
+    ],
+    "analogy": ["Like keeping your business rules in the data layer rather than in one vendor's ERP customizations, so a system migration does not rewrite policy.", "就像把业务规则放在数据层，而不是某个厂商 ERP 的定制代码里，这样系统迁移时不用重写政策。"]
+  },
+  "D1.4.a": {
+    "plain": ["Context editing clears old tool results on the server before the prompt reaches Claude, while your client keeps the full history.", "context editing 在 prompt 到达 Claude 之前，在服务端清除旧的工具结果，而你的客户端仍保留完整历史。"],
+    "chain": [
+      ["You see a long agent session where 78% of the context is old tool results the agent no longer uses, and cost per turn keeps climbing.", "你看到一个长 agent 会话，78% 的上下文是 agent 已不再使用的旧工具结果，每轮成本一直攀升。"],
+      ["The clear_tool_uses strategy removes older tool results once input passes a trigger (default 100,000 tokens) and keeps the most recent few (default 3). The response reports how many tokens were cleared.", "clear_tool_uses 策略在输入超过触发值（默认 10 万 token）后清除较早的工具结果，保留最近几次（默认 3 次）。响应会报告清除了多少 token。"],
+      ["Clearing changes the prompt, which invalidates the cached prefix, so clearing a little at a time can cost more than it saves.", "清除会改变 prompt，从而让已缓存的前缀失效，所以每次只清一点可能得不偿失。"],
+      ["Use context editing when stale tool results dominate, set clear_at_least so each clearing is worth the cache write, and save anything still needed to memory first.", "当过时工具结果占主导时使用 context editing，设置 clear_at_least 让每次清除都值得一次缓存写入，并先把仍需要的内容存进记忆。"],
+      ["Trap: compaction for a context that is mostly raw tool output. Clearing is the targeted fix; summaries cost a model call and may drop exact values.", "陷阱：对主要是原始工具输出的上下文用 compaction。清除才是针对性的修法；摘要要花一次模型调用，还可能丢失精确值。"]
+    ],
+    "analogy": ["Like archiving closed-out source documents from the active working file while the official record keeps them.", "就像把已结案的原始凭证从当前工作文件中归档，而正式记录仍保留它们。"]
+  },
+  "D1.4.b": {
+    "plain": ["Compaction summarizes older turns and replaces them with a summary block, so a long conversation can continue.", "compaction 把较早的轮次总结成一个摘要块替换掉，让长对话可以继续。"],
+    "chain": [
+      ["You see a session approaching the context limit, with decisions made early that must still be honored.", "你看到一个会话接近上下文上限，而早期做出的决定仍必须遵守。"],
+      ["Compaction can run on demand, at a token threshold, or with your own summarizer. Server-side compaction is recommended; the client-side compaction_control option is deprecated. The API ignores blocks before the last compaction block.", "compaction 可以按需运行、在 token 阈值触发，或使用你自己的摘要器。推荐服务端 compaction；客户端的 compaction_control 已弃用。API 会忽略最后一个 compaction 块之前的内容。"],
+      ["A summary keeps the gist and can lose exact numbers, IDs, and constraints.", "摘要保留要点，但可能丢掉精确的数字、ID 和约束。"],
+      ["Use server-side compaction for long sessions, write a custom summarization prompt if the default drops something you need, and keep exact facts in memory or structured state.", "长会话用服务端 compaction；如果默认摘要丢了需要的内容，就写自定义摘要提示；精确事实放在记忆或结构化状态里。"],
+      ["Trap: summarize everything every N turns and trust exact decisions to survive.", "陷阱：每 N 轮整体总结一次，并指望精确决定能被保留下来。"]
+    ],
+    "analogy": ["Like an executive summary of a long investigation file: useful for the next reader, but the exact figures stay in the schedules.", "就像一份长调查卷宗的执行摘要：对下一位读者有用，但精确数字仍留在附表里。"]
+  },
+  "D1.4.c": {
+    "plain": ["The memory tool lets Claude read and write files in a memory folder that you host, so facts survive across sessions and summaries.", "memory 工具让 Claude 在你托管的记忆文件夹里读写文件，使事实能跨会话、跨摘要保留下来。"],
+    "chain": [
+      ["You see an agent that forgets confirmed mappings every new session, or loses them after compaction.", "你看到一个 agent 每次新会话都忘了已确认的映射，或在 compaction 之后丢失它们。"],
+      ["memory_20250818 gives Claude commands to view, create, edit, insert, delete, and rename files under /memories. It runs client-side: your handler does the file work on storage you control.", "memory_20250818 让 Claude 可以在 /memories 下查看、创建、编辑、插入、删除和重命名文件。它在客户端运行：由你的处理程序在你控制的存储上完成文件操作。"],
+      ["Because your code executes the file commands, a malicious path like ../../etc could escape the folder unless you block it. Memory content is also untrusted input later.", "因为文件命令由你的代码执行，像 ../../etc 这样的恶意路径除非被拦截，否则可能逃出文件夹。记忆内容以后也是不可信输入。"],
+      ["Use memory for facts that must survive, keep compaction for the rest, block path traversal, and review what gets written.", "用记忆保存必须保留的事实，其余交给 compaction，拦截路径穿越，并审查写入的内容。"],
+      ["Trap: assume Anthropic stores the memory files. You do, and you are responsible for securing them.", "陷阱：以为记忆文件由 Anthropic 保存。实际上由你保存，安全也由你负责。"]
+    ],
+    "analogy": ["Like a permanent case file in your own records system: the agent writes to it, and you control access and retention.", "就像你自己档案系统里的永久案卷：agent 往里写，访问和保留由你控制。"]
+  },
+  "D1.4.d": {
+    "plain": ["With a large tool catalog, mark tools to load on demand so only the few needed definitions enter the context.", "工具目录很大时，把工具标记为按需加载，只让需要的几个定义进入上下文。"],
+    "chain": [
+      ["You see an agent connected to several MCP servers with over 200 tools, picking the wrong tool and spending many tokens on definitions.", "你看到一个连接了多个 MCP 服务器、拥有 200 多个工具的 agent，经常选错工具，并在工具定义上花了很多 token。"],
+      ["Tool selection accuracy falls past roughly 30 to 50 tools. With defer_loading: true, tools are searchable but not loaded; the tool search tool finds the 3 to 5 relevant ones, usually cutting definition tokens by over 85%.", "工具超过大约 30 到 50 个时，选择准确率会下降。设置 defer_loading: true 后，工具可被搜索但不加载；tool search 工具找出相关的 3 到 5 个，通常能把定义 token 减少 85% 以上。"],
+      ["Loading every definition costs tokens on every turn and confuses selection.", "加载所有定义每轮都要花 token，还会干扰选择。"],
+      ["Defer most tools, keep at least one non-deferred, and use the regex or BM25 tool search variant. Check platform support first.", "把大多数工具设为延迟加载，至少保留一个不延迟，并使用 regex 或 BM25 版本的 tool search。先核对平台支持情况。"],
+      ["Trap: assume tool search works everywhere. It is not supported on Managed Agents, and a deferred tool cannot carry cache_control.", "陷阱：以为 tool search 到处可用。Managed Agents 不支持它，延迟加载的工具也不能带 cache_control。"]
+    ],
+    "analogy": ["Like a forms catalog with a search box instead of printing every form in the binder for every request.", "就像带搜索框的表格目录，而不是每次请求都把所有表格打印进文件夹。"]
+  },
+  "D1.4.e": {
+    "plain": ["To change instructions mid-conversation without losing the cache, add the change later in the conversation instead of editing the cached prefix.", "要在会话中途改变指令又不丢缓存，就把变更加在会话后面，而不是修改已缓存的前缀。"],
+    "chain": [
+      ["You see cache hit rate fall to near zero right after a deploy that edits the system prompt per session.", "你看到在一次按会话修改系统提示的部署之后，缓存命中率立刻跌到接近零。"],
+      ["The cache matches an exact prefix. Editing tools changes every level; editing the system prompt invalidates system and messages; top-level effort or images in the prefix can invalidate too. A per-message effort change or an appended system-role message on supported models preserves it.", "缓存匹配完全相同的前缀。改工具会影响所有层级；改系统提示会让 system 和 messages 失效；顶层 effort 或前缀中的图片也可能导致失效。在支持的模型上，按消息修改 effort 或追加 system 角色消息可以保留缓存。"],
+      ["Every invalidation turns cheap reads into expensive writes, and the cost spike shows up without any change in traffic.", "每次失效都会把便宜的读取变成昂贵的写入，成本突增，而流量没有任何变化。"],
+      ["Leave the cached prefix alone and put new instructions later. Keep top-level effort constant within a cached conversation.", "不要动已缓存的前缀，新指令放在后面。在已缓存的会话中保持顶层 effort 不变。"],
+      ["Trap: edit the top of the system prompt for small per-session tweaks.", "陷阱：为了每个会话的小调整去修改系统提示的开头。"]
+    ],
+    "analogy": ["Like issuing a memo that supplements a signed policy instead of re-signing the whole policy for each small change.", "就像发一份补充已签发政策的备忘录，而不是为每个小改动重新签发整份政策。"]
+  }
+}

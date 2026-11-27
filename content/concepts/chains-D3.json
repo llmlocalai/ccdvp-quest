@@ -1,0 +1,101 @@
+{
+  "D3.1.a": {
+    "plain": ["Record one trace span for every model call and every tool call, with the fields you need to debug later.", "为每次模型调用和每次工具调用记录一个 trace span，带上以后调试需要的字段。"],
+    "chain": [
+      ["You see an incident where nobody can tell which step of a 40-step agent run went wrong.", "你看到一次事故中，没人能说出一个 40 步的 agent 运行是哪一步出了错。"],
+      ["A span per model call and per tool call, linked in one trace, records model, prompt version, token counts, latency, stop_reason, tool status, and request-id. Claude Code events carry prompt.id, event.sequence, tool_use_id, and request_id.", "每次模型调用和工具调用各一个 span，链接在同一条 trace 里，记录模型、prompt 版本、token 数、延迟、stop_reason、工具状态和 request-id。Claude Code 事件带有 prompt.id、event.sequence、tool_use_id 和 request_id。"],
+      ["Without step-level spans you can see that a run failed, but not where, so diagnosis becomes guessing.", "没有步骤级 span，你只能看到运行失败了，看不到在哪里失败，诊断就变成猜测。"],
+      ["Instrument every model and tool call with these fields, link them by trace id, and keep the request-id for support.", "为每次模型和工具调用埋点这些字段，用 trace id 把它们串起来，并保留 request-id 以便联系支持。"],
+      ["Trap: log only the final answer and total latency.", "陷阱：只记录最终答案和总延迟。"]
+    ],
+    "analogy": ["Like an audit trail with a record for every posting step, not just the final balance.", "就像审计线索记录每一个过账步骤，而不只是最终余额。"]
+  },
+  "D3.1.b": {
+    "plain": ["Track all three input token fields to see whether caching is working, and use them to explain cost changes.", "跟踪三个输入 token 字段，看缓存是否在起作用，并用它们解释成本变化。"],
+    "chain": [
+      ["You see cost per request triple after a deploy, with traffic unchanged.", "你看到一次部署后单请求成本涨了两倍，而流量没变。"],
+      ["Total input = cache_read_input_tokens + cache_creation_input_tokens + input_tokens. If reads drop to near zero and writes rise, the cached prefix changed. If both are zero, the prompt is below the minimum cacheable length.", "总输入 = cache_read_input_tokens + cache_creation_input_tokens + input_tokens。如果读取降到接近零、写入上升，说明缓存前缀变了。如果两者都是零，说明 prompt 低于最小可缓存长度。"],
+      ["Without these fields the cost jump looks like a pricing or traffic problem, and you chase the wrong cause.", "没有这些字段，成本跳升看起来像是价格或流量问题，你会去追错误的原因。"],
+      ["Record all three fields per request, chart cache hit rate, and alert when it drops after a deploy.", "每个请求记录三个字段，画出缓存命中率曲线，部署后命中率下降就告警。"],
+      ["Trap: look only at input_tokens. It counts only the uncached part after the last breakpoint.", "陷阱：只看 input_tokens。它只统计最后一个断点之后未缓存的部分。"]
+    ],
+    "analogy": ["Like splitting an expense variance into price and volume drivers before explaining it to leadership.", "就像在向领导解释之前，先把费用差异拆成价格因素和数量因素。"]
+  },
+  "D3.1.c": {
+    "plain": ["Under privacy rules like zero data retention, record metadata, not prompt and response text, and link records with hashed IDs.", "在零数据保留等隐私规定下，记录元数据而不是 prompt 和回复文本，并用哈希 ID 关联记录。"],
+    "chain": [
+      ["You see a vendor tracing SDK whose default captures full prompts and responses, in a system that handles CUI under a ZDR agreement.", "你看到一个厂商的 tracing SDK 默认会捕获完整的 prompt 和回复，而系统处理的是受 ZDR 协议约束的 CUI。"],
+      ["Telemetry is a copy of data. Claude Code redacts prompt text by default; settings like OTEL_LOG_USER_PROMPTS turn it on. Repositories cannot configure exporters; managed settings can lock the endpoint.", "遥测就是一份数据副本。Claude Code 默认脱敏 prompt 文本；OTEL_LOG_USER_PROMPTS 这类设置会打开它。仓库不能配置 exporter；managed settings 可以锁定端点。"],
+      ["Full-content capture can violate the very retention promise you made, while giving you little extra diagnostic value.", "全量内容捕获可能违反你自己做出的保留承诺，带来的额外诊断价值却很少。"],
+      ["Capture metadata spans (model, tokens, latency, stop_reason, tool status), keep content off or redacted, and correlate with hashed identifiers.", "捕获元数据 span（模型、token、延迟、stop_reason、工具状态），内容关闭或脱敏，用哈希标识关联。"],
+      ["Trap: enable the SDK's default full-content capture for better debugging.", "陷阱：为了更好调试而开启 SDK 默认的全量内容捕获。"]
+    ],
+    "analogy": ["Like logging that a PII record was accessed, by whom and when, without copying the SSN into the log.", "就像记录某条 PII 记录被谁在何时访问，而不把 SSN 复制进日志。"]
+  },
+  "D3.1.d": {
+    "plain": ["Log which retrieved passages and citations supported each answer, so a wrong answer can be traced to retrieval or generation.", "记录每个回答依据了哪些检索段落和引用，这样错误回答就能追溯到检索或生成。"],
+    "chain": [
+      ["You see an analyst report a wrong answer, and nobody can tell which documents the system used.", "你看到分析员报告了一个错误回答，却没人能说出系统用了哪些文档。"],
+      ["If each answer stores the IDs of retrieved chunks and cited passages, you can check whether the right passage was available and whether the answer followed it.", "如果每个回答都保存检索分块和引用段落的 ID，你就能检查正确段落是否可用、回答是否依据了它。"],
+      ["Without this, every bad answer leads to a full re-investigation.", "没有这些，每个错误回答都要从头调查。"],
+      ["Log chunk IDs, scores, and citations per answer, within your privacy limits.", "在隐私限制范围内，为每个回答记录分块 ID、分数和引用。"],
+      ["Trap: log only the final answer text.", "陷阱：只记录最终回答文本。"]
+    ],
+    "analogy": ["Like tick marks on a workpaper that point to the exact source document for each number.", "就像工作底稿上的勾稽标记，为每个数字指向确切的原始凭证。"]
+  },
+  "D3.2.a": {
+    "plain": ["Define service levels for availability, latency, quality, cost, and refusals, and alert on how fast you are burning the error budget.", "为可用性、延迟、质量、成本和拒绝率定义服务水平，并按错误预算消耗速度告警。"],
+    "chain": [
+      ["You see availability at 99.97% while users complain that answers got worse.", "你看到可用性是 99.97%，而用户却在抱怨回答变差了。"],
+      ["LLM failures often return HTTP 200: a wrong answer, a refusal, a drifted format. So SLIs must include quality (a calibrated online judge), TTFT and total latency, cost per request, and refusal rate, not just HTTP errors.", "LLM 的失败常常返回 HTTP 200：答错、拒绝、格式漂移。所以 SLI 必须包括质量（校准过的在线 judge）、TTFT 和总延迟、单请求成本和拒绝率，而不只是 HTTP 错误。"],
+      ["Alerting on HTTP errors alone misses quality regressions entirely. Alerting on every single error causes alert fatigue.", "只按 HTTP 错误告警会完全漏掉质量回归。对每个错误都告警会造成告警疲劳。"],
+      ["Set SLOs per SLI and alert on burn rate, so you page when the budget is being consumed too fast.", "为每个 SLI 设 SLO，按消耗速率告警，在预算消耗过快时呼叫值班。"],
+      ["Trap: alert only on HTTP error rate.", "陷阱：只按 HTTP 错误率告警。"]
+    ],
+    "analogy": ["Like measuring a payment office on timeliness and accuracy, not just on whether the system was up.", "就像衡量付款办公室时看及时性和准确性，而不只是系统有没有宕机。"]
+  },
+  "D3.2.b": {
+    "plain": ["After a model update, compare quality and behavior metrics to the pre-update baseline, split by task type.", "模型更新之后，把质量和行为指标与更新前的基线对比，并按任务类型拆分。"],
+    "chain": [
+      ["You see a model version change with no code change, then output length up 40% and tool calls down in one task type.", "你看到一次没有代码变更的模型版本更换，之后某个任务类型的输出长度增加 40%，工具调用减少。"],
+      ["New model versions can change behavior: length, refusal rate, tool-call rate, format. Averages across tasks can hide a large shift in one type.", "新模型版本可能改变行为：长度、拒绝率、工具调用率、格式。跨任务的平均值可能掩盖某一类型的大幅变化。"],
+      ["Undetected drift becomes a slow quality incident that nobody connects to the update.", "没被发现的漂移会变成一个缓慢的质量事故，没人会把它和更新联系起来。"],
+      ["Keep a baseline per task type and compare quality and behavior metrics after any model change.", "按任务类型保留基线，任何模型变更后都对比质量和行为指标。"],
+      ["Trap: treat behavior metrics like length as quality metrics. They signal change; they do not prove harm.", "陷阱：把长度这类行为指标当作质量指标。它们提示有变化，但不证明有危害。"]
+    ],
+    "analogy": ["Like comparing post-implementation results to the pre-implementation baseline by business line after a system upgrade.", "就像系统升级后，按业务线把实施后的结果与实施前的基线进行对比。"]
+  },
+  "D3.2.c": {
+    "plain": ["Alert on spending spikes, loops, and runaway agents per tenant, and cap budgets so one runaway cannot drain the account.", "按租户对花费突增、循环和失控 agent 告警，并设置预算上限，防止一个失控任务耗尽账户。"],
+    "chain": [
+      ["You see one tenant's token use jump tenfold overnight because an agent looped on a failing tool.", "你看到某个租户的 token 用量一夜之间涨了十倍，因为一个 agent 在一个失败的工具上不停循环。"],
+      ["Agents can loop without a human noticing. OWASP calls this unbounded consumption (LLM10). Budgets and anomaly alerts are the control.", "agent 可能在没人注意的情况下循环。OWASP 称之为无界消耗（LLM10）。预算和异常告警就是对应的控制。"],
+      ["A single runaway can exhaust shared limits and spend, affecting every tenant.", "一个失控任务就能耗尽共享的限额和花费，影响所有租户。"],
+      ["Set per-tenant and per-run budgets, cap iterations, and alert on spend and token anomalies.", "设置按租户和按运行的预算，限制迭代次数，并对花费和 token 异常告警。"],
+      ["Trap: review the bill at month end.", "陷阱：月底才看账单。"]
+    ],
+    "analogy": ["Like funds control with a hard ceiling per program, plus an alert when obligations spike unexpectedly.", "就像按项目设硬性上限的资金控制，再加上承付意外激增时的告警。"]
+  },
+  "D3.3.a": {
+    "plain": ["Group failures by tenant, prompt version, model, tool, and input type. The group where the failure rate jumps is your lead.", "按租户、prompt 版本、模型、工具和输入类型给失败分组。失败率跳升的那一组就是你的线索。"],
+    "chain": [
+      ["You see a failure rate of 4% overall, and thousands of traces too many to read one by one.", "你看到整体失败率是 4%，trace 有成千上万条，不可能一条条读。"],
+      ["Cutting failures by dimension shows where they concentrate. If one prompt version has 20% failures and others 1%, that is the lead. Single traces cannot show this pattern.", "按维度切分失败，可以看出它们集中在哪里。如果某个 prompt 版本失败率 20%、其他 1%，那就是线索。单条 trace 看不出这种模式。"],
+      ["Reading random traces finds anecdotes and misses the systemic cause.", "随机读 trace 只能找到个例，会漏掉系统性原因。"],
+      ["Aggregate by each dimension, find where the rate jumps, then read traces from that cohort.", "按每个维度汇总，找出失败率跳升的地方，再读那个群组的 trace。"],
+      ["Trap: read the most recent failures and generalize from them.", "陷阱：读最近几次失败并据此下结论。"]
+    ],
+    "analogy": ["Like stratifying unmatched disbursements by system, office, and appropriation to find where they concentrate before reviewing documents.", "就像先按系统、办公室、拨款科目对未匹配付款分层，找出集中点，再去看凭证。"]
+  },
+  "D3.3.b": {
+    "plain": ["Keep every error and slow request, plus a random sample for the baseline. Under privacy limits, sample metadata instead of content.", "保留所有错误和慢请求，再加一个随机样本作基线。在隐私限制下，抽取元数据而不是内容。"],
+    "chain": [
+      ["You see trace storage costs climbing and a proposal to keep only 1% of traces at random.", "你看到 trace 存储成本上升，有人提议随机只保留 1%。"],
+      ["Head-based random sampling drops most errors, which are rare. Tail-based sampling decides after the request finishes, so it can keep all errors and slow requests. A uniform sample still gives a normal baseline.", "基于头部的随机抽样会丢掉大部分错误，因为错误本来就少。基于尾部的抽样在请求结束后再决定，所以能保留所有错误和慢请求。均匀样本仍提供正常基线。"],
+      ["Random 1% keeps the boring traces and throws away the ones you need.", "随机 1% 会留下平淡无奇的 trace，扔掉你真正需要的那些。"],
+      ["Use tail-based sampling for errors and slow requests, a uniform sample for baselines, and metadata-only sampling where content is restricted.", "对错误和慢请求用尾部抽样，基线用均匀样本，内容受限的地方只抽元数据。"],
+      ["Trap: uniform sampling for everything to save cost.", "陷阱：为了省钱对所有东西都均匀抽样。"]
+    ],
+    "analogy": ["Like keeping 100% of exceptions in an exception report while sampling routine transactions.", "就像异常报告保留 100% 的异常，而对常规交易只做抽样。"]
+  }
+}

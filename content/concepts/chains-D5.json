@@ -1,0 +1,123 @@
+{
+  "D5.1.a": {
+    "plain": ["Good evals are specific to the task, have many cases, and grade automatically wherever possible.", "好的评测贴合任务、用例多，并尽可能自动评分。"],
+    "chain": [
+      ["You see a team judging a new prompt by reading ten outputs and saying it looks better.", "你看到一个团队读了十个输出，说看起来更好，就以此判断新 prompt。"],
+      ["The docs rank grading methods: code-based checks are fastest and most reliable; an LLM judge is flexible but must be checked for reliability first; human grading is slow and should be avoided where possible. Success criteria must be specific and measurable, and cases should include edge cases like typos and mixed intent.", "文档对评分方式排了序：基于代码的检查最快、最可靠；LLM judge 灵活，但要先检验可靠性；人工评分慢，能避免就避免。成功标准必须具体、可度量，用例要包含错别字、意图混杂等边界情况。"],
+      ["Ten hand-read samples cannot detect a regression that affects 5% of traffic.", "人工读十个样本，发现不了只影响 5% 流量的回归。"],
+      ["Write measurable criteria, build many automatically graded cases, prefer code checks, and use a calibrated judge only where code cannot grade.", "写出可度量的标准，建立大量自动评分的用例，优先用代码检查，只有代码无法评分的地方才用校准过的 judge。"],
+      ["Trap: a small set of beautifully hand-graded cases. Volume and automation beat polish.", "陷阱：一小批精心人工评分的用例。数量和自动化胜过精致。"]
+    ],
+    "analogy": ["Like automated edit checks on every transaction versus a manager eyeballing a handful each month.", "就像对每笔交易做自动校验，而不是经理每月随手看几笔。"]
+  },
+  "D5.1.b": {
+    "plain": ["Every prompt, model, or agent change runs the regression suite in CI, and ships only when each category meets its bar.", "每次 prompt、模型或 agent 变更都在 CI 中跑回归套件，每个类别都达标才能发布。"],
+    "chain": [
+      ["You see a release whose average eval score went up while one important category quietly dropped.", "你看到一次发布的平均评测分上升了，而一个重要类别却悄悄下降。"],
+      ["An average can hide a large loss in a small category. Release criteria should be set per category, with a minimum for each. Large suites can run cheaply as Message Batches.", "平均分可能掩盖小类别里的大幅下降。发布标准应按类别设定，每类都有下限。大型套件可以用 Message Batches 低成本运行。"],
+      ["The category that drops is often the one users care about most, such as reconciliation exceptions.", "下降的那个类别往往正是用户最在意的，比如对账异常。"],
+      ["Gate releases in CI on per-category thresholds, block on any category below its floor, and run big suites as batches.", "在 CI 中按类别阈值把关发布，任何类别低于下限就阻止，大型套件用 batch 运行。"],
+      ["Trap: ship because the overall average improved.", "陷阱：因为总平均分提高了就发布。"]
+    ],
+    "analogy": ["Like a clean overall audit opinion that still requires each material line item to be fairly stated; one misstated line is not averaged away.", "就像整体审计意见无保留，但仍要求每个重大项目公允列报；一个错报项目不能被平均掉。"]
+  },
+  "D5.1.c": {
+    "plain": ["If your eval suite always passes while real quality falls, the suite is stale. Add new cases from real failures.", "如果评测套件一直通过而真实质量在下降，说明套件过时了。用真实的失败补充新用例。"],
+    "chain": [
+      ["You see the regression suite pass at 99 to 100% for many releases, while user complaints rise after a new type of question appears.", "你看到回归套件在多次发布中通过率都是 99% 到 100%，而在出现一类新问题后，用户投诉却上升了。"],
+      ["The suite only tests cases it contains. It may be saturated (too easy), contaminated (cases leaked into prompts or examples), or missing new traffic types (a coverage gap).", "套件只能测试它包含的用例。它可能已饱和（太简单）、被污染（用例泄露进 prompt 或示例），或缺少新的流量类型（覆盖缺口）。"],
+      ["A perfect judge scoring the wrong cases still reports success. The gate is green while users suffer.", "一个完美的 judge 给错误的用例打分，仍会报告成功。门禁是绿的，用户却在受苦。"],
+      ["Sample recent production failures and new traffic types, label them, and add them to the suite. Retire cases that everything passes.", "抽取近期的生产失败和新流量类型，加以标注，并加入套件。淘汰所有版本都能通过的用例。"],
+      ["Trap: recalibrate the judge or raise a threshold the suite already meets. Calibration fixes how cases are scored, not which cases exist. This is P2's look-alike; it is a coverage problem.", "陷阱：重新校准 judge，或提高套件早已达到的阈值。校准修的是用例怎么打分，不是有哪些用例。它长得像 P2，但其实是覆盖问题。"]
+    ],
+    "analogy": ["Like an audit sample drawn only from last year's transaction types: it passes, but this year's new contract type was never tested.", "就像只从去年的交易类型中抽审计样本：样本通过了，但今年新增的合同类型从未被测试过。"]
+  },
+  "D5.1.d": {
+    "plain": ["For retrieval systems, measure retrieval quality and answer groundedness separately, so you know which stage broke.", "对检索系统，分别度量检索质量和回答的 groundedness，这样才知道是哪一段坏了。"],
+    "chain": [
+      ["You see one end-to-end accuracy score for a RAG assistant drop from 88% to 80%.", "你看到一个 RAG 助手的端到端准确率从 88% 降到 80%。"],
+      ["Retrieval precision and recall measure whether the right passages were found. Groundedness measures whether the answer is supported by what was retrieved.", "检索的 precision 和 recall 度量是否找到了正确段落。groundedness 度量回答是否得到所检索内容的支持。"],
+      ["A single score cannot tell you whether to fix the index or the prompt, so teams fix the wrong one.", "一个综合分数无法告诉你该修索引还是修 prompt，所以团队常常修错。"],
+      ["Track retrieval metrics on labeled questions and groundedness on answers, and alert on each.", "在带标注的问题上跟踪检索指标，在回答上跟踪 groundedness，并分别告警。"],
+      ["Trap: improve the combined number by changing both stages at once.", "陷阱：同时改两个阶段来提高综合分数。"]
+    ],
+    "analogy": ["Like separating 'did we pull the right records' from 'did we compute correctly' in a data quality review.", "就像在数据质量审查中，把“取对记录了吗”和“算对了吗”分开。"]
+  },
+  "D5.2.a": {
+    "plain": ["Before an LLM judge can block releases, compare its verdicts with human labels and measure how often they agree.", "在 LLM judge 能拦截发布之前，把它的判断与人工标注对比，测量一致的比例。"],
+    "chain": [
+      ["You see a judge that passes almost every candidate, and agrees with human reviewers only 55% of the time on a sample.", "你看到一个几乎让所有候选都通过的 judge，在抽样中与人工评审只有 55% 一致。"],
+      ["Agreement with humans is the only evidence that the judge measures what you care about. Known biases (position, length, self-preference) distort scores in predictable ways.", "与人一致是证明 judge 度量了你关心的东西的唯一证据。已知偏差（位置、长度、自我偏好）会以可预测的方式扭曲分数。"],
+      ["A gate built on a judge that agrees half the time is close to a coin flip.", "一个只有一半时间一致的 judge 做出的门禁，接近抛硬币。"],
+      ["Label a sample, measure agreement, fix the rubric and biases, and grant gating authority only above your agreement target. Recheck when the judge model changes.", "标注一批样本，测一致率，修正 rubric 和偏差，只有一致率超过目标才授予门禁权。judge 模型变化时重新核对。"],
+      ["Trap: switch to a bigger judge model or lower the pass threshold. Neither shows the verdicts are right.", "陷阱：换更大的 judge 模型或降低通过阈值。两者都不能证明判断正确。"]
+    ],
+    "analogy": ["Like validating a new automated control against a manual re-performance sample before the auditors rely on it.", "就像在审计师依赖一个新的自动化控制之前，先用人工重新执行的样本去验证它。"]
+  },
+  "D5.2.b": {
+    "plain": ["LLM judges have predictable biases: they favor the first answer, longer answers, and their own style. Control each one.", "LLM judge 有可预测的偏差：偏爱排在前面的答案、偏爱更长的答案、偏爱自己的风格。要逐一控制。"],
+    "chain": [
+      ["You see a pairwise judge that prefers candidate A 70% of the time, and candidate A is always listed first.", "你看到一个两两比较的 judge 有 70% 的时间偏好候选 A，而 A 总是排在第一个。"],
+      ["Position bias: the order changes the verdict. Length bias: longer answers win regardless of quality. Self-preference: a model rates its own outputs higher.", "位置偏差：顺序改变判断。长度偏差：长答案无论质量都会赢。自我偏好：模型给自己的输出打更高分。"],
+      ["Biased judges reward the wrong behavior, so the system drifts toward long, self-similar answers.", "有偏差的 judge 会奖励错误的行为，系统会朝着冗长、自我相似的答案漂移。"],
+      ["Score both orders or randomize, check score against length, and grade with a different model from the one that generated the output.", "两种顺序都评或随机化，检查分数与长度的关系，用与生成模型不同的模型来评分。"],
+      ["Trap: trust a win rate without checking order and length.", "陷阱：不检查顺序和长度就相信胜率。"]
+    ],
+    "analogy": ["Like rotating the order of bids in a source selection so the first proposal read does not get an edge.", "就像在招标评审中轮换投标书的顺序，免得最先读到的那份占便宜。"]
+  },
+  "D5.2.c": {
+    "plain": ["Give the judge a detailed rubric with observable criteria and a constrained answer, like pass or fail or 1 to 5, and let it reason first.", "给 judge 一个带可观察标准的详细 rubric 和受限的答案形式，比如通过或不通过、1 到 5 分，并让它先推理。"],
+    "chain": [
+      ["You see judge scores that swing widely on the same output when you run them twice.", "你看到同一个输出跑两次，judge 的分数波动很大。"],
+      ["A vague rubric like 'is it good' leaves the judge to invent criteria each time. Observable criteria and constrained outputs make verdicts repeatable; reasoning before scoring improves hard judgments.", "像“好不好”这样模糊的 rubric 会让 judge 每次自己编标准。可观察的标准和受限的输出让判断可以复现；先推理再打分能改善复杂判断。"],
+      ["Inconsistent scores make the gate noisy, so good changes fail and bad ones pass at random.", "分数不一致会让门禁充满噪声，好的变更随机失败，坏的随机通过。"],
+      ["Write criteria a person could check, constrain the output format, enable thinking on the grader, and test repeatability.", "写出人能核查的标准，限定输出格式，为评分模型开启 thinking，并测试可重复性。"],
+      ["Trap: ask the judge for a free-text opinion and parse a score out of it.", "陷阱：让 judge 写自由文本意见，再从中解析出分数。"]
+    ],
+    "analogy": ["Like a test procedure with explicit attributes to check on each sample item, instead of 'review for reasonableness'.", "就像测试程序对每个样本项列出明确的检查属性，而不是一句“审查合理性”。"]
+  },
+  "D5.2.d": {
+    "plain": ["Measure how well humans agree with each other first; that is the ceiling. Then measure the judge against humans, and recheck when the judge model changes.", "先测人与人之间的一致性，那是上限。再测 judge 与人的一致性，judge 模型变化时重新核对。"],
+    "chain": [
+      ["You see a judge at 78% agreement with humans, and a debate over whether that is good enough.", "你看到一个与人一致率为 78% 的 judge，大家在争论这是否足够好。"],
+      ["If two expert humans agree only 80% of the time, 78% is near the ceiling. If they agree 95%, the judge is far behind. A judge model update can shift its verdicts without any change in your rubric.", "如果两位人类专家之间只有 80% 一致，78% 已接近上限。如果他们 95% 一致，judge 就差得很远。judge 模型更新可能在 rubric 不变的情况下改变判断。"],
+      ["Without the human baseline you cannot interpret the judge's number, and without rechecking you miss judge drift.", "没有人类基线，你无法解读 judge 的数字；不重新核对，你会错过 judge 漂移。"],
+      ["Measure inter-rater reliability among humans, compare the judge to that ceiling, and recalibrate whenever the judge model version changes.", "测量人与人之间的评分者一致性，把 judge 与这个上限对比，judge 模型版本变化时就重新校准。"],
+      ["Trap: keep the same threshold after a judge model upgrade.", "陷阱：judge 模型升级后沿用原阈值。"]
+    ],
+    "analogy": ["Like checking two auditors' agreement on sample results before judging whether an automated tool's error rate is acceptable.", "就像先看两名审计师对样本结果的一致程度，再判断一个自动化工具的错误率是否可以接受。"]
+  },
+  "D5.3.a": {
+    "plain": ["Choose the online quality metric that matches the task: field accuracy for extraction, a rubric judge for writing, task success for agents, groundedness for retrieval.", "选择与任务匹配的线上质量指标：抽取用字段准确率，写作用 rubric judge，agent 用任务完成率，检索用 groundedness。"],
+    "chain": [
+      ["You see a team tracking thumbs-up rate and average output length as the quality metric for an extraction service.", "你看到一个团队用点赞率和平均输出长度作为抽取服务的质量指标。"],
+      ["Different tasks fail differently. Extraction fails field by field. Generation fails on rubric criteria. Agents fail by not finishing the task. RAG fails by unsupported claims. Logged human corrections are free labels.", "不同任务的失败方式不同。抽取按字段出错。生成在 rubric 标准上出错。agent 是没完成任务。RAG 是论断没有依据。记录下来的人工更正就是免费的标签。"],
+      ["Thumbs feedback is sparse and biased toward unhappy users, and output length is behavior, not quality. Either can move while quality stays flat, or stay flat while quality drops.", "点赞反馈稀少，且偏向不满意的用户；输出长度是行为，不是质量。它们可能在质量不变时变化，也可能在质量下降时纹丝不动。"],
+      ["Match the metric to the task type, use human corrections as labels, and keep thumbs and length as secondary signals.", "按任务类型匹配指标，把人工更正当作标签，点赞和长度只作辅助信号。"],
+      ["Trap: thumbs-up rate as the primary metric.", "陷阱：把点赞率当主指标。"]
+    ],
+    "analogy": ["Like measuring a payment process by improper-payment rate, not by how many payments were processed or how many calls the help desk got.", "就像衡量付款流程看不当付款率，而不是看处理了多少笔或服务台接了多少电话。"]
+  },
+  "D5.3.b": {
+    "plain": ["In an A/B test, fix the primary and guardrail metrics before you start, watch for bias in feedback, and feed failures back into the eval suite.", "做 A/B 测试时，开始前定好主指标和护栏指标，注意反馈中的偏差，并把失败回流到评测套件。"],
+    "chain": [
+      ["You see an A/B test where the team picks the winning metric after seeing the results.", "你看到一次 A/B 测试，团队在看到结果后才挑选用来判定胜负的指标。"],
+      ["Picking metrics afterward lets noise look like a win. Guardrail metrics (cost, latency, refusal rate) catch harm the primary metric misses. Users who leave feedback are not a random sample.", "事后挑指标会让噪声看起来像胜利。护栏指标（成本、延迟、拒绝率）能抓住主指标漏掉的危害。留下反馈的用户不是随机样本。"],
+      ["A biased test ships a change that is worse in ways you did not measure.", "有偏差的测试会发布一个在你没度量的方面更差的变更。"],
+      ["Pre-register the primary and guardrail metrics and the sample size, adjust for feedback bias, and add the failures you find to the regression suite.", "预先确定主指标、护栏指标和样本量，校正反馈偏差，把发现的失败加入回归套件。"],
+      ["Trap: stop the test as soon as the new variant looks ahead.", "陷阱：新版本一领先就停止测试。"]
+    ],
+    "analogy": ["Like defining audit test criteria before pulling the sample, not after seeing which items look good.", "就像在抽样之前定好审计测试标准，而不是看到哪些项目好看之后再定。"]
+  },
+  "D5.3.c": {
+    "plain": ["Judge a fixed share of live traffic, split by task type and tenant, within privacy limits.", "对固定比例的线上流量做评判，按任务类型和租户分层，并遵守隐私限制。"],
+    "chain": [
+      ["You see an online judge sampling 1% of traffic at random, and a rare but critical task type that appears only twice a week in the sample.", "你看到一个在线 judge 随机抽取 1% 的流量，而一个少见但关键的任务类型每周在样本中只出现两次。"],
+      ["Uniform sampling follows traffic volume, so rare categories get almost no coverage. Stratified sampling sets a minimum per task type and tenant. Privacy rules may forbid storing content, so sample metadata or use approved redaction.", "均匀抽样跟着流量走，少见类别几乎得不到覆盖。分层抽样为每个任务类型和租户设定最低数量。隐私规定可能禁止存储内容，所以抽取元数据或使用经批准的脱敏。"],
+      ["You cannot detect a regression in a category you barely sample.", "几乎不抽样的类别，你无法发现其中的回归。"],
+      ["Stratify by task type and tenant, oversample rare critical categories, and respect ZDR and privacy limits on content.", "按任务类型和租户分层，对少见的关键类别过采样，并遵守 ZDR 和隐私对内容的限制。"],
+      ["Trap: raise the uniform sample rate. It mostly adds more of the common categories.", "陷阱：提高均匀抽样比例。增加的主要还是常见类别。"]
+    ],
+    "analogy": ["Like stratified statistical sampling in an audit: high-dollar and high-risk strata get their own sample size.", "就像审计中的分层统计抽样：高金额、高风险层各有自己的样本量。"]
+  }
+}

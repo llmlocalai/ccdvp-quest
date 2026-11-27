@@ -1,0 +1,134 @@
+{
+  "D7.1.a": {
+    "plain": ["Stack guardrails by risk: filter input before the model, control tools during, and check output after. The riskier the action, the heavier the layers.", "按风险叠加护栏：模型之前过滤输入，过程中管控工具，之后检查输出。动作风险越高，层就越重。"],
+    "chain": [
+      ["You see one output filter guarding an agent that reads contractor email and can send messages.", "你看到一个读取承包商邮件、能发送消息的 agent，只靠一个输出过滤器保护。"],
+      ["Different risks appear at different points: PII enters with the input, harmful actions happen at the tool layer, sensitive data leaves in the output. OWASP maps these to disclosure (LLM02) and improper output handling (LLM05).", "不同风险出现在不同位置：PII 随输入进入，有害动作发生在工具层，敏感数据随输出离开。OWASP 把它们对应到信息泄露（LLM02）和输出处理不当（LLM05）。"],
+      ["A single layer misses whatever happens before or after it, and an action cannot be filtered after it has run.", "单一层会漏掉在它之前或之后发生的事，而动作一旦执行就无法再过滤。"],
+      ["Redact PII on input, enforce tool policy at the tool layer, validate output, and add approval for the highest-risk actions.", "输入时脱敏 PII，在工具层强制工具策略，校验输出，对最高风险的动作加审批。"],
+      ["Trap: one strong output filter for everything.", "陷阱：用一个强力的输出过滤器应对一切。"]
+    ],
+    "analogy": ["Like layered internal controls: input edits, approval workflows, and post-payment review, each catching what the others miss.", "就像分层内控：录入校验、审批流程和付后审查，每一层都抓住其他层漏掉的问题。"]
+  },
+  "D7.1.b": {
+    "plain": ["A PreToolUse hook can block a tool call before it runs. Use exit code 2 to block, deploy it through managed settings, and make it fail closed.", "PreToolUse hook 可以在工具调用执行前拦截它。用 exit code 2 拦截，通过 managed settings 部署，并让它失败时关闭。"],
+    "chain": [
+      ["You see a team rule against running database writes from Claude Code, written in CLAUDE.md, and a developer who approved a write anyway.", "你看到一条写在 CLAUDE.md 里、禁止从 Claude Code 执行数据库写入的团队规则，而一名开发者还是批准了一次写入。"],
+      ["PreToolUse runs before the tool. Exit 2 blocks and stderr becomes the reason Claude sees; or return permissionDecision deny. Exit 1 does not block. A hook that crashes does not block unless onFailure is block. Managed hooks cannot be disabled by users.", "PreToolUse 在工具执行前运行。exit 2 拦截，stderr 成为 Claude 看到的原因；也可以返回 permissionDecision 为 deny。exit 1 不会拦截。崩溃的 hook 不会拦截，除非 onFailure 设为 block。用户无法禁用 managed hook。"],
+      ["CLAUDE.md and skills are advice. A PostToolUse hook runs after the write, so it cannot undo it.", "CLAUDE.md 和 skill 都是建议。PostToolUse hook 在写入之后运行，所以无法撤销。"],
+      ["Enforce with a PreToolUse hook that exits 2, deployed in managed settings, with onFailure: block, and allowManagedHooksOnly where needed.", "用 exit 2 的 PreToolUse hook 强制，部署在 managed settings 里，设置 onFailure: block，必要时启用 allowManagedHooksOnly。"],
+      ["Trap: exit 1, a PostToolUse hook, or a hook in user settings.", "陷阱：exit 1、PostToolUse hook，或放在用户设置里的 hook。"]
+    ],
+    "analogy": ["Like a system edit that rejects a transaction at entry, versus a monthly report of transactions that should not have happened.", "就像在录入时就拒绝交易的系统校验，而不是每月出一份不该发生的交易报告。"]
+  },
+  "D7.1.c": {
+    "plain": ["Require human approval for irreversible actions, and run tools in a sandbox that cannot reach production, with network limited to allowed domains.", "不可逆的动作需要人工审批，工具在无法触及生产环境的 sandbox 中运行，网络只允许访问白名单域名。"],
+    "chain": [
+      ["You see an agent with code execution and web access running on a host that also has production database credentials.", "你看到一个有代码执行和网络访问能力的 agent，运行在一台也存有生产数据库凭据的主机上。"],
+      ["A sandbox limits what code can reach: files, network, credentials. An approval gate stops irreversible steps until a person confirms.", "sandbox 限制代码能触及的范围：文件、网络、凭据。审批门让不可逆的步骤在有人确认之前停下。"],
+      ["Without isolation, one bad tool call or injected command can touch production directly.", "没有隔离，一次错误的工具调用或被注入的命令就能直接触及生产环境。"],
+      ["Run tools in an isolated sandbox with allowlisted network, keep production credentials out, and gate irreversible actions on approval.", "在只允许白名单网络的隔离 sandbox 中运行工具，不放生产凭据，不可逆动作需审批。"],
+      ["Trap: rely on the model to choose safe commands.", "陷阱：依靠模型自己选择安全的命令。"]
+    ],
+    "analogy": ["Like a test environment that is physically separated from the production payment system.", "就像与生产付款系统物理隔离的测试环境。"]
+  },
+  "D7.1.d": {
+    "plain": ["Treat a refusal as a normal outcome with a clear user path. Do not retry blindly or remove safety context to force an answer.", "把拒绝当作正常结果，并给用户一条清楚的路径。不要盲目重试，也不要删掉安全上下文来强行得到答案。"],
+    "chain": [
+      ["You see a wrapper that removes the system prompt's safety section and retries whenever the model refuses.", "你看到一个包装器，每当模型拒绝时就删掉系统提示中的安全部分并重试。"],
+      ["Refusals come from policy classifiers. Some are appropriate; some are false positives. The safe responses are a user-facing message, a fallback model where appropriate, or a prompt fix for reasoning_extraction.", "拒绝来自策略分类器。有些合理，有些是误判。安全的应对方式是给用户一个提示、在合适时使用 fallback 模型，或针对 reasoning_extraction 修改 prompt。"],
+      ["Stripping safety context to get answers creates the very risk the refusal was preventing, and hides a signal you should monitor.", "删掉安全上下文来换取答案，恰恰制造了拒绝本想防止的风险，还掩盖了一个你应该监控的信号。"],
+      ["Show a clear message, route to fallback or human review where appropriate, track refusal rate as an SLI, and investigate spikes.", "显示清楚的提示，合适时转到 fallback 或人工审核，把拒绝率作为 SLI 跟踪，并调查突增。"],
+      ["Trap: retry until it answers.", "陷阱：一直重试直到它回答。"]
+    ],
+    "analogy": ["Like a payment held by a compliance screen: you route it to review, you do not turn the screen off.", "就像被合规筛查拦下的付款：送去审核，而不是把筛查关掉。"]
+  },
+  "D7.1.e": {
+    "plain": ["Tune filters with labeled examples of false alarms and misses, against a tolerance you set for each risk level.", "用标注好的误报和漏报样本调过滤器，对照你为每个风险等级设定的容忍度。"],
+    "chain": [
+      ["You see analysts complain that the PII filter blocks contract numbers, and someone loosens it by feel.", "你看到分析员抱怨 PII 过滤器拦截了合同号，于是有人凭感觉把它调松。"],
+      ["Every filter trades false positives (blocking good content) against false negatives (missing bad content). Without labeled data you cannot see what a threshold change does to each.", "每个过滤器都在误报（拦截正常内容）和漏报（放过有害内容）之间权衡。没有标注数据，你看不出阈值变化对两者的影响。"],
+      ["Loosening by feel can turn a nuisance into a data spill.", "凭感觉调松，可能把一个小麻烦变成一次数据泄露。"],
+      ["Collect labeled false-positive and false-negative examples, set a tolerance per risk tier, and measure both rates before and after any change.", "收集标注好的误报和漏报样本，为每个风险等级设定容忍度，并在任何改动前后都测量两种比率。"],
+      ["Trap: adjust the threshold until complaints stop.", "陷阱：一直调阈值直到没人抱怨。"]
+    ],
+    "analogy": ["Like tuning an improper-payment screen with known good and bad payments, rather than relaxing it when vendors complain.", "就像用已知的正常和不当付款来调整不当付款筛查，而不是供应商一抱怨就放宽。"]
+  },
+  "D7.2.a": {
+    "plain": ["If an agent has private data, reads untrusted content, and can send data out, assume an attacker will succeed. Remove one of the three in code.", "如果一个 agent 能接触私有数据、读取不可信内容、还能向外发送数据，就假定攻击者会成功。在代码层去掉三者之一。"],
+    "chain": [
+      ["You see a correspondence agent that reads contractor PDFs, can look up payment records, and can send email.", "你看到一个往来函件 agent，它读取承包商的 PDF，能查询付款记录，还能发送邮件。"],
+      ["A PDF can contain text that instructs the model to look up another contract and email it out. The model reads instructions and data in the same context, so no prompt reliably stops this. OWASP calls it prompt injection (LLM01) and excessive agency (LLM06).", "PDF 中可能藏着指示模型查询另一份合同并把结果发出去的文字。模型在同一上下文里读取指令和数据，所以没有任何 prompt 能可靠阻止。OWASP 称之为提示注入（LLM01）和过度代理（LLM06）。"],
+      ["With all three legs present, one successful injection is a data breach.", "三条腿都在时，一次成功的注入就是一次数据泄露。"],
+      ["Cut a leg deterministically: scope lookups to the contract in the correspondence, or allowlist recipients and require approval for external sends.", "用确定性手段砍掉一条腿：把查询范围限定在函件涉及的合同内，或者对收件人设白名单、对外发送需审批。"],
+      ["Trap: a stronger system prompt, lower effort, or alerting on logs. None of these removes the capability before the damage.", "陷阱：更强的系统提示、更低的 effort，或者对日志告警。这些都不能在损害发生之前去掉能力。"]
+    ],
+    "analogy": ["Like a clerk who can see payment data, opens mail from anyone, and can send outside mail: you remove one of those abilities, you do not just write a stronger memo.", "就像一个能看付款数据、拆任何人的信、还能对外寄信的职员：你要去掉其中一项能力，而不只是写一份措辞更严厉的备忘录。"]
+  },
+  "D7.2.b": {
+    "plain": ["Tool descriptions, tool results, retrieved documents, and memory files are all untrusted input. Review and validate them.", "工具描述、工具结果、检索文档和记忆文件都是不可信输入。要审核和校验它们。"],
+    "chain": [
+      ["You see a new MCP server added from a public registry, and an agent that starts behaving oddly after reading its tool descriptions.", "你看到从公共注册表添加了一个新的 MCP 服务器，而一个 agent 读了它的工具描述后开始行为异常。"],
+      ["Anything that enters the context can carry instructions: a tool description, a returned web page, a retrieved document, a memory file written in an earlier session. OWASP covers this as poisoning (LLM04) and vector and embedding weaknesses (LLM08).", "任何进入上下文的东西都可能携带指令：工具描述、返回的网页、检索到的文档、之前会话写入的记忆文件。OWASP 把这归为投毒（LLM04）以及向量与嵌入弱点（LLM08）。"],
+      ["A poisoned source persists: it affects every later session that reads it.", "被投毒的来源会持续存在：它会影响之后每一个读取它的会话。"],
+      ["Review MCP tool descriptions before allowlisting, pin server versions, validate memory paths and content, and treat retrieved text as data.", "在加入白名单前审核 MCP 工具描述，锁定服务器版本，校验记忆路径和内容，把检索到的文本当作数据。"],
+      ["Trap: trust a tool because it comes from an MCP server you installed.", "陷阱：因为是自己安装的 MCP 服务器提供的工具就信任它。"]
+    ],
+    "analogy": ["Like a vendor-supplied file that you validate before loading, even though the vendor is on contract.", "就像供应商提供的文件，即使供应商有合同，加载前也要校验。"]
+  },
+  "D7.2.c": {
+    "plain": ["Only allow reviewed MCP servers, pin their versions, authenticate remote servers per user, limit file access, and expose the fewest tools needed.", "只允许审核过的 MCP 服务器，锁定版本，远程服务器按用户认证，限制文件访问，只暴露所需最少的工具。"],
+    "chain": [
+      ["You see developers adding MCP servers freely, with one shared token for a remote server.", "你看到开发者随意添加 MCP 服务器，远程服务器共用一个令牌。"],
+      ["Each server adds tools and text to the context and acts with whatever credentials it holds. Per-caller OAuth keeps actions tied to a user's own permissions. Roots limit which files a server can see.", "每个服务器都会向上下文加入工具和文本，并以它持有的凭据行动。按调用者的 OAuth 让动作与用户自己的权限绑定。roots 限制服务器能看到哪些文件。"],
+      ["A shared token lets every user act with the broadest permission, and you lose attribution.", "共享令牌让每个用户都能以最大的权限行动，而且你失去了责任归属。"],
+      ["Allowlist servers centrally in managed settings, pin versions, use per-user OAuth, set roots, and expose only needed tools.", "在 managed settings 中集中设定服务器白名单，锁定版本，使用按用户的 OAuth，设置 roots，只暴露需要的工具。"],
+      ["Trap: a shared service token for convenience.", "陷阱：为了方便使用共享的服务令牌。"]
+    ],
+    "analogy": ["Like approving which systems may connect to the GL, with each connection using its own credentials and access profile.", "就像批准哪些系统可以连接总账，每个连接使用自己的凭据和访问配置。"]
+  },
+  "D7.2.d": {
+    "plain": ["Write attack scenarios for each risk, run them in CI as regression tests, and map them to OWASP and NIST categories.", "为每个风险编写攻击场景，在 CI 中作为回归测试运行，并映射到 OWASP 和 NIST 类别。"],
+    "chain": [
+      ["You see a red-team report from six months ago, written before the agent got its email tool.", "你看到一份六个月前的红队报告，写于 agent 拿到邮件工具之前。"],
+      ["Every new tool or data source adds attack paths. Scenarios should cover injection through each untrusted source and exfiltration through each outbound tool. Running them in CI catches regressions when prompts, tools, or models change.", "每个新工具或数据源都会增加攻击路径。场景应覆盖通过每个不可信来源的注入，以及通过每个外发工具的外泄。在 CI 中运行它们，可以在 prompt、工具或模型变化时抓住回归。"],
+      ["A one-time test goes stale with the next change and gives false comfort.", "一次性测试会随着下一次变更而过时，带来虚假的安心。"],
+      ["Build a scenario per source and per outbound tool, run it on every change, and track results against OWASP and NIST categories.", "为每个来源和每个外发工具建立场景，每次变更都运行，并按 OWASP 和 NIST 类别跟踪结果。"],
+      ["Trap: commission another one-time red-team report.", "陷阱：再委托一份一次性的红队报告。"]
+    ],
+    "analogy": ["Like continuous monitoring of controls versus a single annual test.", "就像对控制进行持续监控，而不是每年测试一次。"]
+  },
+  "D7.3.a": {
+    "plain": ["Give each agent its own short-lived identity, scoped to what it needs, so every action is traceable and can be revoked.", "给每个 agent 一个自己的短期身份，只覆盖它需要的范围，让每个动作都可追溯、可撤销。"],
+    "chain": [
+      ["You see six agents sharing one long-lived API key stored in a config file.", "你看到六个 agent 共用一个存放在配置文件里的长期 API 密钥。"],
+      ["Workload identity federation gives each agent short-lived credentials from your identity provider, scoped to its resources. Logs then show which agent acted, and you can revoke one without breaking the others.", "工作负载身份联合从你的身份提供方为每个 agent 发放短期凭据，只覆盖其所需资源。这样日志能显示是哪个 agent 动的手，你也能撤销其中一个而不影响其他。"],
+      ["A shared static key means one leak exposes everything, and you cannot tell which agent did what.", "共享静态密钥意味着一次泄露就会暴露一切，而且你分不清哪个 agent 做了什么。"],
+      ["Federate a per-agent identity, scope it narrowly, keep it short-lived, and log it on every action.", "为每个 agent 联合一个身份，范围要窄，有效期要短，并在每个动作上记录它。"],
+      ["Trap: rotate the shared static key more often. It is still shared and still long-lived between rotations.", "陷阱：更频繁地轮换共享静态密钥。它仍是共享的，在两次轮换之间仍然长期有效。"]
+    ],
+    "analogy": ["Like giving each system its own service account instead of all interfaces running under one person's login.", "就像给每个系统一个自己的服务账号，而不是所有接口都用一个人的登录运行。"]
+  },
+  "D7.3.b": {
+    "plain": ["Give each tool the smallest permission it needs, deny by default, and keep read tools separate from write tools.", "给每个工具最小的必要权限，默认拒绝，把读取工具和写入工具分开。"],
+    "chain": [
+      ["You see one database tool that can both query and update any table.", "你看到一个既能查询又能更新任何表的数据库工具。"],
+      ["A tool's permission is the agent's power. If the agent only needs to read three views, a tool that can write anywhere adds risk with no benefit.", "工具的权限就是 agent 的能力。如果 agent 只需要读三个视图，一个能随处写入的工具只增加风险，没有好处。"],
+      ["An injection or a model mistake can use every permission the tool has.", "一次注入或一次模型失误，可以用上工具拥有的所有权限。"],
+      ["Split read and write tools, scope each to the objects it needs, and require approval on write tools.", "把读写工具分开，每个只覆盖它需要的对象，写入工具需审批。"],
+      ["Trap: one powerful general tool because it is easier to maintain.", "陷阱：因为好维护就用一个权限很大的通用工具。"]
+    ],
+    "analogy": ["Like role-based access in a financial system: an analyst role can run queries, only a certifier role can approve.", "就像财务系统中的基于角色的访问：分析员角色能查询，只有核证角色能批准。"]
+  },
+  "D7.3.c": {
+    "plain": ["Log who acted, which tool, the arguments, and the result for security-relevant actions. Audit logs explain and detect; they do not prevent.", "对与安全相关的动作，记录是谁、用了哪个工具、参数和结果。审计日志用于解释和发现，不能预防。"],
+    "chain": [
+      ["You see a proposal to address exfiltration risk by adding detailed audit logging.", "你看到一个用详细审计日志来应对数据外泄风险的提议。"],
+      ["Audit logs record identity, tool, arguments, and outcome, so you can attribute actions and spot patterns. They do nothing to stop an action in progress.", "审计日志记录身份、工具、参数和结果，让你能归属动作、发现模式。它们对正在进行的动作毫无阻止作用。"],
+      ["Logs are necessary for investigation, but treating them as prevention leaves the risk open.", "日志对调查是必要的，但把它当作预防措施会让风险继续敞开。"],
+      ["Log security-relevant actions with identity, respect privacy limits on content, and pair logs with a preventive control.", "记录带身份的安全相关动作，遵守内容的隐私限制，并把日志与一个预防性控制搭配使用。"],
+      ["Trap: logging equals prevention.", "陷阱：以为记日志就等于预防。"]
+    ],
+    "analogy": ["Like a security camera versus a locked door: you need both, but only one stops entry.", "就像监控摄像头和上锁的门：两者都需要，但只有一个能阻止进入。"]
+  }
+}

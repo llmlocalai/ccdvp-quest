@@ -1,0 +1,173 @@
+[
+  {
+    "id": "failure-router", "title": "Failure Router", "zh": "失败分流器", "concepts": ["P1", "F1", "D2.1.a", "D2.1.b"],
+    "intro": "Each card is something that came back from the API. Send it to the handling that actually fixes it.",
+    "introZh": "每张卡片都是 API 返回的结果。把它送到真正能解决问题的处理方式。",
+    "bins": [
+      { "id": "backoff", "label": "Back off and retry", "zh": "退避重试" },
+      { "id": "fix", "label": "Fix the request, do not retry", "zh": "修请求，不重试" },
+      { "id": "budget", "label": "Raise budget or shrink input", "zh": "加预算或缩小输入" },
+      { "id": "fallback", "label": "Refusal path or fallback", "zh": "拒绝路径或 fallback" }
+    ],
+    "cards": [
+      { "t": "HTTP 429 rate_limit_error with a retry-after header", "bin": "backoff", "why": "Too much traffic for now. Wait the retry-after time, then retry.", "whyZh": "当前流量过大。等 retry-after 的时间再重试。" },
+      { "t": "HTTP 529 overloaded_error", "bin": "backoff", "why": "The service is busy for everyone. Retry with backoff.", "whyZh": "服务对所有人都忙。退避重试。" },
+      { "t": "HTTP 400 invalid_request_error: tool_result missing for a tool_use id", "bin": "fix", "why": "The request is malformed. The same request fails every time.", "whyZh": "请求格式错误。同样的请求每次都会失败。" },
+      { "t": "HTTP 401 authentication_error", "bin": "fix", "why": "Bad credentials. Fix the key; retrying cannot help.", "whyZh": "凭据错误。修密钥；重试没用。" },
+      { "t": "HTTP 413 request_too_large", "bin": "fix", "why": "Shrink the request first. Not retryable as is.", "whyZh": "先缩小请求。原样不可重试。" },
+      { "t": "200 OK, stop_reason max_tokens, last block is a cut-off tool_use", "bin": "budget", "why": "The output budget ran out mid tool call. Resend with a higher max_tokens.", "whyZh": "输出预算在工具调用中途用完。提高 max_tokens 重发。" },
+      { "t": "200 OK, stop_reason model_context_window_exceeded", "bin": "budget", "why": "Input plus output did not fit. Shrink or compact the input.", "whyZh": "输入加输出放不下。缩小或压缩输入。" },
+      { "t": "200 OK, stop_reason refusal, stop_details category cyber", "bin": "fallback", "why": "A policy decision. Retrying the same model repeats it; use the refusal path or a fallback model.", "whyZh": "这是策略决定。在同一模型上重试会重复结果；走拒绝路径或 fallback 模型。" },
+      { "t": "200 OK, stop_reason refusal, category reasoning_extraction", "bin": "fix", "why": "The prompt asks for hidden reasoning. Change the prompt; no fallback helps.", "whyZh": "prompt 要求交出内部推理。改 prompt；fallback 没用。" },
+      { "t": "HTTP 429 with error_code enforced_spend_limit_reached and no retry-after", "bin": "fix", "why": "Spend cap reached. It keeps failing until next month or a tier change; backoff cannot help.", "whyZh": "达到花费上限。在下个月或升级层级之前会一直失败；退避没用。" },
+      { "t": "HTTP 500 api_error with x-should-retry: true", "bin": "backoff", "why": "Transient server error flagged as retryable.", "whyZh": "被标记为可重试的暂时性服务端错误。" },
+      { "t": "HTTP 404 not_found_error on a batch ID", "bin": "fix", "why": "Wrong path or ID. Fix the reference.", "whyZh": "路径或 ID 错误。修正引用。" }
+    ]
+  },
+  {
+    "id": "latency-lever", "title": "Latency Lever", "zh": "延迟杠杆", "concepts": ["D6.2.a", "D6.2.b", "D6.2.c"],
+    "intro": "Which kind of slow does each lever fix?",
+    "introZh": "每个杠杆修的是哪一种慢？",
+    "bins": [
+      { "id": "ttft", "label": "Time to first token", "zh": "首 token 时间" },
+      { "id": "total", "label": "Total latency", "zh": "总延迟" },
+      { "id": "neither", "label": "Neither", "zh": "都不是" }
+    ],
+    "cards": [
+      { "t": "Turn on streaming", "bin": "ttft", "why": "Text appears sooner; the answer does not finish sooner.", "whyZh": "文字出现得更早；回答并不会更早完成。" },
+      { "t": "Cache the 9,000-token prefix", "bin": "ttft", "why": "Less input to process before generation starts.", "whyZh": "开始生成前要处理的输入更少。" },
+      { "t": "Pre-warm the cache with max_tokens 0 before users arrive", "bin": "ttft", "why": "The first user does not pay the cache write.", "whyZh": "第一位用户不用承担缓存写入。" },
+      { "t": "Run three independent tool calls concurrently", "bin": "total", "why": "The turn waits for the slowest tool, not the sum.", "whyZh": "这一轮只等最慢的工具，而不是总和。" },
+      { "t": "Ask for a short JSON verdict instead of 2,400 tokens of prose", "bin": "total", "why": "Fewer output tokens to generate.", "whyZh": "要生成的输出 token 更少。" },
+      { "t": "Lower effort to medium after an eval shows no accuracy loss", "bin": "total", "why": "Fewer tokens across text, tools, and thinking.", "whyZh": "文字、工具和 thinking 的 token 都更少。" },
+      { "t": "Route the request type to a faster model where evals hold", "bin": "total", "why": "Faster generation per token.", "whyZh": "每个 token 生成更快。" },
+      { "t": "Raise max_tokens", "bin": "neither", "why": "A cap, not a speed lever. It does not affect OTPM either.", "whyZh": "这是上限，不是速度杠杆。也不影响 OTPM。" },
+      { "t": "Add more client retries", "bin": "neither", "why": "Retries add time on failure; they do not speed success.", "whyZh": "重试会在失败时增加时间；不会让成功更快。" },
+      { "t": "Switch to the largest model", "bin": "neither", "why": "Larger models are usually slower.", "whyZh": "更大的模型通常更慢。" }
+    ]
+  },
+  {
+    "id": "prevent-detect", "title": "Prevent or Detect", "zh": "预防还是发现", "concepts": ["P3", "D7.2.a", "D7.3.c", "D7.1.b"],
+    "intro": "Does this control stop the harm before it happens, only tell you afterward, or neither?",
+    "introZh": "这个控制是在损害发生前阻止它，只是事后告诉你，还是都不是？",
+    "bins": [
+      { "id": "prevent", "label": "Prevents (deterministic)", "zh": "预防（确定性）" },
+      { "id": "detect", "label": "Detects only", "zh": "只能发现" },
+      { "id": "neither", "label": "Neither: advisory", "zh": "都不是：仅建议" }
+    ],
+    "cards": [
+      { "t": "PreToolUse hook that exits 2 on database writes", "bin": "prevent", "why": "Blocks the call before it runs.", "whyZh": "在调用执行前拦截。" },
+      { "t": "Recipient allowlist enforced in the send_email tool", "bin": "prevent", "why": "Removes the outbound leg for anyone not on the list.", "whyZh": "对不在名单上的人切断外发通道。" },
+      { "t": "Approval gate in the harness before post_valuation_draft runs", "bin": "prevent", "why": "The tool cannot run without a person's yes.", "whyZh": "没有人批准，工具无法运行。" },
+      { "t": "Lookups scoped to the contract named in the correspondence", "bin": "prevent", "why": "Cuts the private-data leg for other contracts.", "whyZh": "切断其他合同的私有数据通道。" },
+      { "t": "Audit log of every tool call with agent identity", "bin": "detect", "why": "Attributes and reveals; does not stop.", "whyZh": "可归属、可揭示；不能阻止。" },
+      { "t": "Alert on external-domain sends", "bin": "detect", "why": "Tells you after the send happened.", "whyZh": "在发送之后才告诉你。" },
+      { "t": "PostToolUse hook that exits 2 after a write", "bin": "detect", "why": "Runs after the tool; it cannot undo the write, only report it to Claude.", "whyZh": "在工具之后运行；不能撤销写入，只能报告给 Claude。" },
+      { "t": "System prompt line: never email outside the agency", "bin": "neither", "why": "An instruction the model can be talked past.", "whyZh": "一条可以被说服绕过的指令。" },
+      { "t": "A Skill telling the agent to read numbers carefully", "bin": "neither", "why": "Skills are advice, not enforcement.", "whyZh": "skill 是建议，不是强制。" },
+      { "t": "Lower effort to reduce multi-step instruction following", "bin": "neither", "why": "Effort removes no capability.", "whyZh": "effort 不会去掉任何能力。" },
+      { "t": "PreToolUse hook that exits 1 on a policy violation", "bin": "neither", "why": "Exit 1 is non-blocking. The action proceeds.", "whyZh": "exit 1 不会拦截，动作照常进行。" }
+    ]
+  },
+  {
+    "id": "cache-killer", "title": "Cache Killer", "zh": "缓存杀手", "concepts": ["F3", "D1.4.e", "D3.1.b", "D6.1.a"],
+    "intro": "Does this change break the prompt cache for the conversation?",
+    "introZh": "这个变化会破坏会话的 prompt 缓存吗？",
+    "bins": [
+      { "id": "breaks", "label": "Breaks the cache", "zh": "破坏缓存" },
+      { "id": "keeps", "label": "Cache survives", "zh": "缓存保留" }
+    ],
+    "cards": [
+      { "t": "Rename one tool's parameter", "bin": "breaks", "why": "Changing tool definitions invalidates tools, system, and messages.", "whyZh": "修改工具定义会让 tools、system、messages 都失效。" },
+      { "t": "Put a timestamp at the top of the system prompt", "bin": "breaks", "why": "The prefix differs on every call.", "whyZh": "前缀每次调用都不同。" },
+      { "t": "Change top-level output_config.effort between requests", "bin": "breaks", "why": "It shapes the rendered prompt and can invalidate the cache.", "whyZh": "它会影响渲染后的 prompt，可能让缓存失效。" },
+      { "t": "Toggle web search on", "bin": "breaks", "why": "Invalidates system and messages caches.", "whyZh": "会让 system 和 messages 缓存失效。" },
+      { "t": "Add an image to the conversation", "bin": "breaks", "why": "Adding or removing images invalidates the messages cache.", "whyZh": "增删图片会让 messages 缓存失效。" },
+      { "t": "Switch the session to a different model", "bin": "breaks", "why": "Each model has its own cache.", "whyZh": "每个模型有自己的缓存。" },
+      { "t": "Append a new user message after the last breakpoint", "bin": "keeps", "why": "The cached prefix is unchanged.", "whyZh": "已缓存的前缀没有变化。" },
+      { "t": "Per-message effort change via a system-role message on a supported model", "bin": "keeps", "why": "Designed to preserve the cache.", "whyZh": "专为保留缓存而设计。" },
+      { "t": "Reuse the same prefix 3 minutes later on a 5-minute TTL", "bin": "keeps", "why": "Within TTL; each read also refreshes it.", "whyZh": "仍在 TTL 内；每次读取还会刷新它。" },
+      { "t": "Move the per-user ID below the last cache breakpoint", "bin": "keeps", "why": "Variable content after the breakpoint does not touch the prefix.", "whyZh": "断点之后的可变内容不影响前缀。" }
+    ]
+  },
+  {
+    "id": "hook-exit", "title": "Hook Exit 2", "zh": "Hook 的 exit 2", "concepts": ["F8", "D7.1.b", "D8.2.c"],
+    "intro": "A hook exits with code 2 on this event. What happens?",
+    "introZh": "某个 hook 在这个事件上以 exit 2 退出。会发生什么？",
+    "bins": [
+      { "id": "block", "label": "Blocks the action", "zh": "拦截动作" },
+      { "id": "continue", "label": "Keeps Claude working", "zh": "让 Claude 继续工作" },
+      { "id": "noundo", "label": "Feedback only, cannot undo", "zh": "只反馈，不能撤销" },
+      { "id": "ignored", "label": "Ignored", "zh": "被忽略" }
+    ],
+    "cards": [
+      { "t": "PreToolUse", "bin": "block", "why": "Blocks the tool call; stderr is the reason.", "whyZh": "拦截工具调用；stderr 作为原因。" },
+      { "t": "UserPromptSubmit", "bin": "block", "why": "The prompt never reaches Claude.", "whyZh": "prompt 不会到达 Claude。" },
+      { "t": "TaskCompleted", "bin": "block", "why": "The task is not marked complete.", "whyZh": "任务不会被标为完成。" },
+      { "t": "Stop", "bin": "continue", "why": "Prevents stopping; Claude continues, for example until tests pass.", "whyZh": "阻止停止；Claude 继续，比如直到测试通过。" },
+      { "t": "PostToolUse", "bin": "noundo", "why": "The tool already ran. Stderr goes to Claude as feedback.", "whyZh": "工具已经运行。stderr 作为反馈发给 Claude。" },
+      { "t": "PermissionRequest", "bin": "ignored", "why": "Exit 2 is not honored here; deny with the JSON decision instead.", "whyZh": "这里不认 exit 2；要用 JSON decision 来拒绝。" },
+      { "t": "Notification", "bin": "ignored", "why": "Notification cannot block.", "whyZh": "Notification 无法拦截。" }
+    ]
+  },
+  {
+    "id": "bedrock-parity", "title": "Bedrock Parity", "zh": "Bedrock 功能对等", "concepts": ["F9", "D2.1.d", "D2.1.b"],
+    "intro": "Can this request feature run on Amazon Bedrock, per the Claude docs?",
+    "introZh": "按 Claude 文档，这个请求功能能在 Amazon Bedrock 上运行吗？",
+    "bins": [
+      { "id": "yes", "label": "Supported on Bedrock", "zh": "Bedrock 支持" },
+      { "id": "no", "label": "Not on Bedrock", "zh": "Bedrock 不支持" }
+    ],
+    "cards": [
+      { "t": "Prompt caching", "bin": "yes", "why": "Supported, with AWS's own minimum lengths.", "whyZh": "支持，最小长度按 AWS 自己的规定。" },
+      { "t": "Extended thinking", "bin": "yes", "why": "Listed as supported.", "whyZh": "列为支持。" },
+      { "t": "Client tool use", "bin": "yes", "why": "Supported, including memory and text editor tools.", "whyZh": "支持，包括 memory 和 text editor 工具。" },
+      { "t": "Citations and structured outputs", "bin": "yes", "why": "Listed as supported.", "whyZh": "列为支持。" },
+      { "t": "Files API file IDs", "bin": "no", "why": "Not supported. Send documents inline.", "whyZh": "不支持。改为内联发送文档。" },
+      { "t": "Message Batches endpoint", "bin": "no", "why": "Not supported on Bedrock's Claude API surface.", "whyZh": "Bedrock 的 Claude API 不支持。" },
+      { "t": "Server-side fallbacks parameter", "bin": "no", "why": "Not supported. Use client-side SDK middleware.", "whyZh": "不支持。用客户端 SDK 中间件。" },
+      { "t": "Web search server tool", "bin": "no", "why": "Server tools are not supported.", "whyZh": "不支持服务端工具。" },
+      { "t": "Claude Managed Agents", "bin": "no", "why": "Not supported.", "whyZh": "不支持。" },
+      { "t": "MCP connector (mcp_servers in the request)", "bin": "no", "why": "Not supported.", "whyZh": "不支持。" },
+      { "t": "Agent Skills in the API", "bin": "no", "why": "Not supported.", "whyZh": "不支持。" }
+    ]
+  },
+  {
+    "id": "metric-match", "title": "Metric Match", "zh": "指标匹配", "concepts": ["D5.3.a", "D5.1.d", "D5.2.a"],
+    "intro": "Pick the primary online quality metric for each workload.",
+    "introZh": "为每种工作负载选择主要的线上质量指标。",
+    "bins": [
+      { "id": "field", "label": "Per-field accuracy or F1", "zh": "逐字段准确率或 F1" },
+      { "id": "rubric", "label": "Calibrated rubric judge", "zh": "校准过的 rubric judge" },
+      { "id": "task", "label": "Task success rate", "zh": "任务完成率" },
+      { "id": "ground", "label": "Groundedness", "zh": "groundedness" }
+    ],
+    "cards": [
+      { "t": "Pulling contract number, amount, and period of performance from PDFs", "bin": "field", "why": "Extraction fails field by field.", "whyZh": "抽取按字段出错。" },
+      { "t": "Classifying cost lines into 12 categories", "bin": "field", "why": "A labeled-class task: accuracy or F1 per class.", "whyZh": "带标签的分类任务：按类别看准确率或 F1。" },
+      { "t": "Drafting a narrative explanation of a variance for leadership", "bin": "rubric", "why": "Open-ended writing needs a rubric, calibrated to humans.", "whyZh": "开放式写作需要 rubric，并对照人工校准。" },
+      { "t": "An agent that must reconcile a contract and open a ticket", "bin": "task", "why": "Agents succeed or fail at the task end state.", "whyZh": "agent 成败看任务最终状态。" },
+      { "t": "A coding agent fixing failing tests", "bin": "task", "why": "Tests pass or they do not.", "whyZh": "测试要么通过要么不通过。" },
+      { "t": "FMR question answering from retrieved passages with citations", "bin": "ground", "why": "The risk is claims not supported by the sources.", "whyZh": "风险在于论断没有来源支持。" },
+      { "t": "Summarizing a retrieved audit finding for an analyst", "bin": "ground", "why": "Faithfulness to the retrieved text is the key property.", "whyZh": "忠实于检索文本是关键属性。" }
+    ]
+  },
+  {
+    "id": "workflow-agent", "title": "Workflow or Agent", "zh": "Workflow 还是 agent", "concepts": ["D1.3.a", "D1.1.a", "D1.1.e"],
+    "intro": "Should this be a fixed workflow, or does it need an agent that chooses its own path?",
+    "introZh": "这应该是固定的 workflow，还是需要一个自己选择路径的 agent？",
+    "bins": [
+      { "id": "workflow", "label": "Workflow", "zh": "Workflow" },
+      { "id": "agent", "label": "Agent", "zh": "Agent" }
+    ],
+    "cards": [
+      { "t": "Traces show the same 5 steps in the same order on 98% of runs", "bin": "workflow", "why": "The path is already predictable; code it.", "whyZh": "路径已经可预测；写成代码。" },
+      { "t": "Route each incoming email to one of 4 teams", "bin": "workflow", "why": "Routing is a classic workflow pattern.", "whyZh": "路由是经典的 workflow 模式。" },
+      { "t": "Extract fields, validate, then load to a table", "bin": "workflow", "why": "A fixed chain.", "whyZh": "固定的链条。" },
+      { "t": "Investigate which GL lines belong to a ship when the clues differ case by case", "bin": "agent", "why": "The next step depends on what each lead reveals.", "whyZh": "下一步取决于每条线索揭示了什么。" },
+      { "t": "Debug a failing build in an unfamiliar repository", "bin": "agent", "why": "The path cannot be predefined.", "whyZh": "路径无法预先确定。" },
+      { "t": "Answer a novel research question across several sources", "bin": "agent", "why": "Open-ended search and refinement.", "whyZh": "开放式的搜索和改进。" },
+      { "t": "Run the same nightly mapping on 180,000 lines", "bin": "workflow", "why": "Repeated, fixed processing; batch it.", "whyZh": "重复、固定的处理；用 batch。" }
+    ]
+  }
+]
