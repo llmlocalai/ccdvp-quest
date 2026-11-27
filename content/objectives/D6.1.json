@@ -1,0 +1,205 @@
+{
+  "id": "D6.1",
+  "domain": "D6",
+  "title": "Cost Architecture at Scale",
+  "zh": "规模化成本架构",
+  "guide": "Evaluating fleet-level optimization strategies using usage and cost data, including cost modeling and forecasting, model routing and cascades across the Claude model family, caching strategy and cache diagnostics, batch-versus-realtime economics, and per-tenant budget enforcement.",
+  "level": "solid",
+  "minutes": 35,
+  "hook": "Finance asks why the CVN 79 platform costs three times its forecast. The answer is almost never \"the model is expensive.\" It is usually one of four things: an uncached prefix, the wrong model for easy requests, realtime calls for work nobody is waiting for, or one tenant's runaway loop. Read the data, then pull the right lever.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "Three times the forecast",
+      "body": [
+        "FM Insight's monthly Claude bill for the CVN 79 platform is 3.1x the forecast. A manager proposes moving everything to the smallest model and turning thinking off for all traffic.",
+        "The usage data tells a different story. 41% of spend is the nightly bulk mapping, run as realtime calls at 02:00 when nobody is waiting. 23% is input on a 9,000-token prefix that is identical on every call but not cached. Three tenants account for 61% of spend, and one of them has a dashboard widget that regenerates the same summary every 10 minutes with no change in input. Only a small share of requests are hard enough to need the largest model, and those are the ones analysts rely on most.",
+        "Each finding has its own lever. None of them is \"downgrade everything.\""
+      ],
+      "zh": "FM Insight CVN 79 平台的月度 Claude 账单是预测的 3.1 倍，经理提议全部改用最小模型并对所有流量关闭 thinking。用量数据讲的是另一回事：41% 的花费是凌晨两点没人等待的夜间批量映射，却以实时调用运行；23% 是每次都相同却没缓存的 9000 token 前缀的输入；3 个租户占 61% 花费，其中一个的看板组件每 10 分钟在输入不变的情况下重新生成同一份摘要；只有一小部分请求难到需要最大模型，恰恰是分析员最依赖的。每个发现都有自己的杠杆，没有一个是\"全部降级\"。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: the price levers",
+      "body": [
+        "**Prompt caching prices** (relative to base input): a 5-minute cache write costs 1.25x, a 1-hour write 2x, and a cache read 0.1x (0.05x on Opus 5.5 and Sonnet 5.5). The minimum cacheable length is 512 tokens on current models. You can pre-warm a cache with a `max_tokens: 0` request (not with streaming, thinking, or batches). Cache reads also do not count toward ITPM (D2.2).",
+        "**Message Batches** cost 50% of standard prices, and batch and caching discounts **stack**. Use the 1-hour cache for batches, since batch requests may not run within 5 minutes of each other.",
+        "**Model routing and cascades:** send simple requests (classification, extraction, routing) to a smaller, faster model with low effort; escalate hard or low-confidence requests to a larger model. Effort (`output_config.effort`: low, medium, high, xhigh, max) is a behavioral signal for how many tokens to spend, including thinking and tool calls; low or medium fits classification, extraction, routing, subagents, and chat (D6.2).",
+        "**Budgets:** break spend down by tenant and feature; enforce per-tenant budgets at the gateway or with workspace spend limits."
+      ],
+      "zh": "缓存价格（相对基础输入）：5 分钟写入 1.25 倍、1 小时写入 2 倍、读取 0.1 倍（Opus 5.5 和 Sonnet 5.5 为 0.05 倍）；当前模型最小可缓存长度 512 token；可用 max_tokens: 0 的请求预热缓存（不能用于 streaming、thinking 或 batch）；缓存读取不计入 ITPM。Message Batches 半价，且与缓存折扣叠加，batch 用 1 小时缓存。模型路由与级联：简单请求（分类、抽取、路由）发给更小更快的模型并用低 effort，难或低置信的升级到大模型；effort 是花多少 token 的行为信号，low 或 medium 适合分类、抽取、路由、子 agent 和聊天。预算：按租户和功能拆分花费，在网关或用 workspace 花费上限强制。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to cut cost without cutting quality",
+      "body": [
+        "**1. Break spend down first.** By feature, tenant, model, realtime vs batch, and token field (input, cache write, cache read, output). Cost problems are almost always concentrated.",
+        "**2. Cache stable long prefixes.** System prompts, tool definitions, skills, and large reference blocks that repeat across calls. Check the three input fields (D3.1): writes with no reads means the prefix changes per call; zero in both means it is below the minimum. A cache that is written but never read costs more than no cache.",
+        "**3. Move no-waiting-user work to batches.** Nightly mapping, evals, bulk backfills: 50% off, stacking with cache discounts.",
+        "**4. Route by request type, not uniformly.** Measure accuracy per request type on the candidate model before moving it. Easy, high-volume types move down; hard types keep the larger model and higher effort. A cascade (try small, escalate on low confidence) captures most savings while protecting hard cases.",
+        "**5. Enforce per-tenant budgets and kill waste.** Workspace or gateway spend limits per tenant; alerts on spend anomalies (D3.2); and remove loops that regenerate unchanged work (cache the result, or trigger only on input change).",
+        "**6. Model and forecast.** Cost per task = tokens per task × price per token type, by route. Forecast from expected volumes per tenant, with the cache hit rate and batch share applied, and re-check after each change."
+      ],
+      "zh": "一、先拆分花费：按功能、租户、模型、实时与 batch、token 字段（输入、缓存写、缓存读、输出），成本问题几乎总是集中的。二、缓存稳定的长前缀，检查三个输入字段：只写不读说明前缀每次在变，两者为 0 说明低于最小长度；只写不读的缓存比不缓存更贵。三、没人等待的工作移到 batch：半价且与缓存叠加。四、按请求类型路由，而不是统一降级：先在候选模型上测各类型准确率，简单高量的下移，难的保留大模型和高 effort；级联（先小模型，低置信再升级）保住难题的同时拿到大部分节省。五、按租户预算并消除浪费：花费上限、异常告警、去掉对未变内容反复生成的循环。六、建模与预测：单任务成本 = 每任务 token × 各 token 类型单价，按路由计算，并在每次变更后复核。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why uniform downgrades are the trap",
+      "body": [
+        "**Cost is concentrated; so should the fix be.** A uniform downgrade touches the 70% of traffic that was already cheap and fine, and the 5% that needed the larger model, to save money that mostly sat elsewhere (the uncached prefix, the realtime bulk job).",
+        "**Quality loss is uneven.** Moving all requests to the smallest model or turning off thinking everywhere hurts the hard request types disproportionately, and those are often the most valuable. Route by type with measured accuracy, so you lose nothing where it matters.",
+        "**Free money first.** Caching and batching reduce cost without changing outputs at all. Routing changes outputs and needs evals. Do the free changes first."
+      ],
+      "zh": "成本是集中的，修复也应集中：统一降级会动到本来就便宜且正常的 70% 流量和真正需要大模型的 5%，而钱主要花在别处（未缓存前缀、实时运行的批量任务）。质量损失不均匀：统一换最小模型或全关 thinking 会不成比例地伤害难的请求类型，而它们往往最有价值；按类型、凭测得的准确率路由。先拿免费的钱：缓存和 batch 完全不改变输出就能降成本；路由会改变输出、需要评测，放在后面。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 platform",
+      "body": [
+        "After the breakdown: the nightly mapping moves to Message Batches with the 9,000-token prefix on a 1-hour cache, cutting that job's cost by roughly three quarters. Realtime analyst calls cache the same prefix on the 5-minute cache. A cheap classifier routes cost-element extraction and routing requests to a smaller model at low effort after an eval showed no accuracy loss on those types; reconciliation reasoning and FMR interpretation keep the larger model. The dashboard widget now regenerates only when its input changes.",
+        "Each tenant gets a workspace spend limit and a gateway budget with alerts at 80%. The monthly forecast is rebuilt from tenant volumes with the cache hit rate and batch share applied, and the next month lands within 6% of it."
+      ],
+      "zh": "拆分之后：夜间映射移到 Message Batches，9000 token 前缀用 1 小时缓存，该任务成本降低约四分之三；实时分析员调用对同一前缀用 5 分钟缓存。评测显示成本科目抽取和路由类请求在小模型低 effort 下准确率无损后，便宜的分类器把它们路由过去；对账推理和 FMR 解释保留大模型。看板组件改为只在输入变化时重新生成。每个租户设 workspace 花费上限和网关预算并在 80% 告警。月度预测按租户用量、缓存命中率和 batch 占比重建，下个月实际与预测相差 6% 以内。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Stems give a cost breakdown and ask for the most effective change. Find the concentration first: uncached repeated prefix → cache; no waiting user → batch; easy high-volume types on a large model → route by type with evals; one tenant or a regeneration loop → budgets and waste removal.",
+        "Distractors: move everything to the smallest model; lower thinking or effort for all traffic; cache a prefix that changes per call; batch interactive traffic; raise the spend limit.",
+        "Know the numbers well enough to compare: write 1.25x or 2x, read 0.1x (0.05x on Opus 5.5 and Sonnet 5.5), batch 50%, discounts stack, minimum 512 tokens."
+      ],
+      "zh": "题干给出成本拆分，问最有效的变更。先找集中点：重复未缓存前缀→缓存；没人等待→batch；大模型上的简单高量类型→按类型路由并评测；单个租户或重复生成循环→预算和消除浪费。干扰项：全部换最小模型、全部降 thinking 或 effort、缓存每次都变的前缀、把交互流量放进 batch、提高花费上限。记住数字以便比较：写入 1.25 或 2 倍、读取 0.1 倍（Opus 5.5 和 Sonnet 5.5 为 0.05）、batch 五折、折扣叠加、最小 512 token。"
+    }
+  ],
+  "rules": [
+    { "en": "Break spend down by feature, tenant, model, realtime vs batch, and token field before choosing a lever.", "zh": "选杠杆前，按功能、租户、模型、实时与 batch、token 字段拆分花费。" },
+    { "en": "Cache stable long prefixes; a 5-minute write costs 1.25x, a 1-hour write 2x, a read 0.1x (0.05x on Opus 5.5 and Sonnet 5.5).", "zh": "缓存稳定的长前缀：5 分钟写入 1.25 倍、1 小时 2 倍、读取 0.1 倍（Opus 5.5 和 Sonnet 5.5 为 0.05 倍）。" },
+    { "en": "A cache that is written but never read costs more than no cache; check the usage fields.", "zh": "只写不读的缓存比不缓存更贵，检查 usage 字段。" },
+    { "en": "Work with no waiting user goes to batches at 50%; batch and cache discounts stack; use the 1-hour cache for batches.", "zh": "没人等待的工作走 batch 半价；batch 与缓存折扣叠加；batch 用 1 小时缓存。" },
+    { "en": "Route by request type with measured accuracy; send easy types to smaller models at low effort and keep hard types on larger ones.", "zh": "按请求类型并凭测得的准确率路由：简单类型用小模型低 effort，难的保留大模型。" },
+    { "en": "Enforce per-tenant budgets at the gateway or with workspace spend limits, and remove loops that regenerate unchanged work.", "zh": "在网关或用 workspace 花费上限按租户强制预算，并去掉对未变内容反复生成的循环。" }
+  ],
+  "traps": [
+    { "trap": "Move all requests to the smallest model.", "move": "Check accuracy per request type; route by type.", "why": "Hard types lose quality; most savings sat elsewhere." },
+    { "trap": "Lower thinking or effort for all traffic.", "move": "Route by type; keep thinking where it scores higher.", "why": "Uniform cuts hurt the requests that need reasoning." },
+    { "trap": "Cache a prefix that includes a per-request timestamp.", "move": "Move variable content after the breakpoint.", "why": "Every call writes; nothing is read." },
+    { "trap": "Raise the spend limit to stop the budget alerts.", "move": "Find the tenant or loop driving spend and fix it.", "why": "It funds waste." },
+    { "trap": "Batch interactive analyst questions to save 50%.", "move": "Batch only work with no waiting user.", "why": "Batches can take up to 24 hours." }
+  ],
+  "cues": ["cost 3x forecast", "move everything to the smallest model", "same prefix on every call", "nightly job runs realtime", "3 tenants = 61% of spend", "regenerates every 10 minutes", "cache_creation high, cache_read zero"],
+  "scene": {
+    "title": "Find the concentration, pull its lever",
+    "nodes": [
+      { "id": "bill", "x": 500, "y": 70, "w": 220, "label": "Monthly bill", "sub": "3.1x forecast", "kind": "alert" },
+      { "id": "bulk", "x": 140, "y": 230, "w": 180, "label": "Nightly realtime", "sub": "41%", "kind": "box" },
+      { "id": "pref", "x": 380, "y": 230, "w": 180, "label": "Uncached prefix", "sub": "23%", "kind": "box" },
+      { "id": "easy", "x": 620, "y": 230, "w": 180, "label": "Easy types, big model", "sub": "routing", "kind": "box" },
+      { "id": "ten", "x": 860, "y": 230, "w": 180, "label": "3 tenants · loop", "sub": "61% · every 10 min", "kind": "box" },
+      { "id": "batch", "x": 140, "y": 400, "w": 180, "label": "Batches", "sub": "50% · stacks", "kind": "cloud" },
+      { "id": "cache", "x": 380, "y": 400, "w": 180, "label": "Cache prefix", "sub": "read 0.1x", "kind": "store" },
+      { "id": "route", "x": 620, "y": 400, "w": 180, "label": "Route by type", "sub": "eval first", "kind": "gate" },
+      { "id": "budget", "x": 860, "y": 400, "w": 180, "label": "Tenant budgets", "sub": "+ kill loop", "kind": "gate" },
+      { "id": "down", "x": 500, "y": 520, "w": 240, "label": "Downgrade everything", "sub": "hurts hard cases", "kind": "alert" }
+    ],
+    "edges": [
+      { "id": "s1", "from": "bill", "to": "bulk" }, { "id": "s2", "from": "bill", "to": "pref" }, { "id": "s3", "from": "bill", "to": "easy" }, { "id": "s4", "from": "bill", "to": "ten" },
+      { "id": "l1", "from": "bulk", "to": "batch" }, { "id": "l2", "from": "pref", "to": "cache" }, { "id": "l3", "from": "easy", "to": "route" }, { "id": "l4", "from": "ten", "to": "budget" },
+      { "id": "d1", "from": "bill", "to": "down", "dashed": true, "curve": 200 }
+    ],
+    "steps": [
+      { "line": 0, "show": ["bill"], "bad": ["bill"] },
+      { "line": 1, "show": ["down", "d1"], "warn": ["down"], "caption": "\"Downgrade everything\"" },
+      { "line": 2, "show": ["bulk", "pref", "easy", "ten", "s1", "s2", "s3", "s4"], "hi": ["bulk", "pref", "easy", "ten"], "caption": "Break the spend down" },
+      { "line": 4, "show": ["batch", "l1"], "ok": ["batch"], "caption": "No waiting user → batch" },
+      { "line": 6, "show": ["cache", "l2"], "ok": ["cache"], "caption": "Stable prefix → cache" },
+      { "line": 8, "show": ["route", "l3"], "ok": ["route"], "caption": "Easy types → smaller model" },
+      { "line": 10, "show": ["budget", "l4"], "ok": ["budget"], "caption": "Budgets + kill the loop" },
+      { "line": 12, "strike": ["down", "d1"], "caption": "Concentrated cost, targeted fix" }
+    ]
+  },
+  "narration": [
+    "The CVN 79 platform's monthly bill is three point one times the forecast.",
+    "A manager proposes moving everything to the smallest model and turning thinking off everywhere.",
+    "Read the breakdown first. Spend is almost always concentrated.",
+    "Forty one percent is the nightly bulk mapping, run as realtime calls at two in the morning. Nobody is waiting.",
+    "Work with no waiting user belongs in batches. Half price, and the discount stacks with caching.",
+    "Twenty three percent is input on a nine thousand token prefix that is identical on every call, and not cached.",
+    "Cache it. A five minute write costs one and a quarter times base input. A read costs a tenth. For batches, use the one hour cache.",
+    "But check the usage fields. A cache that is written on every call and never read costs more than no cache at all.",
+    "Next, easy request types, like extraction and routing, run on the largest model.",
+    "Measure accuracy per type on a smaller model at low effort. Move the types that hold up. Keep the hard ones where they are.",
+    "Finally, three tenants account for sixty one percent of spend. One has a widget regenerating the same summary every ten minutes. Set per tenant budgets, and regenerate only when input changes.",
+    "Each finding has its own lever. Batch, cache, route, budget.",
+    "Downgrading everything would have hurt the hard requests analysts rely on, to save money that was mostly elsewhere.",
+    "On the exam, find where the cost is concentrated, then pull the lever that matches it. Free levers, caching and batching, come first."
+  ],
+  "narrationZh": [
+    "CVN 79 平台的月度账单是预测的 3.1 倍。",
+    "经理提议全部改用最小模型，并在所有地方关闭 thinking。",
+    "先看拆分：花费几乎总是集中的。",
+    "41% 是夜间批量映射，凌晨两点以实时调用运行，没有人在等。",
+    "没人等待的工作属于 batch：半价，而且折扣与缓存叠加。",
+    "23% 是一个每次调用都相同却没有缓存的 9000 token 前缀的输入。",
+    "缓存它：5 分钟写入是基础输入的 1.25 倍，读取是 0.1 倍。batch 用 1 小时缓存。",
+    "但要检查 usage 字段：每次都写入却从不读取的缓存比不缓存更贵。",
+    "其次，抽取和路由这类简单请求在最大模型上运行。",
+    "在小模型低 effort 下按类型测准确率，扛得住的类型下移，难的保留不动。",
+    "最后，3 个租户占 61% 的花费，其中一个的组件每 10 分钟重新生成同一份摘要。设按租户预算，并且只在输入变化时重新生成。",
+    "每个发现都有自己的杠杆：batch、缓存、路由、预算。",
+    "全部降级会伤害分析员依赖的难请求，而要省的钱大多在别处。",
+    "考试中，找出成本集中在哪里，再拉对应的杠杆。免费的杠杆，缓存和 batch，优先。"
+  ],
+  "cards": [
+    { "q": "Cache prices relative to base input?", "a": "5-minute write 1.25x, 1-hour write 2x, read 0.1x (0.05x on Opus 5.5 and Sonnet 5.5).", "zh": "写入 1.25 或 2 倍，读取 0.1 倍。" },
+    { "q": "Do batch and caching discounts stack?", "a": "Yes. Use the 1-hour cache for batches.", "zh": "叠加；batch 用 1 小时缓存。" },
+    { "q": "Minimum cacheable prompt length on current models?", "a": "512 tokens.", "zh": "512 token。" },
+    { "q": "Why not downgrade all traffic to the smallest model?", "a": "Cost is concentrated elsewhere, and hard request types lose quality. Route by type with measured accuracy.", "zh": "成本集中在别处，难题会掉质量。" },
+    { "q": "How do you stop one tenant from driving spend?", "a": "Per-tenant budgets at the gateway or workspace spend limits, anomaly alerts, and removing regeneration loops.", "zh": "按租户预算、异常告警、去掉重复生成循环。" }
+  ],
+  "items": [
+    {
+      "id": "D6.1-q1", "tag": "D6 · Cost Architecture",
+      "stem": "The CVN 79 platform's monthly bill is 3.1x forecast. A cost breakdown shows: 41% from the nightly 02:00 bulk mapping, run as realtime calls, results needed by 07:00; 23% from input on a 9,000-token system-and-skill prefix that is identical on every call and has no cache breakpoint; 9% from cost-element extraction requests on the largest model. A manager proposes moving all traffic to the smallest model and disabling thinking platform-wide.",
+      "evidence": ["nightly job: no user waiting", "prefix: identical, uncached", "cache_read_input_tokens: 0 across platform"],
+      "ask": "Which TWO changes reduce cost most without changing answer quality?",
+      "select": 2,
+      "options": [
+        { "t": "Run the nightly mapping through the Message Batches API.", "ok": true, "why": "No user is waiting and the deadline is hours away; batches cost 50% and the discount stacks with caching." },
+        { "t": "Add a cache breakpoint after the identical prefix so repeated calls read it at a fraction of the input price.", "ok": true, "why": "The prefix is identical and currently uncached; caching cuts its cost sharply without changing outputs." },
+        { "t": "Move all traffic to the smallest model and disable thinking everywhere.", "ok": false, "why": "It changes answer quality across the board, including hard requests, while most of the spend sits in batchable and cacheable work." },
+        { "t": "Raise max_tokens limits to reduce the number of truncated retries.", "ok": false, "why": "Nothing in the breakdown points to truncation." }
+      ],
+      "takeaway": "Free levers first: batch what nobody waits for, cache what repeats."
+    },
+    {
+      "id": "D6.1-q2", "tag": "D6 · Cost Architecture",
+      "stem": "The CVN 79 team wants to cut cost on realtime analyst traffic, which mixes request types: cost-element extraction (52% of calls), routing questions to the right team (18%), reconciliation reasoning (22%), and FMR interpretation (8%). All run on the largest model at high effort. An eval on a smaller model at low effort shows extraction and routing accuracy unchanged, reconciliation reasoning down 9 points, and FMR interpretation down 14 points.",
+      "evidence": ["smaller model, low effort: extraction ±0, routing ±0, reconciliation −9, FMR −14"],
+      "ask": "Which routing policy best fits the evidence?",
+      "select": 1,
+      "options": [
+        { "t": "Route extraction and routing questions to the smaller model at low effort; keep reconciliation and FMR interpretation on the larger model.", "ok": true, "why": "It captures savings on 70% of calls where accuracy holds, and protects the types where the smaller model loses points." },
+        { "t": "Move all four types to the smaller model, since the average accuracy drop across types is small.", "ok": false, "why": "Averages hide a 14-point loss on FMR interpretation, which analysts depend on." },
+        { "t": "Keep all types on the larger model but lower effort to low everywhere.", "ok": false, "why": "Uniform effort cuts can hurt the reasoning-heavy types; the eval supports routing by type instead." },
+        { "t": "Keep everything as is, since any change risks quality.", "ok": false, "why": "The eval shows 70% of calls can move with no measured loss." }
+      ],
+      "takeaway": "Route by type, using measured accuracy per type."
+    },
+    {
+      "id": "D6.1-q3", "tag": "D6 · Cost Architecture",
+      "stem": "Spend on the FM Insight platform rose 40% this month. Three tenants account for 61% of spend. In one of them, a dashboard widget calls the CVN 79 summary endpoint every 10 minutes for 30 contracts, around the clock, regenerating the same summaries when the underlying data has not changed since the morning load. There are no per-tenant budgets. The finance office asks for a control that prevents this from recurring for any tenant.",
+      "evidence": ["widget calls/day: 4,320", "input changes/day: 1 (morning load)"],
+      "ask": "Which TWO actions should the team take?",
+      "select": 2,
+      "options": [
+        { "t": "Regenerate summaries only when their input data changes, serving the stored summary otherwise.", "ok": true, "why": "It removes the waste at its source: thousands of identical regenerations per day." },
+        { "t": "Enforce per-tenant budgets at the gateway or with workspace spend limits, with anomaly alerts on tenant spend.", "ok": true, "why": "It bounds any tenant's spend and catches the next runaway pattern early." },
+        { "t": "Raise the organization's spend limit to accommodate the higher usage.", "ok": false, "why": "It funds the waste instead of stopping it." },
+        { "t": "Move the widget's requests to the smallest model to make each regeneration cheaper.", "ok": false, "why": "Cheaper waste is still waste; and it lowers summary quality." }
+      ],
+      "takeaway": "Kill regeneration loops and bound every tenant's spend."
+    }
+  ],
+  "links": ["D6.2", "D2.2", "D3.1", "D3.2", "D1.3"]
+}

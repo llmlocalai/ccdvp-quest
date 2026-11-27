@@ -9,6 +9,14 @@ import { Rich } from './Rich';
 
 const TAG_COLOR: Record<IncidentChoice['tag'], string> = { classify: 'var(--cyan)', mitigate: 'var(--green)', measure: 'var(--violet)', rollback: 'var(--green)', learn: 'var(--cyan)', redesign: 'var(--red)', wrong: 'var(--red)' };
 
+
+function shuffled<T>(arr: T[], seed: string): T[] {
+  const out = arr.slice(); let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  for (let i = out.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 16) % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
 export default function IncidentRunner({ inc }: { inc: Incident }) {
   const [s, setS] = useState(0);
   const [picked, setPicked] = useState<IncidentChoice | null>(null);
@@ -84,7 +92,7 @@ export default function IncidentRunner({ inc }: { inc: Incident }) {
                 <div className="kicker">YOUR CALL · 你的决定</div>
                 <p style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.5 }}>{stage.prompt}</p>
                 <div className="grid" style={{ gap: 8 }}>
-                  {stage.choices.map((c, i) => {
+                  {shuffled(stage.choices, inc.id + stage.clock).map((c, i) => {
                     const me = picked === c;
                     return (
                       <button key={i} onClick={() => choose(c)} onMouseEnter={() => sfx.hover()} disabled={!!picked}

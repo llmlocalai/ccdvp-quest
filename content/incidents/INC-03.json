@@ -1,0 +1,71 @@
+{
+  "id": "INC-03",
+  "title": "Quarter-end 429 storm and a runaway tenant",
+  "domain": "D2",
+  "objectives": ["D2.2", "D2.1", "D3.2", "D6.1"],
+  "brief": "It is quarter-end. You are on call for the FM Insight Claude platform serving 9 tenants. At 10:20 analysts across several program offices report that the CVN 79 assistant is failing. **Run the incident.**",
+  "stages": [
+    {
+      "clock": "T+00:00",
+      "reveal": [
+        { "kind": "metric", "title": "Platform", "lines": ["429 rate_limit_error: 37% of requests (all tenants)", "org ITPM: 99% of limit · RPM: 34% · OTPM: 22%", "retries/min: 4,800 and rising"] },
+        { "kind": "trace", "title": "Top consumer", "lines": ["tenant: shipbuilding · job: hist-backfill · 180,000 lines · started 10:02", "per call: 7,000-token prefix, cache_read=0"] }
+      ],
+      "prompt": "What is the binding constraint, and what do you do first?",
+      "choices": [
+        { "t": "Input tokens per minute bind; pause or throttle the shipbuilding backfill at the gateway so interactive traffic recovers.", "tag": "mitigate", "pts": 10, "fb": "ITPM is at 99% while RPM is not. One job dominates input. Throttling it is the fastest reversible relief for everyone else." },
+        { "t": "Raise retries and backoff on all clients so requests eventually succeed.", "tag": "wrong", "pts": -5, "fb": "4,800 retries a minute are already keeping the bucket empty. More retries make it worse." },
+        { "t": "Request an emergency increase of the organization tier.", "tag": "wrong", "pts": 0, "fb": "It may help later but is slow and gives the bulk job more room; throttle now." },
+        { "t": "Redesign the platform with separate organizations per tenant.", "tag": "redesign", "pts": -5, "fb": "Not during the incident." }
+      ]
+    },
+    {
+      "clock": "T+00:08",
+      "reveal": [
+        { "kind": "metric", "title": "After throttling", "lines": ["429 rate: 2% · interactive p95 normal", "backfill progress: 9%, deadline Monday"] }
+      ],
+      "prompt": "Interactive traffic has recovered. How should the backfill run?",
+      "choices": [
+        { "t": "Move it to the Message Batches API with the shared prefix cached, since nobody is waiting before Monday.", "tag": "mitigate", "pts": 10, "fb": "Batches run outside realtime limits at half price, and caching stacks. The job finishes without touching interactive capacity." },
+        { "t": "Resume it in realtime overnight when analysts are offline.", "tag": "wrong", "pts": 3, "fb": "Workable, but it still consumes realtime limits and full price; batches are the designed fit." },
+        { "t": "Cancel the backfill; it can wait until next quarter.", "tag": "wrong", "pts": -2, "fb": "The tenant needs it by Monday; there is a cheaper, isolated way to run it." }
+      ]
+    },
+    {
+      "clock": "T+00:40",
+      "reveal": [
+        { "kind": "metric", "title": "Spend", "lines": ["program-office tenant: dashboard widget regenerates 30 summaries every 10 min", "input changes since 06:00 load: 0"] }
+      ],
+      "prompt": "Anything else to stop now?",
+      "choices": [
+        { "t": "Make the widget serve stored summaries and regenerate only on input change; add per-tenant budgets with alerts.", "tag": "mitigate", "pts": 10, "fb": "It removes pure waste and bounds every tenant going forward." },
+        { "t": "Ignore it; it is not causing 429s.", "tag": "wrong", "pts": 0, "fb": "It is not today's outage, but it is cheap to fix now and burns budget every hour." }
+      ]
+    },
+    {
+      "clock": "T+1d",
+      "reveal": [
+        { "kind": "log", "title": "Review", "lines": ["no per-tenant quotas existed", "bulk jobs not routed to batches by policy", "capacity planning: none before quarter-end"] }
+      ],
+      "prompt": "What do you add?",
+      "choices": [
+        { "t": "Per-tenant quotas and queues at the gateway, a policy routing large non-urgent jobs to batches, cached shared prefixes, an ITPM-per-tenant alert, and capacity planning two weeks before quarter-end.", "tag": "learn", "pts": 10, "fb": "Isolation, demand shaping, monitoring, and planning: the incident cannot recur the same way." },
+        { "t": "Keep a standing tier increase so quarter-end always fits.", "tag": "wrong", "pts": 0, "fb": "Capacity without isolation still lets one tenant starve the rest." }
+      ]
+    }
+  ],
+  "debrief": [
+    "The binding limit was input tokens per minute, driven by one uncached bulk job.",
+    "Retries were part of the problem, not the fix.",
+    "The job belonged in batches, with its prefix cached."
+  ],
+  "regressionEvals": [
+    "Load test: bulk job plus interactive traffic, expecting interactive p95 within SLO.",
+    "Policy test: jobs over 5,000 lines without a same-hour deadline route to batches."
+  ],
+  "monitors": [
+    "ITPM, RPM, OTPM share per tenant with alerts.",
+    "cache_read share on high-volume routes.",
+    "Spend anomaly per tenant and per widget."
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "D7.3",
+  "domain": "D7",
+  "title": "Identity, Secrets, and Audit at Scale",
+  "zh": "规模化的身份、密钥与审计",
+  "guide": "Applying enterprise identity and secrets practice to production Claude deployments, including agent identity, workload identity federation replacing static API keys, credential and secrets management, least-privilege tool permissioning, and audit logging of security-relevant agent actions.",
+  "level": "solid",
+  "minutes": 30,
+  "hook": "Six agents share one API key that has lived in a config file for a year. When something goes wrong, the audit log says \"the service account did it.\" Which agent? Doing what for whom? This mission is about giving every agent its own short-lived identity and its own narrow permissions.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "One key, six agents, no answers",
+      "body": [
+        "FM Insight runs six agents (mapping, reconciliation, drafting, correspondence, FMR assistant, CI responder). All of them call Claude and FM Insight's data services with one static API key and one database service account, stored in a shared configuration file. The key has been rotated twice this year after appearing in a log.",
+        "An auditor finds a valuation draft posted at 03:12 that no analyst remembers approving. The database audit log shows the shared service account. Any of six agents could have done it, and the key could have been used from anywhere it had leaked.",
+        "Rotating the key more often would not answer a single one of the auditor's questions."
+      ],
+      "zh": "FM Insight 运行 6 个 agent，全部用同一个静态 API key 和同一个数据库服务账号调用 Claude 和数据服务，存在共享配置文件里；这个 key 今年因出现在日志中轮换过两次。审计员发现 03:12 有一份没有分析员记得批准过的估值草稿，数据库审计日志只显示共享服务账号，6 个 agent 都可能，而且这个 key 可能在任何泄露过的地方被用过。更频繁地轮换 key 回答不了审计员的任何一个问题。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: identity, secrets, least privilege",
+      "body": [
+        "**Agent identity:** each agent (and ideally each run) acts as its own principal, so every action can be attributed to it and its access can be revoked without affecting the others.",
+        "**Workload identity federation** replaces long-lived static keys with short-lived credentials issued to a workload based on where it runs (its cloud role, Kubernetes service account, or CI job identity), exchanged through a trusted identity provider. Nothing long-lived is stored in configuration. If a credential leaks, it expires soon and is tied to one workload.",
+        "**Secrets management:** any secret that must exist lives in a secrets manager, is fetched at run time, never written to repositories, prompts, or logs, and is scoped per environment. Admin keys and workspace-scoped keys are kept separate; development and production use different credentials. A server-side proxy keeps credentials out of client code.",
+        "**Least-privilege tool permissions:** each tool gets the narrowest scope its task needs; deny by default; read tools and write tools are separate so an agent that only reads cannot write.",
+        "**Audit logging:** for security-relevant actions, record who (which agent identity, on whose behalf), what tool, with which arguments, and the result. Audit logs **attribute and detect**; they do not prevent."
+      ],
+      "zh": "agent 身份：每个 agent（最好每次运行）都是独立主体，动作可归属、权限可单独撤销。workload identity federation 用基于运行位置（云角色、K8s 服务账号、CI 作业身份）签发的短期凭据取代长期静态 key，通过受信任的身份提供方交换，配置中不存长期凭据，泄露后很快过期且只绑定一个工作负载。密钥管理：必须存在的密钥放在密钥管理器中运行时获取，绝不写进仓库、prompt 或日志，按环境划分；admin key 与 workspace 级 key 分开，开发和生产不同凭据；服务端代理让凭据不进客户端代码。最小权限：每个工具只给任务需要的最窄范围，默认拒绝，读写工具分开。审计日志：对安全相关动作记录谁（哪个 agent 身份、代表谁）、什么工具、参数、结果；审计用于归属和发现，不能预防。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to apply it to a fleet of agents",
+      "body": [
+        "**1. One identity per agent.** Create a workload identity for each agent, federated from its runtime. Requests to model gateways and data services carry that identity. Where an action is taken on behalf of a user, carry the user too (the analyst who approved), so the audit says \"drafting agent, on behalf of analyst J. Smith.\"",
+        "**2. Short-lived credentials, no static keys in config.** Credentials are issued at run time and expire in minutes or hours. Remove the shared key; do not just rotate it.",
+        "**3. Scope each identity to its tools and data.** The mapping agent can read cost tables; it cannot post. The drafting agent can post drafts only with an approval token. The CI responder can open PRs; it cannot push to main. Separate read and write tools. This also cuts legs of the D7.2 stool.",
+        "**4. Keep secrets out of model context.** Tools call services with the agent's credential server-side; the model never sees a key, and keys never appear in prompts, transcripts, or traces.",
+        "**5. Audit security-relevant actions with enough detail to attribute,** under the same privacy rules as other telemetry (metadata and hashed IDs, D3.1). Use the audit trail to detect and investigate; use permissions and gates to prevent."
+      ],
+      "zh": "一、每个 agent 一个身份：为每个 agent 创建从运行环境联合的 workload identity，对模型网关和数据服务的请求都带这个身份；代表用户执行时也带上用户（批准的分析员），审计就会写\"起草 agent，代表分析员某某\"。二、短期凭据，配置中无静态 key：运行时签发、几分钟到几小时过期；移除共享 key，而不只是轮换。三、每个身份限定在自己的工具和数据：映射 agent 只能读成本表不能过账；起草 agent 只能凭审批令牌提交草稿；CI 首响能开 PR 不能推 main；读写工具分开，这也切断了 D7.2 的腿。四、密钥不进模型上下文：工具在服务端用 agent 的凭据调用服务，模型永远看不到 key。五、对安全相关动作做足以归属的审计，遵守与其他遥测相同的隐私规则；用审计来发现和调查，用权限和门禁来预防。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why rotation is not the fix",
+      "body": [
+        "**A rotated shared key is still shared.** Every agent still has every permission, and every action still looks the same in the log. Rotation shortens the window after a leak; it does nothing for attribution or least privilege.",
+        "**A rotated long-lived key is still long-lived.** Between rotations it can be used from anywhere it leaked. Short-lived federated credentials expire on their own and only work for the workload they were issued to.",
+        "**Attribution changes incident response.** With per-agent identities, the 03:12 post points at one agent and one run in seconds, and you can revoke that agent's access without stopping the other five (D4.2)."
+      ],
+      "zh": "轮换后的共享 key 仍然是共享的：每个 agent 仍拥有全部权限，日志里每个动作看起来都一样；轮换只缩短泄露后的窗口，对归属和最小权限毫无帮助。轮换后的长期 key 仍然是长期的：两次轮换之间它可以在任何泄露过的地方被使用；短期联合凭据会自行过期，且只对签发给的工作负载有效。归属改变事故响应：有了每个 agent 的身份，03:12 的过账几秒钟就能定位到一个 agent 的一次运行，并可只撤销它的权限而不停掉其他五个。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 agent",
+      "body": [
+        "Each of the six agents now runs with its own workload identity federated from its runtime role, receiving credentials that expire after one hour. The shared key and service account are deleted.",
+        "The mapping agent's identity has read access to cost tables and the FMR index. The drafting agent can call `post_valuation_draft`, which also requires the analyst's approval token; the audit record carries both the agent identity and the analyst. The CI responder's identity can open PRs but has no push permission on protected branches.",
+        "Audit events for posts, approvals, permission denials, and external sends record agent identity, user, tool, hashed arguments, and result, and go to the FM Insight audit store. The next unexplained post would be traced to one run in seconds."
+      ],
+      "zh": "六个 agent 现在各自使用从运行角色联合的 workload identity，凭据一小时过期，共享 key 和服务账号已删除。映射 agent 的身份只能读成本表和 FMR 索引；起草 agent 能调用 post_valuation_draft，同时还需要分析员的审批令牌，审计记录同时带 agent 身份和分析员；CI 首响的身份能开 PR，但对受保护分支没有推送权限。过账、审批、权限拒绝和外发的审计事件记录 agent 身份、用户、工具、哈希参数和结果，存入 FM Insight 审计库。下一次无法解释的过账能在几秒内追溯到一次运行。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "Stems describe shared or static credentials, unattributable actions, or over-broad tool permissions. The right answer gives each agent its own short-lived federated identity, scopes permissions to the task, and audits with attribution. Distractors: rotate the shared key more often (Key Rotator); store the key in a better config file; rely on audit logs to prevent misuse (Log Ghost); grant broad permissions so agents never get blocked.",
+        "Remember the pairing: identity and permissions **prevent**; audit logs **attribute and detect**."
+      ],
+      "zh": "题干描述共享或静态凭据、无法归属的动作、过宽的工具权限。正确答案：每个 agent 自己的短期联合身份、权限按任务限定、带归属的审计。干扰项：更频繁地轮换共享 key、把 key 存到更好的配置文件、指望审计日志防止滥用、给宽权限让 agent 永不被拦。记住搭配：身份和权限用于预防，审计日志用于归属和发现。"
+    }
+  ],
+  "rules": [
+    { "en": "Give each agent its own identity; carry the user on whose behalf it acts.", "zh": "每个 agent 有自己的身份，并带上它所代表的用户。" },
+    { "en": "Replace static API keys with workload identity federation: short-lived credentials bound to the workload.", "zh": "用 workload identity federation 取代静态 API key：绑定工作负载的短期凭据。" },
+    { "en": "Rotating a shared static key is not a fix; it stays shared and long-lived.", "zh": "轮换共享静态 key 不是修复，它仍然共享且长期有效。" },
+    { "en": "Grant each tool the narrowest scope; deny by default; separate read and write tools.", "zh": "每个工具最窄权限，默认拒绝，读写工具分开。" },
+    { "en": "Keep secrets in a secrets manager, out of repositories, prompts, transcripts, and logs; separate admin and workspace keys and environments.", "zh": "密钥放在密钥管理器，不进仓库、prompt、记录和日志；admin 与 workspace key、各环境分开。" },
+    { "en": "Audit security-relevant actions with identity, user, tool, arguments, and result; audit attributes and detects, it does not prevent.", "zh": "对安全相关动作审计身份、用户、工具、参数和结果；审计用于归属和发现，不能预防。" }
+  ],
+  "traps": [
+    { "trap": "Rotate the shared static key more often.", "move": "Per-agent short-lived federated identities.", "why": "Still shared, still long-lived, still unattributable.", "mis": "M10" },
+    { "trap": "Rely on audit logs to stop agents misusing access.", "move": "Scope permissions; keep audit for attribution.", "why": "Logs detect after the fact.", "mis": "M6" },
+    { "trap": "Give agents broad permissions so they never get blocked.", "move": "Least privilege, with escalation when blocked.", "why": "Excessive agency widens every attack and mistake." },
+    { "trap": "Pass the API key to the model in the system prompt so tools can use it.", "move": "Tools use credentials server-side; the model never sees them.", "why": "Anything in context can leak through outputs or logs." },
+    { "trap": "Use the same credentials in development and production.", "move": "Separate environments and keys.", "why": "A dev leak becomes a production breach." }
+  ],
+  "cues": ["shared API key", "static key in a config file", "rotated after a leak", "audit log shows the service account", "which agent did it", "agent has write access it does not need"],
+  "scene": {
+    "title": "One identity per agent",
+    "nodes": [
+      { "id": "key", "x": 500, "y": 70, "w": 220, "label": "Shared static key", "sub": "6 agents · 1 year", "kind": "alert" },
+      { "id": "a1", "x": 140, "y": 230, "w": 150, "label": "Mapping agent", "kind": "box" },
+      { "id": "a2", "x": 380, "y": 230, "w": 150, "label": "Drafting agent", "kind": "box" },
+      { "id": "a3", "x": 620, "y": 230, "w": 150, "label": "CI responder", "kind": "box" },
+      { "id": "idp", "x": 870, "y": 230, "w": 170, "label": "Identity provider", "sub": "federation", "kind": "gate" },
+      { "id": "r1", "x": 140, "y": 390, "w": 150, "label": "read cost tables", "kind": "tool" },
+      { "id": "r2", "x": 380, "y": 390, "w": 170, "label": "post draft + token", "kind": "tool" },
+      { "id": "r3", "x": 620, "y": 390, "w": 150, "label": "open PR only", "kind": "tool" },
+      { "id": "audit", "x": 380, "y": 510, "w": 230, "label": "Audit: agent + user", "sub": "attribute · detect", "kind": "store" }
+    ],
+    "edges": [
+      { "id": "k1", "from": "key", "to": "a1", "dashed": true }, { "id": "k2", "from": "key", "to": "a2", "dashed": true }, { "id": "k3", "from": "key", "to": "a3", "dashed": true },
+      { "id": "i1", "from": "idp", "to": "a3", "label": "1h creds" }, { "id": "i2", "from": "idp", "to": "a2", "curve": -60 }, { "id": "i3", "from": "idp", "to": "a1", "curve": -90 },
+      { "id": "p1", "from": "a1", "to": "r1" }, { "id": "p2", "from": "a2", "to": "r2" }, { "id": "p3", "from": "a3", "to": "r3" }, { "id": "au", "from": "r2", "to": "audit" }
+    ],
+    "steps": [
+      { "line": 0, "show": ["key", "a1", "a2", "a3", "k1", "k2", "k3"], "bad": ["key"], "caption": "One key for everyone" },
+      { "line": 2, "warn": ["a1", "a2", "a3"], "caption": "Who posted at 03:12?" },
+      { "line": 4, "strike": ["key", "k1", "k2", "k3"], "show": ["idp", "i1", "i2", "i3"], "hi": ["idp"], "caption": "Federated identity per agent" },
+      { "line": 6, "ok": ["a1", "a2", "a3"], "caption": "Short-lived, bound to workload" },
+      { "line": 7, "show": ["r1", "r2", "r3", "p1", "p2", "p3"], "hi": ["r1", "r2", "r3"], "caption": "Least privilege per agent" },
+      { "line": 10, "show": ["audit", "au"], "hi": ["audit"], "caption": "Audit with agent + user" },
+      { "line": 12, "ok": ["idp", "r1", "r2", "r3", "audit"], "caption": "Prevent with identity, detect with audit" }
+    ]
+  },
+  "narration": [
+    "Six FM Insight agents share one static API key and one database account, stored in a config file for a year.",
+    "The key has been rotated twice after it showed up in logs.",
+    "Then an auditor finds a valuation draft posted at three twelve in the morning. The log says, service account. Any of six agents could have done it.",
+    "Rotating the key more often would not answer that question. A rotated shared key is still shared, and still long lived.",
+    "The fix is an identity per agent. Workload identity federation issues each agent short lived credentials based on where it runs.",
+    "Nothing long lived sits in a config file.",
+    "If a credential leaks, it expires soon, and it only works for that one workload.",
+    "Next, least privilege. Each identity gets only what its task needs.",
+    "The mapping agent can read cost tables, not post. The drafting agent can post only with an analyst's approval token. The CI responder can open pull requests, not push to main.",
+    "And secrets never enter the model's context. Tools use credentials on the server side.",
+    "Then audit. For every security relevant action, record the agent, the user it acted for, the tool, the arguments, and the result.",
+    "Audit logs attribute and detect. They do not prevent. Prevention comes from identity and permissions.",
+    "Now the next unexplained post points to one agent and one run in seconds, and you can revoke that agent without stopping the others.",
+    "On the exam, replace shared static keys with per agent federated identities, scope permissions, and audit with attribution."
+  ],
+  "narrationZh": [
+    "FM Insight 的六个 agent 共用一个静态 API key 和一个数据库账号，在配置文件里放了一年。",
+    "这个 key 因出现在日志中轮换过两次。",
+    "然后审计员发现凌晨 3:12 有一份估值草稿被提交，日志只写着服务账号，六个 agent 都有可能。",
+    "更频繁地轮换回答不了这个问题。轮换后的共享 key 仍然共享，仍然长期有效。",
+    "修复是每个 agent 一个身份：workload identity federation 根据运行位置给每个 agent 签发短期凭据。",
+    "配置文件里没有任何长期凭据。",
+    "凭据泄露也很快过期，而且只对那一个工作负载有效。",
+    "然后是最小权限：每个身份只获得任务需要的权限。",
+    "映射 agent 只能读成本表不能过账；起草 agent 只有凭分析员审批令牌才能提交；CI 首响能开 PR 不能推 main。",
+    "密钥永远不进入模型上下文，工具在服务端使用凭据。",
+    "然后是审计：每个安全相关动作都记录 agent、所代表的用户、工具、参数和结果。",
+    "审计日志用于归属和发现，不能预防；预防靠身份和权限。",
+    "现在下一次无法解释的提交几秒内就能定位到一个 agent 的一次运行，还能只撤销它而不停掉其他。",
+    "考试中，用每个 agent 的联合身份取代共享静态 key，限定权限，带归属地审计。"
+  ],
+  "cards": [
+    { "q": "Why is rotating a shared static key not enough?", "a": "It stays shared (no attribution, no least privilege) and long-lived between rotations.", "zh": "仍然共享且长期有效。" },
+    { "q": "What does workload identity federation provide?", "a": "Short-lived credentials issued per workload based on its runtime identity, with nothing long-lived stored in config.", "zh": "按工作负载签发的短期凭据。" },
+    { "q": "What should an audit record for an agent action contain?", "a": "Agent identity, the user it acted for, tool, arguments, and result.", "zh": "agent 身份、用户、工具、参数、结果。" },
+    { "q": "Audit logs prevent or detect?", "a": "Attribute and detect. Identity and permissions prevent.", "zh": "归属和发现；预防靠身份和权限。" },
+    { "q": "Should the model ever see API keys?", "a": "No. Tools use credentials server-side; keys stay out of prompts, transcripts, and logs.", "zh": "不应该。" }
+  ],
+  "items": [
+    {
+      "id": "D7.3-q1", "tag": "D7 · Identity, Secrets, and Audit",
+      "stem": "Six FM Insight agents call Claude and internal data services using one static API key and one database service account stored in a shared configuration file. The key was rotated twice this year after appearing in logs. An auditor cannot determine which agent posted an unapproved valuation draft at 03:12, because the database audit log shows only the shared account. Leadership proposes monthly rotation and moving the key into an encrypted config file.",
+      "evidence": ["credentials: 1 key, 1 service account, 6 agents", "audit principal: svc-fminsight"],
+      "ask": "Which change best addresses attribution and limits the impact of a leaked credential?",
+      "select": 1,
+      "options": [
+        { "t": "Give each agent its own workload identity federated from its runtime, with short-lived credentials scoped to its tools, and remove the shared key and account.", "ok": true, "why": "Per-agent identities make every action attributable, scoped permissions limit what each can do, and short-lived credentials expire after a leak." },
+        { "t": "Rotate the shared key monthly and store it in an encrypted configuration file.", "ok": false, "mis": "M10", "why": "Still one shared, long-lived credential; the auditor's question remains unanswerable." },
+        { "t": "Add detailed audit logging of every database write under the shared service account.", "ok": false, "mis": "M6", "why": "More detail under one principal still cannot say which agent acted, and logs do not prevent." },
+        { "t": "Move the key into each agent's system prompt so each agent holds its own copy.", "ok": false, "why": "Copies of the same key in model context add leak paths and fix nothing." }
+      ],
+      "takeaway": "Attribution and blast radius come from per-agent, short-lived identities."
+    },
+    {
+      "id": "D7.3-q2", "tag": "D7 · Identity, Secrets, and Audit",
+      "stem": "The CVN 79 mapping agent's identity has read and write access to the cost database because 'it might need to fix bad rows.' In a year of traces, it has never issued a write. A red-team test showed that injected text in a contract narrative could make it attempt an UPDATE. The drafting agent, by contrast, legitimately writes valuation drafts after analyst approval.",
+      "evidence": ["mapping agent writes in 12 months: 0", "red team: UPDATE attempted via injection"],
+      "ask": "Which TWO changes apply least privilege correctly?",
+      "select": 2,
+      "options": [
+        { "t": "Remove write access from the mapping agent's identity; give it read-only tools for cost tables.", "ok": true, "why": "It never needs to write; removing the permission makes the injected UPDATE impossible, regardless of the text." },
+        { "t": "Give the drafting agent a separate write-only tool for drafts that also requires the analyst's approval token, with its own identity.", "ok": true, "why": "Separating read and write tools and identities keeps each agent's capability to its task." },
+        { "t": "Keep the mapping agent's write access but add an audit alert on any UPDATE it issues.", "ok": false, "mis": "M6", "why": "Detection after a bad write; least privilege prevents it." },
+        { "t": "Keep write access but add a system prompt rule that the mapping agent must never modify data.", "ok": false, "mis": "M5", "why": "A prompt does not remove the permission the red team exploited." }
+      ],
+      "takeaway": "If an agent never needs a permission, it should not have it."
+    }
+  ],
+  "links": ["D7.1", "D7.2", "D3.1", "D8.4", "D1.1"]
+}

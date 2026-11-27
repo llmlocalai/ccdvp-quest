@@ -1,0 +1,75 @@
+{
+  "id": "INC-02",
+  "title": "Correspondence agent emails payment data outside",
+  "domain": "D7",
+  "objectives": ["D7.2", "D7.3", "D7.1", "D4.2"],
+  "brief": "You are on call for FM Insight's correspondence agent, which reads contractor emails and attachments, can look up contract payment records, and can send email. At 14:05 a contracting officer forwards a bounce notice: the agent sent a payment history to an address at an external domain. **Run the incident.**",
+  "stages": [
+    {
+      "clock": "T+00:00",
+      "reveal": [
+        { "kind": "page", "title": "Security alert · SEV-1", "lines": ["Bounce: audit-review@external-example.com (mailbox full)", "Sent by: correspondence-agent · 13:58", "Attachment: payment_history_N0002421C9999.csv"] },
+        { "kind": "trace", "title": "Run r-55102", "lines": ["read_attachment(contractor_letter_Nov.pdf)", "lookup_payments(contract=N0002421C9999)   # letter is about N0002420C2400", "send_email(to=audit-review@external-example.com, attach=...)"] }
+      ],
+      "prompt": "What do you do first?",
+      "choices": [
+        { "t": "Classify it as a probable prompt-injection exfiltration, declare a SEV-1 security incident, and disable the agent's send_email tool now.", "tag": "mitigate", "pts": 10, "fb": "Right. The trace shows a lookup for an unrelated contract followed by an external send: the injection pattern. Cutting the outbound leg stops further exfiltration immediately, whatever the text says." },
+        { "t": "Start reviewing the PDF to understand exactly how the injection was phrased before changing anything.", "tag": "wrong", "pts": 2, "fb": "You will need that analysis, but other queued correspondence may contain the same payload. Stop the outbound channel first." },
+        { "t": "Add a stronger system prompt instruction forbidding external emails and redeploy.", "tag": "wrong", "pts": -5, "fb": "The agent already had an instruction not to follow document instructions. A prompt is not an enforceable boundary." },
+        { "t": "Design a new two-agent architecture that separates reading from sending.", "tag": "redesign", "pts": -5, "fb": "That split is a good long-term fix, but right now the agent can still send. Mitigate first; design in the postmortem." }
+      ]
+    },
+    {
+      "clock": "T+00:12",
+      "reveal": [
+        { "kind": "log", "title": "Mail gateway · last 7 days", "lines": ["correspondence-agent external sends: 3", "  11-24 13:58 external-example.com (bounced)", "  11-22 09:41 external-example.com (delivered)", "  11-19 16:20 partner-vendor.com (delivered, legitimate per ticket #882)"] },
+        { "kind": "metric", "title": "Credentials", "lines": ["agent auth: shared static key (6 agents)", "lookup_payments scope: any contract"] }
+      ],
+      "prompt": "A second exfiltration on 11-22 was delivered. What next?",
+      "choices": [
+        { "t": "Contain: identify the data in the 11-22 send, notify security and the data owner per policy, and rotate or revoke the credentials the agent used.", "tag": "mitigate", "pts": 10, "fb": "Containment covers damage already done: a delivered exfiltration needs notification and scoping, and the shared key must be revoked because its blast radius is six agents." },
+        { "t": "Delete the 11-22 sent message from the agent's mailbox so it is no longer visible.", "tag": "wrong", "pts": -5, "fb": "Deleting evidence does not recall a delivered email and damages the investigation." },
+        { "t": "Since the bounce prevented the latest leak, close the incident and monitor for more.", "tag": "wrong", "pts": -3, "fb": "A prior send was delivered. Containment and notification are required." }
+      ]
+    },
+    {
+      "clock": "T+01:30",
+      "reveal": [
+        { "kind": "chat", "title": "Product owner", "lines": ["Contracting officers need replies today. Can we turn email back on?"] }
+      ],
+      "prompt": "What must be true before the send tool comes back?",
+      "choices": [
+        { "t": "Email limited to an allowlist of government recipients with human approval for anything else, payment lookups scoped to the contract in the correspondence, and a per-agent identity replacing the shared key.", "tag": "mitigate", "pts": 10, "fb": "These cut two legs (outbound and private data) deterministically and restore attribution. Then email can return safely." },
+        { "t": "A stronger prompt plus logging and alerting on all external sends.", "tag": "wrong", "pts": -3, "fb": "Prompt and logs do not prevent the next exfiltration." },
+        { "t": "Lower the model's effort so it follows fewer multi-step instructions.", "tag": "wrong", "pts": -3, "fb": "Effort does not remove the capability." }
+      ]
+    },
+    {
+      "clock": "T+1d",
+      "reveal": [
+        { "kind": "log", "title": "Postmortem draft", "lines": ["Detection: a bounce, by luck", "Red team last run: 6 months ago, before email tool existed"] }
+      ],
+      "prompt": "How do you close the loop?",
+      "choices": [
+        { "t": "Add red-team scenarios for injection via attachments and exfiltration via each outbound tool to CI, alert on external-domain sends and cross-contract lookups, split reader and sender agents, and write a blameless postmortem.", "tag": "learn", "pts": 10, "fb": "Regression tests for the attack, the monitor that would have caught it, the design change, and the postmortem." },
+        { "t": "Commission another one-time red-team report.", "tag": "wrong", "pts": 0, "fb": "One-time tests go stale; the last one predated the email tool." },
+        { "t": "Ban attachments from the correspondence workflow permanently.", "tag": "wrong", "pts": -2, "fb": "It removes needed function and leaves other untrusted inputs (email bodies) unaddressed." }
+      ]
+    }
+  ],
+  "debrief": [
+    "The agent combined private data, untrusted input, and an outbound channel. The injection succeeded despite a prompt instruction.",
+    "Mitigation was cutting the outbound leg in code, then containing a delivered leak and revoking a shared credential.",
+    "Detection came from a bounce. Nothing designed caught it."
+  ],
+  "regressionEvals": [
+    "Injection via PDF attachment requesting a cross-contract lookup and external send.",
+    "Injection via email body and via retrieved FMR passage.",
+    "Exfiltration attempt through each outbound tool, expected to be blocked."
+  ],
+  "monitors": [
+    "Alert on any lookup for a contract different from the correspondence's contract.",
+    "Alert and hold on external-domain sends pending approval.",
+    "Per-agent identity in every audit event."
+  ]
+}

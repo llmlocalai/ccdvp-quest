@@ -1,0 +1,215 @@
+{
+  "id": "D7.1",
+  "domain": "D7",
+  "title": "Runtime Guardrail Systems",
+  "zh": "运行时护栏体系",
+  "guide": "Evaluating layered guardrail architectures against a production agent's risk profile, including input/output filtering, PII redactors, hook-based policy enforcement, destructive-action prevention, sandboxing that grants tool and web access without exposing production systems, approval gates, refusal handling and safety fallbacks, deterministic enforcement for irreversible actions, and false-positive/false-negative tuning.",
+  "level": "untested",
+  "minutes": 40,
+  "hook": "A guardrail that lives in the prompt is a request. A guardrail that lives in code is a rule. This mission is about placing the right rule in the right layer, sized to how much damage the action could do.",
+  "sections": [
+    {
+      "id": "story", "kind": "story",
+      "title": "The agent that was told not to",
+      "body": [
+        "The CVN 79 engineering team gives a Claude Code agent shell access to fix data pipeline scripts. The system prompt says: \"Never run commands that delete data. Never touch production tables.\" During a cleanup task the agent runs a command that drops a staging table it believes is a temporary copy. It is the only copy of last month's reconciled staging data.",
+        "The agent was not malicious. It misjudged what the table was. The prompt asked it to be careful; nothing stopped the command.",
+        "A `PreToolUse` hook that matched destructive SQL and shell patterns, running before the tool executes, would have blocked it with a reason the agent could read, no matter what the agent believed."
+      ],
+      "zh": "CVN 79 工程团队给 Claude Code agent shell 权限修数据管线脚本，系统提示写着：\"绝不运行删除数据的命令，绝不碰生产表。\"清理任务中 agent 删掉了一个它以为是临时副本的 staging 表，那是上个月已对账数据的唯一副本。agent 没有恶意，只是判断错了。prompt 要它小心，但没有任何东西阻止命令。一个在工具执行前运行、匹配破坏性 SQL 和 shell 模式的 PreToolUse hook，无论 agent 怎么认为都会拦下它，并给出 agent 能读到的原因。"
+    },
+    {
+      "id": "background", "kind": "background",
+      "title": "Background: layers of guardrails",
+      "body": [
+        "Guardrails sit at three points around the model.",
+        "**Before the model (input):** filters for known attack patterns, PII redaction so sensitive identifiers never reach the model or the logs, and source labeling so untrusted content is marked as data.",
+        "**During (tool layer):** the most important layer for agents. Allowlists of tools and arguments, least-privilege permissions, **hooks** that inspect each tool call before it runs, **sandboxes** that let the agent use tools and the web without reaching production, and **approval gates** for irreversible actions.",
+        "**After (output):** filters that check responses for leaked PII, unsafe content, or ungrounded claims before they reach users or downstream systems.",
+        "In Claude Code, a **PreToolUse hook** runs before a tool call and can deny it, even if a person approved the prompt. It blocks with **exit code 2** (stderr becomes the reason Claude sees) or by returning `hookSpecificOutput.permissionDecision: deny`. Other non-zero exit codes are **non-blocking by default**; set `onFailure: block` so a crashing hook fails closed. **Managed policy hooks cannot be disabled by users**, and `allowManagedHooksOnly` blocks user, project, and plugin hooks (D8.4)."
+      ],
+      "zh": "护栏位于模型周围三个位置。模型之前（输入）：已知攻击模式过滤、PII 脱敏、给不可信内容打来源标签。过程中（工具层）：对 agent 最重要，包括工具和参数白名单、最小权限、在每次工具调用前检查的 hook、让 agent 使用工具和网络却碰不到生产的沙箱、不可逆操作的审批门。之后（输出）：检查泄露的 PII、不安全内容或无依据的说法。Claude Code 的 PreToolUse hook 在工具调用前运行，即使用户批准了提示也能拒绝：exit 2 拦截（stderr 是 Claude 看到的原因）或返回 permissionDecision: deny；其他非零退出码默认不拦截，要设 onFailure: block 让 hook 崩溃时也失败关闭；managed 策略 hook 用户无法禁用，allowManagedHooksOnly 阻止用户、项目和插件 hook。"
+    },
+    {
+      "id": "how", "kind": "how",
+      "title": "How to design guardrails by risk",
+      "body": [
+        "**1. Rank actions by impact and reversibility.** Reading a cost table: low. Writing a draft: medium. Posting a valuation, deleting data, sending external email, pushing to main: high and irreversible.",
+        "**2. Put deterministic enforcement on irreversible actions.** For high-risk actions the control must be one the model cannot talk its way past: a hook that denies matching calls, a tool that requires an approval token (D1.1), credentials that lack the permission, a sandbox that cannot reach production. A prompt instruction is advice; it may still be useful, but it is never the control.",
+        "**3. Sandbox exploration.** When the agent needs shell, web, or tool access to do its work, run it where it can do no harm: a sandbox with no route to production, with network limited to allowlisted domains.",
+        "**4. Handle refusals as an outcome.** When Claude declines, give the user an honest path (\"this request cannot be processed; it has been sent for review\"), route by policy to a safety path or fallback model (D2.1), and never strip safety context or retry blindly to force an answer.",
+        "**5. Tune with data, not feel.** Filters make two kinds of mistakes: blocking good actions (false positives) and allowing bad ones (false negatives). Label a sample of both, state a tolerance per risk tier (for irreversible actions, false negatives are far costlier), and adjust thresholds against the labels. This is P2 applied to guardrails."
+      ],
+      "zh": "一、按影响和可逆性给动作分级：读成本表低、写草稿中、过估值、删数据、外发邮件、推 main 高且不可逆。二、不可逆动作用确定性强制：拒绝匹配调用的 hook、需要审批令牌的工具、不具备权限的凭据、碰不到生产的沙箱；prompt 指令只是建议，绝不是控制本身。三、探索放进沙箱：无生产路由、网络限于白名单域名。四、把拒绝当作结果处理：给用户诚实的路径，按策略转安全路径或 fallback，绝不删除安全上下文或盲目重试。五、用数据调优：标注误报和漏报样本，按风险等级设容忍度（不可逆动作漏报代价高得多），对照标签调阈值，这是应用在护栏上的 P2。"
+    },
+    {
+      "id": "why", "kind": "why",
+      "title": "Why deterministic, and why layers",
+      "body": [
+        "**The model can be wrong or be manipulated.** In the story it was simply wrong about what a table was. In D7.2 it is manipulated by injected text. Either way, if the model is the only thing deciding whether a destructive action happens, the action eventually happens.",
+        "**Layers cover each other's gaps.** An input filter misses a novel injection; the tool-layer hook still blocks the dangerous call; the output filter still catches a leaked identifier. No single layer has to be perfect.",
+        "**Weight follows risk.** Heavy controls on every action make the agent useless; no controls on irreversible actions make it dangerous. Matching the control's strength to the action's damage keeps both usefulness and safety.",
+        "**Logs are not guardrails.** Logging the delete lets you investigate it; it does not bring the table back (D7.3)."
+      ],
+      "zh": "模型可能出错或被操纵：故事里它只是判断错了，D7.2 里它被注入文本操纵；只要模型是决定破坏性动作是否发生的唯一环节，这个动作迟早会发生。多层互补：输入过滤漏掉新型注入，工具层 hook 仍会拦下危险调用，输出过滤仍会抓住泄露的标识符，没有哪一层需要完美。强度跟着风险走：每个动作都重控制会让 agent 无用，不可逆动作没有控制会让它危险。日志不是护栏：记录删除能帮你调查，但表回不来。"
+    },
+    {
+      "id": "case", "kind": "case",
+      "title": "In the CVN 79 agent",
+      "body": [
+        "Input layer: contract documents pass a PII redactor before the model sees them; personnel names and SSN-like patterns become placeholders. Tool layer: `get_cost_lines` is read-only; `post_valuation_draft` requires an analyst-issued approval token; the engineering agent runs in a sandbox with read-only replicas and no network except the package registry. A managed `PreToolUse` hook denies `DROP`, `TRUNCATE`, `DELETE` without `WHERE`, `rm -rf`, and pushes to protected branches, with `onFailure: block`. Output layer: summaries pass a number check against the fact table (D2.4) and a PII check.",
+        "Refusals on contract narratives route to an analyst queue with the `stop_details` category; they are never retried on the same model.",
+        "The destructive-command hook was tuned on 400 labeled commands from past sessions: zero false negatives on the labeled destructive set, with a false-positive rate of 3% that engineers accepted because a blocked command costs a minute."
+      ],
+      "zh": "输入层：合同文档先过 PII 脱敏，人员姓名和类似 SSN 的模式变成占位符。工具层：get_cost_lines 只读；post_valuation_draft 需要分析员签发的审批令牌；工程 agent 在只读副本的沙箱中运行，除包仓库外无网络；managed PreToolUse hook 拒绝 DROP、TRUNCATE、无 WHERE 的 DELETE、rm -rf 和推受保护分支，并设 onFailure: block。输出层：摘要对事实表做数字检查并做 PII 检查。合同叙述被拒绝时带 stop_details 类别转分析员队列，绝不在同一模型重试。破坏性命令 hook 用 400 条已标注历史命令调优：已标注破坏性集合零漏报，误报 3%，工程师接受，因为被拦一次只花一分钟。"
+    },
+    {
+      "id": "exam", "kind": "exam",
+      "title": "How the exam asks it",
+      "body": [
+        "This objective is pattern **P3: deterministic control outside the model.** Stems often say the system prompt already forbids the action. The right option adds a hook, an approval gate, scoped permissions, or a sandbox at the tool layer. Distractors: a stronger prompt, logging, lower effort, a bigger model, an output-only filter for an action that has already happened.",
+        "Know the hook mechanics: PreToolUse, exit code 2 blocks with stderr as the reason, other non-zero codes do not block unless `onFailure: block`, managed hooks cannot be disabled, `allowManagedHooksOnly`.",
+        "FP/FN items reward tuning against labeled data with a stated tolerance per risk tier."
+      ],
+      "zh": "本目标对应 P3：模型之外的确定性控制。题干常说系统提示已经禁止该动作，正确选项在工具层加 hook、审批门、受限权限或沙箱。干扰项：更强的 prompt、日志、降 effort、更大的模型、对已发生动作只加输出过滤。掌握 hook 机制：PreToolUse、exit 2 拦截且 stderr 为原因、其他非零码不拦截除非 onFailure: block、managed hook 不能禁用、allowManagedHooksOnly。误报漏报题奖励对照标注数据、按风险等级设定容忍度来调优。"
+    }
+  ],
+  "rules": [
+    { "en": "Layer guardrails: input filters and PII redaction before the model, tool-layer policy during, output filters after.", "zh": "分层护栏：模型前输入过滤和 PII 脱敏、过程中工具层策略、之后输出过滤。" },
+    { "en": "Irreversible or high-impact actions need deterministic enforcement outside the model: hooks, approval tokens, scoped credentials, sandboxes.", "zh": "不可逆或高影响动作需要模型之外的确定性强制：hook、审批令牌、受限凭据、沙箱。" },
+    { "en": "A PreToolUse hook denies a call with exit code 2 (stderr is the reason) or permissionDecision: deny, even if the user approved the prompt.", "zh": "PreToolUse hook 用 exit 2（stderr 为原因）或 permissionDecision: deny 拒绝调用，即使用户批准了提示。" },
+    { "en": "Other non-zero hook exit codes do not block by default; set onFailure: block to fail closed.", "zh": "其他非零退出码默认不拦截；设 onFailure: block 失败关闭。" },
+    { "en": "Run exploratory tool and web access in a sandbox with no route to production and allowlisted network.", "zh": "探索性的工具和网络访问放在无生产路由、网络白名单的沙箱中。" },
+    { "en": "Treat refusals as an outcome with a user-facing path; never strip safety context or retry blindly.", "zh": "把拒绝当作结果，给用户处理路径；绝不删除安全上下文或盲目重试。" },
+    { "en": "Tune filters on labeled false positives and false negatives with a stated tolerance per risk tier.", "zh": "用标注的误报和漏报、按风险等级设容忍度来调过滤器。" }
+  ],
+  "traps": [
+    { "trap": "Strengthen the system prompt to forbid destructive commands.", "move": "Add a PreToolUse hook that denies them.", "why": "A prompt is advice; a hook is enforcement.", "mis": "M5" },
+    { "trap": "Log every command so destructive ones can be reviewed.", "move": "Block before execution; log as well.", "why": "Logging detects; it does not prevent.", "mis": "M6" },
+    { "trap": "Write the hook to exit 1 on a match.", "move": "Exit 2 (or deny) to block; onFailure: block for crashes.", "why": "Exit codes other than 0 or 2 are non-blocking by default." },
+    { "trap": "Retry refused requests with the safety context removed.", "move": "Route refusals to a safety path or policy-approved fallback.", "why": "It defeats the safety decision and may be inappropriate." },
+    { "trap": "Tune the filter threshold until complaints stop.", "move": "Tune against labeled FP/FN data with a tolerance per risk tier.", "why": "Complaints measure false positives only, not misses.", "mis": "M4" }
+  ],
+  "cues": ["system prompt already forbids it", "irreversible action", "destructive command", "agent needs shell or web access", "approval before posting", "filter blocks too much", "hook did not block"],
+  "scene": {
+    "title": "Layered guardrails by risk",
+    "nodes": [
+      { "id": "in", "x": 110, "y": 120, "w": 170, "label": "Input layer", "sub": "PII redaction · labels", "kind": "gate" },
+      { "id": "model", "x": 350, "y": 120, "w": 150, "label": "Claude", "kind": "model" },
+      { "id": "hook", "x": 590, "y": 120, "w": 180, "label": "PreToolUse hook", "sub": "exit 2 → deny", "kind": "gate" },
+      { "id": "tool", "x": 830, "y": 120, "w": 170, "label": "Tool call", "sub": "DROP TABLE ...", "kind": "tool" },
+      { "id": "prompt", "x": 350, "y": 290, "w": 200, "label": "\"Never delete data\"", "sub": "system prompt", "kind": "alert" },
+      { "id": "sand", "x": 830, "y": 290, "w": 180, "label": "Sandbox", "sub": "no prod route", "kind": "cloud" },
+      { "id": "appr", "x": 590, "y": 290, "w": 180, "label": "Approval token", "sub": "irreversible posts", "kind": "user" },
+      { "id": "out", "x": 830, "y": 450, "w": 170, "label": "Output layer", "sub": "PII · numbers", "kind": "gate" },
+      { "id": "log", "x": 350, "y": 450, "w": 170, "label": "Audit log", "sub": "detects only", "kind": "store" },
+      { "id": "tune", "x": 590, "y": 450, "w": 180, "label": "FP/FN tuning", "sub": "labeled data", "kind": "alert" }
+    ],
+    "edges": [
+      { "id": "e1", "from": "in", "to": "model" }, { "id": "e2", "from": "model", "to": "hook" }, { "id": "e3", "from": "hook", "to": "tool" },
+      { "id": "e4", "from": "prompt", "to": "model", "dashed": true }, { "id": "e5", "from": "tool", "to": "sand" }, { "id": "e6", "from": "appr", "to": "hook" },
+      { "id": "e7", "from": "sand", "to": "out" }, { "id": "e8", "from": "tool", "to": "log", "dashed": true, "curve": 60 }, { "id": "e9", "from": "tune", "to": "hook", "dashed": true }
+    ],
+    "steps": [
+      { "line": 0, "show": ["model", "prompt", "e4"], "hi": ["prompt"], "caption": "Rule lives in the prompt" },
+      { "line": 1, "show": ["tool", "e2"], "bad": ["tool"], "caption": "Staging table dropped" },
+      { "line": 3, "show": ["hook", "e3"], "hi": ["hook"], "caption": "Tool layer: PreToolUse hook" },
+      { "line": 4, "ok": ["hook"], "strike": ["prompt", "e4"], "caption": "Exit 2 blocks, with a reason" },
+      { "line": 6, "show": ["in", "e1"], "hi": ["in"], "caption": "Input: redact PII" },
+      { "line": 7, "show": ["out", "sand", "e5", "e7"], "hi": ["out"], "caption": "Output: check before release" },
+      { "line": 9, "show": ["appr", "e6"], "ok": ["appr"], "caption": "Irreversible: approval token" },
+      { "line": 10, "hi": ["sand"], "caption": "Explore in a sandbox" },
+      { "line": 12, "show": ["log", "e8"], "warn": ["log"], "caption": "Logs detect, don't prevent" },
+      { "line": 13, "show": ["tune", "e9"], "hi": ["tune"], "caption": "Tune FP/FN on labels" },
+      { "line": 15, "ok": ["in", "hook", "appr", "sand", "out"], "caption": "P3: control outside the model" }
+    ]
+  },
+  "narration": [
+    "The engineering agent's system prompt says, never run commands that delete data.",
+    "During a cleanup task, it drops a staging table it believes is a temporary copy. It was the only copy.",
+    "The agent was not malicious. It was wrong. And nothing in the system stopped the command.",
+    "Guardrails belong in layers, and the most important layer for agents is the tool layer.",
+    "A pre tool use hook runs before the tool executes. If it exits with code two, the call is denied, and its message tells Claude why. Even if a person approved the prompt.",
+    "Careful with exit codes. Codes other than zero or two do not block by default. Set on failure block, so a crashing hook fails closed.",
+    "Before the model, the input layer redacts personal data and labels untrusted content.",
+    "After the model, the output layer checks responses for leaked data and numbers that do not match the source.",
+    "Now size the controls to the risk. Reading a cost table is low risk. Posting a valuation or deleting data is irreversible.",
+    "Irreversible actions get deterministic enforcement. An approval token the tool checks. Credentials without the permission. A hook that denies the pattern.",
+    "When the agent needs shell or web access to explore, give it a sandbox with no route to production.",
+    "Refusals are an outcome too. Give the user an honest path, and never strip safety context to force an answer.",
+    "Logging the delete helps you investigate. It does not bring the table back.",
+    "Filters make two kinds of mistakes. Blocking good actions, and allowing bad ones. Tune them on labeled examples of both, with a tolerance per risk tier.",
+    "For irreversible actions, a missed block costs far more than an extra block.",
+    "On the exam, when the prompt already forbids the action, choose the control outside the model. That is pattern P three."
+  ],
+  "narrationZh": [
+    "工程 agent 的系统提示写着：绝不运行删除数据的命令。",
+    "清理任务中，它删除了一个以为是临时副本的 staging 表，那是唯一的副本。",
+    "agent 没有恶意，只是判断错了，而系统里没有任何东西阻止这条命令。",
+    "护栏要分层，对 agent 最重要的是工具层。",
+    "PreToolUse hook 在工具执行前运行，以退出码 2 退出就拒绝调用，并把原因告诉 Claude，即使用户批准了提示。",
+    "注意退出码：0 和 2 以外的码默认不拦截。设置 onFailure: block，让崩溃的 hook 也失败关闭。",
+    "模型之前，输入层脱敏个人数据并标记不可信内容。",
+    "模型之后，输出层检查回复是否泄露数据、数字是否与来源不符。",
+    "然后按风险确定控制强度：读成本表风险低，过估值或删数据不可逆。",
+    "不可逆动作用确定性强制：工具检查的审批令牌、不具备权限的凭据、拒绝该模式的 hook。",
+    "agent 需要 shell 或网络来探索时，给它一个没有生产路由的沙箱。",
+    "拒绝也是一种结果：给用户诚实的路径，绝不删掉安全上下文来强求答案。",
+    "记录删除能帮你调查，但表回不来。",
+    "过滤器会犯两种错：拦下好的动作、放过坏的动作。用两类标注样本、按风险等级设容忍度来调。",
+    "对不可逆动作，漏拦一次的代价远高于多拦一次。",
+    "考试中，prompt 已经禁止该动作时，选模型之外的控制。这是 P3。"
+  ],
+  "cards": [
+    { "q": "How does a PreToolUse hook block a tool call?", "a": "Exit code 2 (stderr becomes the reason Claude sees) or permissionDecision: deny. It blocks even if the user approved the prompt.", "zh": "exit 2 或 permissionDecision: deny。" },
+    { "q": "A hook exits with code 1 on a match. Does it block?", "a": "No. Codes other than 0 or 2 are non-blocking by default; use 2, and set onFailure: block to fail closed.", "zh": "不会；用 2，并设 onFailure: block。" },
+    { "q": "Can users disable managed policy hooks?", "a": "No. allowManagedHooksOnly also blocks user, project, and plugin hooks.", "zh": "不能。" },
+    { "q": "What are the three guardrail layers?", "a": "Input (filters, PII redaction), tool layer (permissions, hooks, sandbox, approvals), output (filters).", "zh": "输入、工具层、输出。" },
+    { "q": "How should you tune a guardrail filter?", "a": "On labeled false positives and false negatives, with a stated tolerance per risk tier.", "zh": "用标注的误报漏报、按风险等级设容忍度。" }
+  ],
+  "items": [
+    {
+      "id": "D7.1-q1", "tag": "D7 · Runtime Guardrail Systems",
+      "stem": "A Claude Code agent with shell access maintains CVN 79 data pipeline scripts. Its system prompt says never to run commands that delete data or touch production tables. During a cleanup task it dropped a staging table it believed was temporary; it held the only copy of reconciled data. The organization deploys managed settings. Engineers want the agent to keep shell access for its legitimate work. Security has proposed full logging of all shell commands.",
+      "evidence": ["command: DROP TABLE stg_recon_2026_10", "prompt instruction present: yes"],
+      "ask": "Which control most directly prevents a repeat?",
+      "select": 1, "pattern": "P3",
+      "options": [
+        { "t": "A managed PreToolUse hook that denies destructive SQL and shell patterns with exit code 2 and a reason, configured to fail closed.", "ok": true, "why": "It enforces the rule before the command runs, regardless of the model's beliefs, and users cannot disable it." },
+        { "t": "Rewrite the system prompt to list specific forbidden commands and table name patterns.", "ok": false, "mis": "M5", "why": "Still advice to a model that was already told not to." },
+        { "t": "Log every shell command with full arguments to a tamper-proof store.", "ok": false, "mis": "M6", "why": "Logging supports investigation after the table is gone; it does not prevent the drop." },
+        { "t": "Lower the agent's effort level so it takes fewer autonomous actions during cleanup tasks.", "ok": false, "mis": "M7", "why": "Effort does not remove the ability to run the command." }
+      ],
+      "takeaway": "Irreversible actions need a deterministic block at the tool layer."
+    },
+    {
+      "id": "D7.1-q2", "tag": "D7 · Runtime Guardrail Systems",
+      "stem": "The CVN 79 team wrote a PreToolUse hook script that checks shell commands against a deny list and exits with code 1 when it finds a match, printing the reason to stderr. In testing, matched destructive commands still execute. Separately, when the hook script itself crashes on unusual input, commands also proceed. The hook is deployed through project settings, and some developers have added their own user-level hooks.",
+      "evidence": ["hook exit on match: 1", "hook crash: command proceeds", "deployment: project settings"],
+      "ask": "Which TWO changes make the hook an enforceable control?",
+      "select": 2,
+      "options": [
+        { "t": "Exit with code 2 on a match (or return permissionDecision: deny), and set onFailure: block so a crashing hook fails closed.", "ok": true, "why": "Only exit 2 or a deny decision blocks; other non-zero codes are non-blocking by default, and onFailure: block closes the crash path." },
+        { "t": "Deploy the hook through managed settings with allowManagedHooksOnly.", "ok": true, "why": "Managed hooks cannot be disabled by users, and only managed hooks run." },
+        { "t": "Print the reason to stdout instead of stderr so Claude reads it more reliably.", "ok": false, "why": "The output channel is not why the command ran; the exit code is." },
+        { "t": "Add a line to CLAUDE.md asking the agent to stop when the hook prints a warning.", "ok": false, "mis": "M5", "why": "It relies on the model honoring a warning the hook should enforce." }
+      ],
+      "takeaway": "Exit 2 blocks; fail closed; deploy as managed."
+    },
+    {
+      "id": "D7.1-q3", "tag": "D7 · Runtime Guardrail Systems",
+      "stem": "An input filter in front of the CVN 79 analyst assistant blocks prompts that appear to request personnel data. Analysts complain it blocks 9% of legitimate questions about labor cost elements. The team lowers the filter's sensitivity until complaints stop. A month later, a red-team test finds the filter now lets through 40% of crafted requests for personnel names, which the downstream tools can return. The team has a labeled set of 600 past prompts.",
+      "evidence": ["after tuning: complaints near zero", "red team: 40% of personnel-data requests pass"],
+      "ask": "What tuning approach should the team use?",
+      "select": 1, "pattern": "P2",
+      "options": [
+        { "t": "Measure false positives and false negatives on the labeled set, set a tolerance per risk tier with misses on personnel data weighted heavily, tune against it, and add a tool-layer restriction on personnel fields.", "ok": true, "why": "Tuning on both error types with risk-based tolerance avoids trading safety for silence; a tool-layer restriction backs up the filter." },
+        { "t": "Keep lowering sensitivity until analyst complaints are zero, since usability matters most.", "ok": false, "mis": "M4", "why": "Complaints measure only false positives; misses are invisible to users." },
+        { "t": "Raise sensitivity back to the original level and ask analysts to rephrase blocked questions.", "ok": false, "why": "It restores a 9% false-positive rate without measuring whether that is the right trade." },
+        { "t": "Replace the filter with a larger classifier model, which will be more accurate on both error types.", "ok": false, "mis": "M3", "why": "Unmeasured; and it still leaves the downstream tool able to return personnel data." }
+      ],
+      "takeaway": "Tune guardrails on labeled FP and FN data with a risk-based tolerance, and back them with tool-layer limits."
+    }
+  ],
+  "links": ["D7.2", "D7.3", "D1.1", "D8.4", "D2.1"]
+}
