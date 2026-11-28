@@ -29,13 +29,20 @@ export async function pushState(keepalive = false) {
   pushing = false;
   if (dirty) { dirty = false; pushState(); }
 }
+// After a failed flush, wait before trying again (60 s, doubling to 30 min) so an open tab
+// does not call the server every 30 s while the database is down. Leaving the page
+// (keepalive) still flushes at once, and nothing in the queue is dropped.
+let failN = 0; let retryAt = 0;
+const failed = () => { failN++; retryAt = Date.now() + Math.min(30_000 * 2 ** failN, 1_800_000); };
 export async function flushEvents(keepalive = false) {
   const q = readQueue(); if (!q.length) return;
+  if (!keepalive && Date.now() < retryAt) return;
   const batch = q.slice(0, 400);
   try {
     const r = await fetch(`/api/events/?id=${syncId()}`, { method: 'POST', keepalive, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ events: batch }) });
-    if (r.ok) { const ids = new Set(batch.map((e) => e.id)); writeQueue(readQueue().filter((e) => !ids.has(e.id))); }
-  } catch { setStatus('offline'); }
+    if (r.ok) { failN = 0; retryAt = 0; const ids = new Set(batch.map((e) => e.id)); writeQueue(readQueue().filter((e) => !ids.has(e.id))); }
+    else failed();
+  } catch { failed(); setStatus('offline'); }
 }
 // Who is signed in (GitHub). Cached for the page's lifetime.
 export interface Me { configured: boolean; user: { login: string; avatar: string; gid: number } | null }
