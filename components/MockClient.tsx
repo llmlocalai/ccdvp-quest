@@ -44,7 +44,7 @@ export default function MockClient({ items }: { items: Item[] }) {
   const finish = () => {
     const byDomain: Record<string, [number, number]> = {};
     let c = 0;
-    set.forEach((it) => { const d = it.id.slice(0, 2); byDomain[d] = byDomain[d] ?? [0, 0]; byDomain[d][1]++; if (isOk(it)) { byDomain[d][0]++; c++; } logItem(it.id, isOk(it), 2 as Conf, [], []); });
+    set.forEach((it) => { const d = it.id.slice(0, 2); byDomain[d] = byDomain[d] ?? [0, 0]; byDomain[d][1]++; if (isOk(it)) { byDomain[d][0]++; c++; } logItem(it.id, isOk(it), 2 as Conf, [], [], ans[it.id] ?? [], 'mock'); });
     const scaled = Math.round(100 + 900 * (c / Math.max(1, set.length)));
     addMock({ at: Date.now(), correct: c, total: set.length, byDomain, scaled });
     setPhase('done'); scaled >= 720 ? sfx.levelUp() : sfx.alarm();

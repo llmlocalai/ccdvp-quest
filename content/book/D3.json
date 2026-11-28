@@ -1,0 +1,168 @@
+{
+ "id": "D3",
+ "order": 3,
+ "weight": 12,
+ "minutes": 14,
+ "title": "Chapter 3 · Observability and Production Monitoring",
+ "zh": "第三章 · 可观测性与生产监控",
+ "intro": "You cannot fix what you cannot see. This domain is about recording the right facts for every step, alerting on what users actually feel, and finding patterns that no single trace shows.",
+ "introZh": "看不见的东西就修不了。本领域讲的是：为每一步记录正确的事实，针对用户真正感受到的东西告警，并找出单条 trace 看不出的模式。",
+ "paras": [
+  {
+   "h": true,
+   "en": "Chapter three. Observability and production monitoring.",
+   "zh": "第三章。可观测性与生产监控。"
+  },
+  {
+   "en": "Large language model systems fail in a way ordinary software rarely does. They return a healthy two hundred status while giving a worse answer. A dashboard that shows only uptime and HTTP errors can be completely green during a serious quality incident. This domain, twelve percent of the exam, teaches what to record, what to alert on, and how to read thousands of traces at once. It has three parts: telemetry, monitoring and alerting, and trace analysis at scale.",
+   "zh": "大语言模型系统的失败方式是普通软件很少见的：它们返回健康的两百状态码，同时给出更差的回答。一个只显示在线时间和 HTTP 错误的看板，在严重的质量事故期间可以完全是绿的。本领域占考试的百分之十二，教你记录什么、对什么告警，以及如何一次读懂成千上万条 trace。它分三部分：遥测、监控与告警、规模化 trace 分析。"
+  },
+  {
+   "h": true,
+   "en": "Part one. Telemetry: one span per step, with the fields you will need later.",
+   "zh": "第一部分。遥测：每一步一个 span，带上以后需要的字段。"
+  },
+  {
+   "en": "A trace is the linked record of everything that happened in one request or one agent run. A span is one timed step inside it. For an agent, the rule is one span per model call and one span per tool call, all linked under the same trace. Each model span should carry the model name, the prompt version, the token counts, the latency, and the stop reason. Each tool span should carry the tool name and its status. And every response from the API has a request ID header; keep it, because support will ask for it. Claude Code's own telemetry follows the same idea, with fields such as the prompt ID, an event sequence number, the tool use ID, and the request ID.",
+   "zh": "trace 是一次请求或一次 agent 运行中发生的所有事情的关联记录。span 是其中一个计时的步骤。对 agent 来说，规则是每次模型调用一个 span、每次工具调用一个 span，全部挂在同一条 trace 下。每个模型 span 应记录模型名、prompt 版本、token 数、延迟和 stop_reason。每个工具 span 应记录工具名和状态。API 的每个响应都有一个 request-id 头，要保留它，因为联系支持时会被问到。Claude Code 自己的遥测也遵循同样的思路，带有 prompt ID、事件序号、tool_use_id 和 request ID 等字段。",
+   "links": [
+    "D3.1.a"
+   ]
+  },
+  {
+   "en": "Why so much detail? Because without step level spans you can see that a forty step run failed, but not where. Chapter four's main skill, finding the first hop where data goes wrong, depends entirely on these spans. If you only log the final answer and the total time, every incident becomes guesswork.",
+   "zh": "为什么要这么详细？因为没有步骤级的 span，你只能看到一次四十步的运行失败了，看不到在哪里失败。第四章的核心技能，找出数据第一次出错的环节，完全依赖这些 span。如果只记录最终回答和总耗时，每次事故都会变成猜谜。",
+   "links": [
+    "D4.1.a"
+   ]
+  },
+  {
+   "en": "Tokens deserve their own attention, because they explain cost. Every response reports three input numbers: tokens read from the cache, tokens written to the cache, and uncached input after the last cache breakpoint. Their sum is the total input. Learn to read the pattern. If cache reads collapse to zero while cache writes jump, the cached prefix is changing on every call. If both are zero, the prompt was shorter than the minimum length the cache accepts. In one CVN 79 incident, cost per request tripled after a deploy while traffic stayed flat. The fields showed nine thousand tokens written and zero read on every call. The deploy had added the analyst's name and the current time to the first line of the system prompt. Moving that line below the last cache breakpoint fixed it.",
+   "zh": "token 值得单独关注，因为它们解释成本。每个响应都报告三个输入数字：从缓存读取的 token、写入缓存的 token，以及最后一个缓存断点之后的未缓存输入。三者之和就是总输入。要学会读这个模式。如果缓存读取跌到零而缓存写入跳升，说明缓存前缀在每次调用时都在变。如果两者都是零，说明 prompt 短于缓存接受的最小长度。在一次 CVN 79 事故中，一次部署后单请求成本涨了两倍，而流量没变。字段显示每次调用都写入九千 token、读取为零。原来那次部署把分析员姓名和当前时间加到了系统提示的第一行。把这一行移到最后一个缓存断点之后，问题就解决了。",
+   "links": [
+    "D3.1.b",
+    "F3",
+    "D1.4.e"
+   ]
+  },
+  {
+   "en": "Telemetry is also a copy of your data, and that brings privacy rules into play. Under zero data retention, or when the system handles controlled unclassified information, record metadata, not content: the model, the token counts, the latency, the stop reason, the tool status. Keep prompt and response text off or redacted, and correlate records with hashed IDs. Claude Code helps here. It redacts prompt text by default, and only turns it on if you set a variable named OTEL log user prompts. Repositories cannot configure telemetry exporters; only managed settings can, and they can lock the endpoint. The tempting wrong answer is to enable a vendor SDK's default full content capture for easier debugging. That can break the very retention promise you made.",
+   "zh": "遥测也是你数据的一份副本，所以隐私规则会介入。在零数据保留下，或者系统处理受控非密信息时，记录元数据而不是内容：模型、token 数、延迟、stop_reason、工具状态。prompt 和回复文本要关闭或脱敏，并用哈希 ID 关联记录。Claude Code 在这方面有帮助：它默认脱敏 prompt 文本，只有设置了名为 OTEL_LOG_USER_PROMPTS 的变量才会打开。仓库不能配置遥测 exporter；只有 managed settings 可以，而且可以锁定端点。诱人的错误答案是：为了方便调试而开启厂商 SDK 默认的全量内容捕获。那可能会违反你自己做出的保留承诺。",
+   "links": [
+    "D3.1.c",
+    "D8.4.d"
+   ]
+  },
+  {
+   "en": "For grounded answers, record which retrieved chunks and which citations backed each answer. Then, when an analyst reports a wrong answer, you can check in seconds whether the right passage was available, and whether the answer followed it. That is what makes chapter two's diagnose by stage rule possible.",
+   "zh": "对有依据的回答，要记录每个回答依据了哪些检索分块和哪些引用。这样，当分析员报告一个错误回答时，你几秒钟就能查出正确段落是否可用、回答是否依据了它。这正是第二章“按阶段诊断”规则得以实现的前提。",
+   "links": [
+    "D3.1.d",
+    "D2.4.b"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Part two. Monitoring and alerting: measure what users feel, and alert on the burn rate.",
+   "zh": "第二部分。监控与告警：度量用户的真实感受，按消耗速率告警。"
+  },
+  {
+   "en": "A service level indicator, or SLI, is a number you measure, such as latency. A service level objective, or SLO, is the target for it, such as ninety five percent of requests finishing within twenty seconds. For a Claude service, the indicators must include more than availability. They should include time to first token and total latency, quality measured by a calibrated online judge, cost per request, and refusal rate. Quality regressions return two hundreds, so an alert on HTTP errors alone will never see them. The classic exam stem says availability is ninety nine point nine seven percent and users are complaining. The answer is a quality SLO.",
+   "zh": "服务水平指标，也就是 SLI，是你度量的一个数字，比如延迟。服务水平目标，也就是 SLO，是它的目标值，比如百分之九十五的请求在二十秒内完成。对 Claude 服务来说，指标必须不止可用性。还应包括首 token 时间和总延迟、由校准过的在线 judge 度量的质量、单请求成本，以及拒绝率。质量回归返回的是两百，所以只针对 HTTP 错误的告警永远看不到它们。经典考题会说：可用性百分之九十九点九七，用户却在抱怨。答案是质量 SLO。",
+   "links": [
+    "D3.2.a",
+    "D5.3.a",
+    "D6.2.a"
+   ]
+  },
+  {
+   "en": "How do you alert without drowning in noise? Alert on the burn rate. Each SLO allows a small error budget, for example one percent of requests may miss the target this month. The burn rate is how fast you are using that budget. Paging when the budget burns fast catches real incidents, while a single slow request or a single error does not wake anyone.",
+   "zh": "如何告警而不被噪声淹没？按消耗速率告警。每个 SLO 都允许一小份错误预算，比如本月允许百分之一的请求未达目标。消耗速率就是你用掉这份预算的速度。当预算消耗过快时呼叫值班，能抓住真正的事故，而单个慢请求或单个错误不会吵醒任何人。",
+   "links": [
+    "D3.2.a"
+   ]
+  },
+  {
+   "en": "Model updates are a special risk, because behavior can change with no code change at all. After any model change, compare quality and behavior metrics against a baseline taken before the change, and split them by task type. Behavior metrics such as output length, refusal rate, and tool call rate are early warnings. They do not prove harm by themselves. A forty percent jump in output length in one task type is a signal to look closely, not a quality score. Averages across all tasks can hide a large shift in one type, which is why the split matters.",
+   "zh": "模型更新是一种特殊风险，因为行为可能在完全没有代码变更的情况下改变。任何模型变更之后，都要把质量和行为指标与变更前的基线对比，并按任务类型拆分。输出长度、拒绝率、工具调用率这类行为指标是早期预警。它们本身不能证明有危害。某个任务类型的输出长度涨了百分之四十，是要仔细看的信号，而不是质量分数。所有任务的平均值可能掩盖某一类型的大幅变化，所以拆分很重要。",
+   "links": [
+    "D3.2.b",
+    "D5.2.d"
+   ]
+  },
+  {
+   "en": "Agents can also run away. An agent stuck on a failing tool can loop for hours, and one tenant's token use can jump tenfold overnight. OWASP calls this unbounded consumption. The controls are per tenant and per run budgets, caps on iterations, and anomaly alerts on spending and tokens. Reading the bill at the end of the month is the tempting wrong answer.",
+   "zh": "agent 还可能失控。一个卡在失败工具上的 agent 可以循环好几个小时，一个租户的 token 用量可能一夜之间涨十倍。OWASP 把这叫做无界消耗。对应的控制是按租户和按运行的预算、迭代次数上限，以及对花费和 token 的异常告警。月底才看账单是诱人的错误答案。",
+   "links": [
+    "D3.2.c",
+    "D6.1.d",
+    "FW1"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Part three. Trace analysis at scale: cut the failures until the rate jumps.",
+   "zh": "第三部分。规模化 trace 分析：切分失败，直到失败率跳升。"
+  },
+  {
+   "en": "When the failure rate is four percent across a million requests, reading traces one at a time finds anecdotes, not causes. Instead, group the failures. Cut them by tenant, by prompt version, by model, by tool, and by input type. Most cuts will show roughly the same rate everywhere. One will not. If prompt version fourteen fails twenty percent of the time and every other version fails one percent, you have your lead. Then, and only then, read traces from that group. This is the scaled version of answer pattern five: find the evidence that explains the numbers.",
+   "zh": "当一百万个请求的失败率是百分之四时，一条一条读 trace 只能找到个例，找不到原因。要给失败分组。按租户、prompt 版本、模型、工具和输入类型切分。大多数切法下各组失败率差不多，只有一种不是。如果 prompt 第十四版失败率是百分之二十，其他版本都是百分之一，线索就找到了。然后，也只有在这时，才去读那一组的 trace。这就是第五个答题模式的规模化版本：找出能解释数字的证据。",
+   "links": [
+    "D3.3.a",
+    "P5",
+    "D4.1.d"
+   ]
+  },
+  {
+   "en": "Storing every trace is expensive, so you will sample. Be careful how. Random sampling at the start of a request throws away most errors, because errors are rare. Tail based sampling decides after the request finishes, so it can keep every error and every slow request, plus a small uniform sample to serve as a baseline. Under privacy limits, sample metadata rather than content. A proposal to keep a uniform one percent of traces to save money is the classic trap: it keeps the boring traces and throws away the ones you need.",
+   "zh": "存下所有 trace 很贵，所以要抽样。抽样方式要小心。在请求开始时随机抽样会丢掉大部分错误，因为错误本来就少。尾部抽样在请求结束后再决定，所以能保留每个错误和每个慢请求，再加一小部分均匀样本作为基线。在隐私限制下，抽取元数据而不是内容。为了省钱只均匀保留百分之一 trace 的提议是经典陷阱：它留下平淡无奇的 trace，扔掉了你真正需要的那些。",
+   "links": [
+    "D3.3.b"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Walking through an exam item.",
+   "zh": "走一遍考题。"
+  },
+  {
+   "en": "Here is how a typical item in this domain reads, and how to reason through it out loud. The CVN 79 assistant runs on the first party API under a zero data retention agreement. After a deploy on Tuesday, cost per request triples. Traffic, model, and output length are unchanged. Latency at the ninety fifth percentile rose by a little under a second. Three new tenants joined last month. The question asks what the team should do first.",
+   "zh": "下面是本领域一道典型考题的样子，以及如何把推理过程说出来。CVN 79 助手在零数据保留协议下运行于第一方 API。周二一次部署后，单请求成本涨了两倍。流量、模型和输出长度都没变。第九十五百分位延迟上升了不到一秒。上个月新加入了三个租户。题目问团队首先应该做什么。"
+  },
+  {
+   "en": "Step one is to classify. Cost per request changed while traffic did not, so this is not a volume problem, and the new tenants are a distraction. Output did not change, so the change is on the input side. Step two is to find the evidence that explains the number. The three cache fields are the tool for exactly this. If they show reads near zero and writes jumping after Tuesday, the cached prefix started changing on every call. The latency bump fits that story too, since cache misses mean more processing before the first token, but it is a symptom, not the cause.",
+   "zh": "第一步是分类。单请求成本变了而流量没变，所以这不是数量问题，新租户是干扰项。输出没变，所以变化在输入这一侧。第二步是找出能解释数字的证据。三个缓存字段正是为此而设的工具。如果它们显示周二之后读取接近零、写入跳升，说明缓存前缀开始在每次调用时变化。延迟上升也符合这个解释，因为缓存未命中意味着首 token 之前要做更多处理，但它是症状而不是原因。"
+  },
+  {
+   "en": "Step three is to look at the options with that frame. One option enables full prompt and response capture to inspect the new prompts. That breaks the zero data retention agreement, and you do not need content to see the pattern; metadata is enough. One option moves traffic to a smaller model. That changes quality to hide a bug. One option switches to the one hour cache. A longer life does not help a prefix that never matches. The correct option compares the cache read and write fields before and after the deploy, and then diffs the start of the system prompt between the two versions. Notice what made it correct: it measures before it changes anything, it uses metadata only, and it points at the exact field that explains the tripled cost.",
+   "zh": "第三步是用这个框架去看选项。有一个选项开启完整的 prompt 和回复捕获来检查新 prompt。这违反了零数据保留协议，而且你不需要内容就能看出模式，元数据就够了。有一个选项把流量移到更小的模型。这是用改变质量来掩盖 bug。有一个选项改用一小时缓存。更长的存活时间帮不了一个永远匹配不上的前缀。正确的选项是：比较部署前后的缓存读写字段，然后对比两个版本系统提示的开头。注意它为什么正确：它在改变任何东西之前先度量，只用元数据，并且指向恰好能解释成本翻三倍的那个字段。"
+  },
+  {
+   "h": true,
+   "en": "How the pieces connect.",
+   "zh": "这些知识点如何相连。"
+  },
+  {
+   "en": "Observability is the evidence layer for every other chapter. Spans feed chapter four's hop by hop diagnosis. Cache fields feed chapter six's cost analysis. The quality SLO depends on chapter five, because an online judge must be calibrated before its score can trigger a page. Privacy limits on telemetry come from the same rules as chapter seven's audit logging. And cohort analysis is how chapter eight diagnoses a fleet of coding agents: many agents failing the same way at once point to something they share.",
+   "zh": "可观测性是其他各章的证据层。span 为第四章的逐跳诊断提供依据。缓存字段为第六章的成本分析提供依据。质量 SLO 依赖第五章，因为在线 judge 必须先校准，它的分数才能触发呼叫。遥测的隐私限制与第七章审计日志遵循同样的规则。群组分析也是第八章诊断编码 agent 集群的方法：许多 agent 同时以同样方式失败，说明问题出在它们共享的东西上。",
+   "links": [
+    "D4.1.a",
+    "D6.1.a",
+    "D5.2.a",
+    "D7.3.c",
+    "D8.1.b"
+   ]
+  },
+  {
+   "en": "The chapter in five sentences. One: record one span per model call and per tool call, with model, prompt version, tokens, latency, stop reason, tool status, and request ID. Two: read the three cache fields to explain cost; writes with no reads mean a changing prefix, both zero mean a prompt too short. Three: under privacy limits, capture metadata, not content. Four: build SLOs for quality, latency, cost, and refusals, and alert on burn rate, not single errors. Five: find systemic problems by cutting failures into cohorts until the rate jumps, and sample by keeping every error and slow request.",
+   "zh": "用五句话总结本章。一：每次模型调用和工具调用各记录一个 span，带上模型、prompt 版本、token、延迟、stop_reason、工具状态和 request ID。二：读三个缓存字段来解释成本；只写不读说明前缀在变，两者为零说明 prompt 太短。三：在隐私限制下，捕获元数据而不是内容。四：为质量、延迟、成本和拒绝建立 SLO，按消耗速率而不是单个错误告警。五：把失败切分成群组直到失败率跳升，以此找出系统性问题；抽样时保留每个错误和慢请求。",
+   "links": [
+    "D3.1.a",
+    "D3.1.b",
+    "D3.1.c",
+    "D3.2.a",
+    "D3.3.a"
+   ]
+  }
+ ]
+}

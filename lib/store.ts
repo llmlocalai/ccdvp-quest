@@ -1,6 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { track } from './events';
 import { createEmptyCard, fsrs, generatorParameters, Rating, type Card as FCard, type Grade } from 'ts-fsrs';
 
 const scheduler = fsrs(generatorParameters({ enable_fuzz: true, request_retention: 0.92, maximum_interval: 30 }));
@@ -45,7 +46,7 @@ interface State {
   touchDay: () => void;
   markObj: (id: string, patch: Partial<ObjProgress>) => void;
   readSection: (id: string, sec: string) => void;
-  logItem: (itemId: string, ok: boolean, conf: Conf, misHit: string[], misBeat: string[]) => { xp: number; hyper: boolean };
+  logItem: (itemId: string, ok: boolean, conf: Conf, misHit: string[], misBeat: string[], picks?: number[], source?: string) => { xp: number; hyper: boolean };
   reviewCard: (cardId: string, grade: Grade) => void;
   ensureCards: (ids: string[]) => void;
   dueIds: (ids: string[]) => string[];
@@ -93,10 +94,12 @@ export const useGame = create<State>()(
       concepts: {}, arcade: {}, detective: {},
 
       markConcept: (id, patch) => {
+        track('concept', id, patch);
         const c = { ...(get().concepts?.[id] ?? {}), ...patch, at: Date.now() };
         set({ concepts: { ...(get().concepts ?? {}), [id]: c } });
       },
       setBest: (kind, id, score) => {
+        track(kind, id, { score });
         const cur = (get()[kind] ?? {}) as Record<string, number>;
         if ((cur[id] ?? -1) >= score) return;
         set({ [kind]: { ...cur, [id]: score } } as Partial<State>);
@@ -128,6 +131,7 @@ export const useGame = create<State>()(
       },
 
       markObj: (id, patch) => {
+        track('mission', id, patch);
         const p = { ...(get().progress[id] ?? empty()), ...patch };
         set({ progress: { ...get().progress, [id]: p } });
       },
@@ -137,7 +141,8 @@ export const useGame = create<State>()(
         set({ progress: { ...get().progress, [id]: { ...p, sectionsRead: [...p.sectionsRead, sec] } } });
       },
 
-      logItem: (itemId, ok, conf, misHit, misBeat) => {
+      logItem: (itemId, ok, conf, misHit, misBeat, picks, source) => {
+        track('answer', itemId, { ok, conf, picks, misHit, misBeat, source: source ?? 'combat' });
         const prev = get().items[itemId];
         const hyper = !ok && conf === 3;
         const log: ItemLog = { n: (prev?.n ?? 0) + 1, ok: (prev?.ok ?? 0) + (ok ? 1 : 0), lastOk: ok, lastConf: conf, at: Date.now(), hyper };
@@ -165,6 +170,7 @@ export const useGame = create<State>()(
         if (changed) set({ srs });
       },
       reviewCard: (cardId, grade) => {
+        if (!cardId.includes('-q')) track('card', cardId, { grade });
         const card = get().srs[cardId] ?? createEmptyCard(new Date());
         const fixed = { ...card, due: new Date(card.due), last_review: card.last_review ? new Date(card.last_review) : undefined } as FCard;
         const next = scheduler.next(fixed, new Date(), grade).card;
@@ -176,8 +182,8 @@ export const useGame = create<State>()(
         return ids.filter((id) => srs[id] && new Date(srs[id].due).getTime() <= now);
       },
 
-      setIncident: (id, score) => set({ incidents: { ...get().incidents, [id]: Math.max(score, get().incidents[id] ?? 0) } }),
-      addMock: (m) => set({ mocks: [...get().mocks, m] }),
+      setIncident: (id, score) => (track('incident', id, { score }), set({ incidents: { ...get().incidents, [id]: Math.max(score, get().incidents[id] ?? 0) } })),
+      addMock: (m) => { track('mock', undefined, m); set({ mocks: [...get().mocks, m] }); },
       set: (p) => set(p),
       dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
       reset: () => set({ xp: 0, streak: 0, lastDay: '', dayXp: 0, freezes: 1, progress: {}, items: {}, srs: {}, calib: [], dex: {}, incidents: {}, mocks: [], concepts: {}, arcade: {}, detective: {} }),

@@ -1,0 +1,157 @@
+{
+ "id": "D4",
+ "order": 4,
+ "weight": 10,
+ "minutes": 12,
+ "title": "Chapter 4 · Advanced Debugging and Incident Response",
+ "zh": "第四章 · 高级调试与事故响应",
+ "intro": "Find where a complex failure started, then run the incident like an operator: classify, mitigate, measure, roll back, and learn.",
+ "introZh": "找出复杂故障从哪里开始，然后像运维者一样处理事故：分类、缓解、度量、回滚、复盘。",
+ "paras": [
+  {
+   "h": true,
+   "en": "Chapter four. Advanced debugging and incident response.",
+   "zh": "第四章。高级调试与事故响应。"
+  },
+  {
+   "en": "This domain is ten percent of the exam, and it is where your biggest habit risk lives. As a certified architect, your instinct when something breaks is to fix the design. The exam asks for something else: the operator's next step. First stop the harm. Then find the cause. Then make sure it cannot happen again. Redesign, if it is needed at all, comes last. The domain has two parts: diagnosing complex failures, and responding to incidents so that the organization learns.",
+   "zh": "本领域占考试的百分之十，也是你最大的习惯性风险所在。作为一名认证架构师，出了问题时你的本能是去修设计。考试要的是别的东西：运维者的下一步。先止损，再找原因，然后确保它不会再发生。重新设计如果真的需要，也放在最后。本领域分两部分：诊断复杂故障，以及响应事故并让组织从中学习。",
+   "links": [
+    "P4"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Part one. Diagnosis: find the first hop where the data goes wrong.",
+   "zh": "第一部分。诊断：找出数据第一次出错的环节。"
+  },
+  {
+   "en": "A multi step system is a chain of hops: input data, a tool call, a tool result, a handoff between agents, a model output, and post processing. When the final answer is wrong, the error entered at one of those hops, and every later hop just carried it forward. So walk the chain in order and check each hop's data. The first hop with bad data is the origin. That origin falls into one of four buckets: the model, the harness, a tool, or the data.",
+   "zh": "一个多步骤系统是一串环节：输入数据、工具调用、工具结果、agent 之间的交接、模型输出和后处理。当最终回答出错时，错误是在其中某个环节进入的，之后的每个环节只是把它往下传。所以要按顺序走一遍，检查每个环节的数据。第一个出现坏数据的环节就是源头。源头属于四类之一：模型、harness、工具或数据。",
+   "links": [
+    "D4.1.a",
+    "F11"
+   ]
+  },
+  {
+   "en": "The exam will always give you a recent change that everyone suspects: a temperature that was raised, a configuration that was edited, a new tenant. A recent change is a hypothesis, not evidence. It becomes evidence only if it explains the count. In the case where nine of two hundred answers had the wrong total, the temperature change on Monday would have scattered errors across all answers. The prose summary cut off in exactly those nine runs explained exactly those nine failures. That is answer pattern five: name the evidence that predicts the failing cases and not the passing ones, then act on it.",
+   "zh": "考试总会给你一个大家都怀疑的最近变更：调高了的 temperature、改过的配置、一个新租户。最近的变更只是一个假设，不是证据。只有当它能解释失败数量时，它才成为证据。在两百个回答中有九个总额错误的案例里，周一的 temperature 变化会让错误分散在所有回答中。恰好在那九次运行中被截断的文字摘要，恰好解释了那九次失败。这就是第五个答题模式：说出能预测失败、而不预测成功的那条证据，然后针对它行动。",
+   "links": [
+    "D4.1.a",
+    "P5"
+   ]
+  },
+  {
+   "en": "Some failures look like model problems but come from the harness. A steady four hundred error on every second tool turn, or an empty end turn right after a tool result, usually means the messages were built wrong. The rules of the tool loop are strict. Every tool use needs a tool result with the same ID in the next user message. The results go first, and any text goes after them. Text placed right after the results teaches Claude to end its turn early. And a pause turn stop means you send the assistant content back unchanged with the same tools. These bugs are deterministic, so retrying, tuning the prompt, or switching models never fixes them. Blaming the tool schema is the usual distractor.",
+   "zh": "有些故障看起来是模型问题，其实来自 harness。每隔一个工具回合就稳定出现四百错误，或者在工具结果之后立刻出现空的 end_turn，通常意味着消息构造错了。工具循环的规则很严格。每个 tool_use 都需要在下一条 user 消息中有同 ID 的 tool_result。结果放在前面，任何文字放在后面。紧跟在结果后面的文字会让 Claude 学会提前结束回合。pause_turn 停止意味着你要把 assistant 内容原样发回，并带上同样的工具。这些 bug 是确定性的，所以重试、调 prompt 或换模型都修不好。怪 tool schema 是常见的干扰项。",
+   "links": [
+    "D4.1.c",
+    "F2"
+   ]
+  },
+  {
+   "en": "Refusals are their own failure class. First decide whether the refusal is appropriate. Then read the stop details category. If it is reasoning extraction, the prompt is asking for the model's hidden reasoning, and the fix is to ask for a short explanation instead. For other categories, an inappropriate refusal can go to a fallback model. Never strip safety context to force an answer.",
+   "zh": "拒绝是一类独立的故障。先判断拒绝是否合理。然后读 stop_details 的类别。如果是 reasoning_extraction，说明 prompt 在要求模型的内部推理，修法是改为要求简短解释。对其他类别，不合理的拒绝可以转到 fallback 模型。永远不要删掉安全上下文来强行得到答案。",
+   "links": [
+    "D4.1.b",
+    "D2.1.b"
+   ]
+  },
+  {
+   "en": "Then there are failures that happen only sometimes, say seven times in a hundred runs. One clean rerun proves nothing, because model outputs vary. Measure the failure rate over many runs. Replay stored traces, which reproduce the exact inputs and intermediate states, instead of generating fresh ones. And slice the failure rate by version, input type, and tenant until one slice stands out. Setting temperature to zero and declaring victory after one good run is the trap.",
+   "zh": "还有一些只偶尔发生的故障，比如一百次运行中出现七次。重跑一次干净的结果什么也证明不了，因为模型输出会变化。要在多次运行中度量失败率。重放已存储的 trace，它能复现完全相同的输入和中间状态，而不是重新生成。再按版本、输入类型和租户切分失败率，直到某一片突出出来。把 temperature 设为零、跑出一次好结果就宣布胜利，是陷阱。",
+   "links": [
+    "D4.1.d",
+    "D3.3.a"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Part two. Incident response: mitigate first, then learn.",
+   "zh": "第二部分。事故响应：先缓解，再复盘。"
+  },
+  {
+   "en": "Here is the scenario that tests your habit. One hour after prompt version fourteen went live, the online quality score fell from zero point eight six to zero point seven one. The drop began within minutes of the deploy and appears only on traffic served by version fourteen. Version thirteen ran at zero point eight six for three weeks. The product owner wants a full root cause analysis before anyone touches production. What do you do first?",
+   "zh": "下面这个场景检验你的习惯。prompt 第十四版上线一小时后，线上质量分从零点八六降到零点七一。下降在部署后几分钟内开始，而且只出现在第十四版服务的流量上。第十三版在三周内一直是零点八六。产品负责人希望在任何人动生产环境之前先做完整的根因分析。你首先做什么？",
+   "links": [
+    "D4.2.a"
+   ]
+  },
+  {
+   "en": "You roll back to version thirteen, confirm on the metric that quality recovered, and then investigate version fourteen offline with the stored traces. Rollback is fast and reversible. Root cause analysis takes hours or days, and during that time every user gets the worse version. The timing and the cohort both point at the release, and a known good version exists. Those two facts together make rollback the answer. Patching version fourteen live adds an untested change on top of a broken one. Redesigning the prompt architecture is the architect's instinct, and it belongs after the incident.",
+   "zh": "你回滚到第十三版，用指标确认质量已恢复，然后用存储的 trace 离线调查第十四版。回滚快且可逆。根因分析需要几小时甚至几天，在此期间每个用户拿到的都是更差的版本。时间和群组都指向这次发布，而且存在一个已知正常的版本。这两个事实加在一起，让回滚成为答案。在线修补第十四版是在一个坏变更上叠加一个未经测试的变更。重新设计 prompt 架构是架构师的本能，它属于事故之后。",
+   "links": [
+    "D4.2.a",
+    "P4"
+   ]
+  },
+  {
+   "en": "The operator's order is worth memorizing: classify, mitigate, measure, roll back or proceed, then learn. Mitigation is anything fast and reversible that stops the harm: roll back a release, throttle the biggest consumer, disable a tool that is leaking data. In the correspondence agent incident, the first move was to disable the send tool, not to study how the injected PDF was worded. Other queued letters might carry the same payload. In the quarter end incident, the first move was to throttle the backfill, not to request a higher tier.",
+   "zh": "运维者的顺序值得记住：分类、缓解、度量、回滚或继续，然后复盘。缓解是任何能快速、可逆地止损的动作：回滚一次发布、对最大的消耗者限流、禁用一个正在泄露数据的工具。在往来函件 agent 事故中，第一步是禁用发送工具，而不是研究被注入的 PDF 是怎么措辞的。队列里的其他来信可能带着同样的载荷。在季度末事故中，第一步是限流回填任务，而不是申请更高的层级。",
+   "links": [
+    "P4",
+    "D7.2.a",
+    "D2.2.d"
+   ]
+  },
+  {
+   "en": "During the incident, communication follows a simple pattern. One incident commander runs it. Updates go out on a fixed schedule, and each one says what is affected, what is being done, and when the next update comes. Waiting to communicate until the root cause is known leaves leaders deciding on rumors.",
+   "zh": "事故期间，沟通遵循一个简单的模式。由一名事故指挥负责。按固定节奏发出更新，每次都说明什么受影响、正在做什么、下次更新是什么时候。等到找到根因再沟通，会让领导基于传言做决定。",
+   "links": [
+    "D4.2.c"
+   ]
+  },
+  {
+   "en": "After the incident, close the loop in three ways. Turn the incident's inputs into labeled regression cases, so the same failure is stopped at the evaluation gate next time. Add the specific monitor that would have caught it early, such as an alert on lookups for contracts outside the correspondence, or on input tokens per tenant. And write a blameless postmortem that records the contributing factors and the changes. A one time report with no new test and no new monitor means the organization will pay for the same incident twice.",
+   "zh": "事故之后，用三种方式形成闭环。把事故的输入变成带标注的回归用例，这样下次同样的失败会在评测门禁处被拦住。补上本可以及早发现它的具体监控，比如对查询函件之外合同的告警，或者对每个租户输入 token 的告警。再写一份不追责的复盘，记录促成因素和改动。一份没有新测试、没有新监控的一次性报告，意味着组织会为同一个事故付两次代价。",
+   "links": [
+    "D4.2.b",
+    "D5.1.c"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Walking through an exam item.",
+   "zh": "走一遍考题。"
+  },
+  {
+   "en": "Let us reason through a full item. The CVN 79 correspondence agent reads contractor letters, can look up payment history, and can send email. At two in the afternoon, a contracting officer forwards a bounce notice: the agent sent a payment history for an unrelated contract to an outside address. The trace shows reading an attachment, then a lookup for a contract the letter never mentions, then an email to an external domain. The system prompt already says never to follow instructions inside documents. Six agents share one static key. The question asks what to do first.",
+   "zh": "我们来完整推理一道题。CVN 79 往来函件 agent 读取承包商来信，能查询付款历史，还能发送邮件。下午两点，一名合同官员转发了一条退信通知：agent 把一份无关合同的付款历史发到了外部地址。trace 显示先读取附件，然后查询了来信从未提到的合同，再给外部域名发邮件。系统提示里已经写着绝不执行文档中的指令。六个 agent 共用一个静态密钥。题目问首先做什么。"
+  },
+  {
+   "en": "Classify first. Untrusted input, a lookup outside scope, and an outbound send are the three legs of the injection pattern, all used together. This is a security incident in progress, not a model quality issue. Now apply the operator's order. The first move must stop further harm quickly and reversibly. Disabling the send tool, or restricting it to an allowlist, does that at once, whatever other letters in the queue might say.",
+   "zh": "先分类。不可信输入、超范围查询和外发，正是注入模式的三条腿，而且全部被一起利用了。这是一起正在发生的安全事故，而不是模型质量问题。现在应用运维者的顺序。第一步必须快速、可逆地阻止进一步的损害。禁用发送工具，或把它限制在白名单内，能立刻做到这一点，不管队列里的其他来信写了什么。"
+  },
+  {
+   "en": "Then eliminate. Studying exactly how the PDF phrased its injection is useful, but it can wait, because more letters may carry the same payload. A stronger system prompt fails because the existing prompt already failed. A redesign that splits reading from sending is a good long term change and belongs in the postmortem. Rotating the shared key matters for containment later, but it does not stop this agent from sending. After mitigation comes containment: find out what else was sent, notify the right people, and revoke the shared key. Then learning: red team cases in continuous integration for injection through attachments and exfiltration through every outbound tool, an alert on lookups for contracts outside the correspondence, and a blameless postmortem.",
+   "zh": "然后做排除。研究 PDF 的注入到底怎么措辞是有用的，但可以等，因为更多来信可能带着同样的载荷。更强的系统提示行不通，因为现有的提示已经失效了。把读取和发送拆开的重新设计是一个好的长期改动，应该放在复盘里。轮换共享密钥对后面的遏制很重要，但它不能阻止这个 agent 发送。缓解之后是遏制：查清还发出了什么，通知相关人员，撤销共享密钥。然后是复盘：在持续集成中加入通过附件注入、通过每个外发工具外泄的红队用例，对查询函件之外合同的行为告警，并写一份不追责的复盘。"
+  },
+  {
+   "h": true,
+   "en": "How the pieces connect.",
+   "zh": "这些知识点如何相连。"
+  },
+  {
+   "en": "Debugging depends on chapter three, because you cannot find the first bad hop without step level spans, and you cannot find a systemic cause without cohort analysis. Rollback depends on chapter two, because only a versioned change can be rolled back in one step. Closing the loop feeds chapter five, because every incident becomes new evaluation cases, which is exactly how a coverage gap gets filled. And the bad handoff in part one is the same structured handoff rule from chapter one, seen from the other side.",
+   "zh": "调试依赖第三章，因为没有步骤级 span 就找不到第一个坏环节，没有群组分析就找不到系统性原因。回滚依赖第二章，因为只有版本化的变更才能一步回滚。闭环为第五章提供输入，因为每次事故都会变成新的评测用例，这正是填补覆盖缺口的方式。第一部分里的坏交接，就是第一章结构化交接规则从另一面看到的样子。",
+   "links": [
+    "D3.1.a",
+    "D3.3.a",
+    "D2.3.c",
+    "D5.1.c",
+    "D1.1.b"
+   ]
+  },
+  {
+   "en": "The chapter in five sentences. One: walk the chain and fix the first hop where the data goes wrong. Two: a recent change is a hypothesis until it explains the failure count. Three: deterministic four hundreds and empty end turns are harness bugs in message construction. Four: when a regression lines up with a release and a good version exists, roll back first, then investigate. Five: close every incident with regression cases, a new monitor, and a blameless postmortem.",
+   "zh": "用五句话总结本章。一：沿链路走一遍，修数据第一次出错的环节。二：最近的变更在能解释失败数量之前只是假设。三：确定性的四百和空 end_turn 是消息构造方面的 harness bug。四：当回归与一次发布对上、且存在正常版本时，先回滚，再调查。五：每次事故都以回归用例、新监控和不追责的复盘收尾。",
+   "links": [
+    "D4.1.a",
+    "P5",
+    "D4.1.c",
+    "D4.2.a",
+    "D4.2.b"
+   ]
+  }
+ ]
+}

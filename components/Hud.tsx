@@ -6,17 +6,23 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useGame, rankOf } from '@/lib/store';
 import { useHydrated } from '@/lib/useHydrated';
 import { sfx } from '@/lib/sfx';
+import CarrierLogo from './CarrierLogo';
+import { onStatus, type SyncStatus } from '@/lib/sync';
+import { useState } from 'react';
 
 const NAV = [
+  ['/book/', 'Overview'],
   ['/map/', 'Campaign'],
-  ['/web/', 'Knowledge Web'],
-  ['/detective/', 'Detective'],
-  ['/arcade/', 'Arcade'],
+  ['/web/', 'Web'],
+  ['/bank/', 'Bank'],
+  ['/flashcards/', 'Cards'],
   ['/review/', 'Review'],
-  ['/incident/', 'Incidents'],
-  ['/dex/', 'Dex'],
   ['/mock/', 'Mock'],
   ['/listen/', 'Listen'],
+  ['/arcade/', 'Arcade'],
+  ['/detective/', 'Detective'],
+  ['/incident/', 'Incidents'],
+  ['/dex/', 'Dex'],
   ['/stats/', 'Stats'],
 ];
 
@@ -30,11 +36,7 @@ export default function Hud() {
     <>
       <header className="hud">
         <Link href="/" className="brand" onClick={() => sfx.click()}>
-          <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden>
-            <path d="M2 20 L8 14 L24 14 L30 20 L26 24 L6 24 Z" fill="none" stroke="#5ee7ff" strokeWidth="1.6" />
-            <path d="M12 14 L12 9 L18 9 L19 14" fill="none" stroke="#5ee7ff" strokeWidth="1.6" />
-            <circle cx="16" cy="19" r="1.6" fill="#5ee7ff" />
-          </svg>
+          <CarrierLogo width={50} />
           <span>CCDV-P QUEST</span>
           <span className="tag">CVN 79</span>
         </Link>
@@ -46,6 +48,7 @@ export default function Hud() {
         </nav>
         {h && (
           <div className="stats">
+            <SyncPill />
             <span className="pill" title="Days to exam">⏱ {daysLeft}d</span>
             <span className="pill" title="Streak / freezes">🔥 {g.streak} <span className="dimmer">❄{g.freezes}</span></span>
             <span className="pill" title={r.name}>
@@ -82,4 +85,11 @@ function Toasts() {
       </AnimatePresence>
     </div>
   );
+}
+
+function SyncPill() {
+  const [st, setSt] = useState<SyncStatus>('idle');
+  useEffect(() => onStatus(setSt), []);
+  const m: Record<SyncStatus, [string, string]> = { idle: ['☁ …', 'var(--dim)'], saving: ['☁ saving', 'var(--cyan)'], saved: ['☁ saved', 'var(--green)'], offline: ['☁ offline', 'var(--amber)'], error: ['☁ error', 'var(--red)'] };
+  return <Link href="/stats/" className="pill" title="Progress is saved to the database · 进度保存在数据库" style={{ color: m[st][1] }}>{m[st][0]}</Link>;
 }

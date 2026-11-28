@@ -6,6 +6,7 @@ import { useGame } from '@/lib/store';
 import { useHydrated } from '@/lib/useHydrated';
 import { sfx } from '@/lib/sfx';
 import { Rich } from './Rich';
+import { track } from '@/lib/events';
 
 interface Card { t: string; bin: string; why: string; whyZh: string }
 export interface Deck { id: string; title: string; zh: string; intro: string; introZh: string; concepts: string[]; bins: { id: string; label: string; zh: string }[]; cards: Card[] }
@@ -86,6 +87,7 @@ function Round({ deck, onExit }: { deck: Deck; onExit: () => void }) {
     if (!started || over || flash) return;
     const c = cards[i];
     const ok = c.bin === bin;
+    track('arcade-card', deck.id, { card: c.t, chose: bin, ok });
     if (ok) { const k = combo + 1; setCombo(k); setScore((s) => s + 10 * Math.min(5, 1 + Math.floor(k / 3))); sfx[k >= 3 ? 'certain' : 'correct'](); }
     else { setCombo(0); setLives((l) => l - 1); setMisses((m) => [...m, { c, chose: bin }]); sfx.wrong(); }
     setFlash({ ok, bin });

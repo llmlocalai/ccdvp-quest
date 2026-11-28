@@ -1,0 +1,167 @@
+{
+ "id": "D6",
+ "order": 6,
+ "weight": 8,
+ "minutes": 11,
+ "title": "Chapter 6 · Cost and Latency Optimization at Scale",
+ "zh": "第六章 · 规模化成本与延迟优化",
+ "intro": "Read the cost and latency data first, then pull the lever that matches it: caching, batching, routing, budgets, streaming, parallel tools, or effort.",
+ "introZh": "先读成本和延迟数据，再拉动与之匹配的杠杆：缓存、batch、路由、预算、streaming、并行工具或 effort。",
+ "paras": [
+  {
+   "h": true,
+   "en": "Chapter six. Cost and latency optimization at scale.",
+   "zh": "第六章。规模化成本与延迟优化。"
+  },
+  {
+   "en": "This is the smallest domain, eight percent, but it is full of numbers the exam expects you to know, and its traps are easy to fall into under time pressure. The whole chapter rests on one idea. Cost and slowness are almost always concentrated in a few places, so a targeted fix beats a uniform cut. A manager who says move everything to the smallest model is making the same mistake as an engineer who says retry everything. Both skip the step of finding out what the problem actually is.",
+   "zh": "这是最小的领域，占百分之八，但它充满了考试要求你知道的数字，而且它的陷阱在时间压力下很容易掉进去。整章建立在一个思想上：成本和慢几乎总是集中在少数地方，所以有针对性的修法胜过一刀切。一个说“全部换成最小模型”的经理，和一个说“全部重试”的工程师犯的是同一个错误：两人都跳过了弄清问题到底是什么的那一步。",
+   "links": [
+    "P1"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Part one. Cost: break it down, then pull the free levers first.",
+   "zh": "第一部分。成本：先拆分，再先拉免费的杠杆。"
+  },
+  {
+   "en": "Picture the CVN 79 platform's monthly bill at three point one times the forecast. Break the spending down by feature, tenant, model, realtime versus batch, and token type. In this case, forty one percent comes from a nightly mapping job run as realtime calls at two in the morning, with results not needed until seven. Twenty three percent is input on a nine thousand token prefix that is identical on every call and not cached. Three tenants make up sixty one percent of all spending, and one of them has a dashboard widget that regenerates the same summaries every ten minutes all day, even though the data changes once each morning. Each finding has its own lever.",
+   "zh": "想象 CVN 79 平台的月度账单是预测的三点一倍。按功能、租户、模型、实时与 batch、token 类型拆分花费。在这个案例中，百分之四十一来自一个凌晨两点以实时调用运行的夜间映射任务，而结果七点才需要。百分之二十三是一个每次调用都相同、却没有缓存的九千 token 前缀的输入。三个租户占了全部花费的百分之六十一，其中一个有个看板组件整天每十分钟重新生成同样的摘要，尽管数据每天早上只变一次。每个发现都有自己的杠杆。",
+   "links": [
+    "D6.1.d"
+   ]
+  },
+  {
+   "en": "Start with the levers that do not change any output, because they need no new evaluation. The first is caching. A five minute cache write costs one and a quarter times the normal input price, a one hour write costs twice the price, and a read costs one tenth, or one twentieth on Opus five point five and Sonnet five point five. Current models cache prompts of five hundred twelve tokens or more. You can warm the cache before users arrive with a request that sets max tokens to zero, though not with streaming, thinking, or inside a batch. One warning: a cache that is written on every call and never read costs more than no cache at all, so confirm reads in the usage fields.",
+   "zh": "先从不改变任何输出的杠杆开始，因为它们不需要新的评测。第一个是缓存。五分钟缓存写入是正常输入价格的一点二五倍，一小时写入是两倍，读取是十分之一，在 Opus 5.5 和 Sonnet 5.5 上是二十分之一。当前模型会缓存五百一十二 token 及以上的 prompt。你可以在用户到来之前用一个 max_tokens 设为零的请求预热缓存，但不能配合 streaming、thinking，也不能在 batch 里。有一个警告：每次都写入却从不读取的缓存比不缓存更贵，所以要在 usage 字段中确认有读取。",
+   "links": [
+    "D6.1.a",
+    "F3"
+   ]
+  },
+  {
+   "en": "The second free lever is batching. Work with no waiting user goes to message batches at half price, and the batch discount stacks with the cache discount. Use the one hour cache with batches, because batch requests may not run within five minutes of each other. In the CVN 79 case, moving the nightly mapping to batches with a cached prefix cut that job's cost by roughly three quarters. The opposite trap is batching interactive questions to save money; a batch can take hours.",
+   "zh": "第二个免费杠杆是 batch。没人等待的工作交给 message batches，半价，而且 batch 折扣可以和缓存折扣叠加。batch 要配合一小时缓存，因为 batch 中的请求不一定在五分钟内相继运行。在 CVN 79 案例中，把夜间映射移到 batch 并缓存前缀，使该任务成本降低了约四分之三。相反的陷阱是为了省钱把交互问题放进 batch；一个 batch 可能要几个小时。",
+   "links": [
+    "D6.1.c",
+    "F4"
+   ]
+  },
+  {
+   "en": "Only then turn to routing, which does change outputs. Different request types differ in difficulty. Measure accuracy per type on a smaller model at lower effort. In the CVN 79 evaluation, extraction and routing questions, seventy percent of calls, lost nothing on the smaller model, while reconciliation reasoning lost nine points and regulation interpretation lost fourteen. So route the easy types down and keep the hard types on the larger model. A cascade, which tries the small model first and escalates on low confidence, captures most savings while protecting hard cases. Moving everything to the smallest model because the average drop is small hides a fourteen point loss on the questions analysts depend on.",
+   "zh": "然后才转向路由，因为路由会改变输出。不同请求类型的难度不同。在较小模型、较低 effort 下按类型度量准确率。在 CVN 79 的评测中，抽取和路由类问题占调用的百分之七十，在小模型上毫无损失；而对账推理掉了九分，法规解释掉了十四分。所以把简单类型往下路由，难的类型留在大模型上。级联先试小模型，低置信时再升级，能在保护难题的同时拿到大部分节省。因为平均下降不大就全部换成最小模型，会掩盖分析员最依赖的那类问题上十四分的损失。",
+   "links": [
+    "D6.1.b",
+    "F5"
+   ]
+  },
+  {
+   "en": "Finally, budgets and waste. Enforce a budget per tenant at the gateway, or with workspace spending limits, and alert on spending anomalies. Then remove work that produces nothing new, such as the widget that regenerated unchanged summaries more than four thousand times a day. Regenerate only when the input changes. Raising the organization's spending limit to stop the alerts is the tempting wrong answer; it funds the waste. Last, model your costs: cost per task equals tokens per task times the price of each token type, by route. Forecast from tenant volumes with the cache hit rate and batch share applied, and recheck after each change.",
+   "zh": "最后是预算和浪费。在网关上或用 workspace 花费上限按租户强制预算，并对花费异常告警。然后去掉不产生任何新东西的工作，比如那个每天重新生成未变化摘要四千多次的组件。只在输入变化时重新生成。提高组织花费上限来让告警消失是诱人的错误答案；那是在为浪费买单。最后，为成本建模：单任务成本等于每任务 token 数乘以各类 token 的单价，按路由计算。根据租户用量、缓存命中率和 batch 占比做预测，并在每次变更后复核。",
+   "links": [
+    "D6.1.d",
+    "D3.2.c",
+    "D2.2.b"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Part two. Latency: first decide which kind of slow you have.",
+   "zh": "第二部分。延迟：先判断你遇到的是哪一种慢。"
+  },
+  {
+   "en": "Slow can mean two different things. Time to first token is how long until the first word appears. It is what a person watching a chat feels. Total latency is how long until the whole answer or task is complete. It is what a deadline or a downstream system feels. They have different causes and different fixes, and the exam will happily offer you the fix for the wrong one.",
+   "zh": "慢可以指两件不同的事。首 token 时间是第一个字出现之前要等多久，这是看着聊天界面的人感受到的。总延迟是整个回答或任务完成要多久，这是截止时间或下游系统感受到的。它们有不同的原因和不同的修法，而考试很乐意给你一个修错对象的选项。",
+   "links": [
+    "D6.2.a"
+   ]
+  },
+  {
+   "en": "For time to first token, the levers are streaming, which shows text as soon as it is generated, and caching the long prefix, which reduces the work before generation starts. For total latency, the levers are running independent tool calls in parallel, generating less output, lowering effort where evaluations allow, taking fewer sequential steps, and routing to a faster model. Streaming never shortens total latency. It only changes when the first text appears.",
+   "zh": "对首 token 时间，杠杆是 streaming（文字一生成就显示）和缓存长前缀（减少生成开始前的工作）。对总延迟，杠杆是并行运行独立的工具调用、生成更少的输出、在评测允许的地方降低 effort、减少顺序步骤，以及路由到更快的模型。streaming 永远不会缩短总延迟，它只改变第一段文字出现的时间。",
+   "links": [
+    "D6.2.a"
+   ]
+  },
+  {
+   "en": "Here is the case. The CVN 79 reconciliation check must finish within twenty seconds at the ninety fifth percentile, because a downstream batch step waits for its JSON verdict. It takes thirty four. A teammate turned on streaming, and the first tokens now appear after one point two seconds instead of six. The demo feels fast. Total latency is still thirty four seconds. The trace shows the agent requesting get cost lines and two searches in one turn, which the harness runs one after another at about four seconds each, followed by a two thousand four hundred token explanation that the downstream step never reads. Running the three tools at the same time removes about eight seconds. A compact JSON verdict and medium effort, after an evaluation showed no accuracy loss, remove most of the rest. Total latency falls to fourteen seconds.",
+   "zh": "来看案例。CVN 79 对账检查必须在第九十五百分位上于二十秒内完成，因为下游批处理步骤在等它的 JSON 结论。现在要三十四秒。一位同事开启了 streaming，首个 token 从六秒提前到一点二秒。演示感觉很快。总延迟仍是三十四秒。trace 显示 agent 在一轮中请求了 get_cost_lines 和两次检索，harness 却一个接一个地运行，各约四秒；之后是一段两千四百 token 的说明，下游步骤根本不读。同时运行这三个工具省掉约八秒。在评测显示准确率无损之后，改用紧凑的 JSON 结论和 medium effort，又省掉了剩下的大部分。总延迟降到十四秒。",
+   "links": [
+    "D6.2.a",
+    "D6.2.b",
+    "D6.2.c"
+   ]
+  },
+  {
+   "en": "Parallel tools have one protocol rule. When Claude asks for several independent tools in one turn, run them at the same time, and return all the results in one user message, each matched to its tool use ID. Splitting the results into separate messages breaks the protocol.",
+   "zh": "并行工具有一条协议规则。当 Claude 在一轮中请求多个独立工具时，同时运行它们，并把所有结果放在一条 user 消息里返回，每个结果对应它的 tool_use_id。把结果拆成多条消息会破坏协议。",
+   "links": [
+    "D6.2.b",
+    "F2"
+   ]
+  },
+  {
+   "en": "Effort deserves precise facts. It is set with output config dot effort, and the levels are low, medium, high, x high, and max. Opus five point five and Haiku five point five default to medium; most other models default to high. Effort affects all output tokens: the text, the number and length of tool calls, and thinking. It is a behavioral signal, not a hard budget; max tokens is the hard cap. Because the right level differs by task, the documentation recommends an effort sweep on your own evaluations. Lowering effort for every request type at once, without testing, can cost accuracy on the hard types that share the same endpoint. Changing top level effort mid conversation can invalidate the cache; a per message effort change on supported models preserves it. And effort removes no capability, so it never stops prompt injection.",
+   "zh": "effort 需要准确的事实。它用 output_config.effort 设置，级别有 low、medium、high、xhigh 和 max。Opus 5.5 和 Haiku 5.5 默认 medium，多数其他模型默认 high。effort 影响所有输出 token：文字、工具调用的次数和长度，以及 thinking。它是行为信号，不是硬预算；硬上限是 max_tokens。因为合适的级别因任务而异，文档建议在你自己的评测上做 effort 扫描。不经测试就一次性降低所有请求类型的 effort，可能让共用同一端点的难任务掉准确率。在会话中途改变顶层 effort 可能让缓存失效；在支持的模型上按消息修改 effort 则会保留缓存。effort 不会去掉任何能力，所以它永远阻止不了提示注入。",
+   "links": [
+    "D6.2.c",
+    "F5",
+    "D1.4.e",
+    "D7.2.a"
+   ]
+  },
+  {
+   "en": "One more exam habit belongs here, because your diagnostic flagged it. Latency questions are often multiple response: choose two. Count the picks the question requires before you choose, and make sure every pick acts on the right kind of latency.",
+   "zh": "还有一个考试习惯属于这里，因为你的诊断标出了它。延迟题经常是多选：选两个。作答之前先数清题目要求选几个，并确保每个选项都作用于正确的那一种延迟。",
+   "links": [
+    "D6.2.a"
+   ]
+  },
+  {
+   "h": true,
+   "en": "Walking through an exam item.",
+   "zh": "走一遍考题。"
+  },
+  {
+   "en": "Here is a typical multiple response item. Analysts using the CVN 79 assistant complain that after pressing enter they stare at a blank panel for about six seconds. The full answer takes about fourteen seconds, and they say that is fine. Each request carries the same nine thousand token prefix, uncached. Responses are returned only when complete. The first analysts arrive at eight in the morning. Choose two changes that most directly address the complaint.",
+   "zh": "下面是一道典型的多选题。使用 CVN 79 助手的分析员抱怨，按下回车后要盯着空白面板大约六秒。完整回答大约要十四秒，他们说这没问题。每个请求都带着同样的九千 token 前缀，未缓存。回复只有在完成后才返回。第一批分析员早上八点到。请选出最直接解决这个投诉的两项变更。"
+  },
+  {
+   "en": "Classify the latency first. The complaint is the blank wait before anything appears, and the total time is acceptable. So this is time to first token, not total latency. That one decision removes half the options. Running tools in parallel shortens total time, which nobody complained about. Switching to the largest model does not shorten the wait before the first token, and it usually slows things down.",
+   "zh": "先给延迟分类。投诉的是任何内容出现之前的空白等待，而总时间是可以接受的。所以这是首 token 时间，而不是总延迟。这一个判断就排除了一半选项。并行运行工具缩短的是总时间，而没人抱怨总时间。换最大的模型不会缩短首 token 之前的等待，而且通常会更慢。"
+  },
+  {
+   "en": "Now pick the two levers for time to first token. Streaming shows text as soon as it is generated, so the panel is no longer blank. Caching the identical prefix reduces the processing before generation starts, and warming the cache before eight with a request that sets max tokens to zero means the first analyst does not pay for the cache write. Count your picks: the item asked for two, and both act on the right kind of latency. That last check, counting picks and confirming each one fits the classification, is the habit your diagnostic asked you to build.",
+   "zh": "现在选出针对首 token 时间的两个杠杆。streaming 让文字一生成就显示，面板就不再空白。缓存相同的前缀能减少生成开始前的处理，在八点之前用一个 max_tokens 为零的请求预热缓存，意味着第一位分析员不用承担缓存写入。数一下你选了几个：题目要求两个，而且两个都作用于正确的那种延迟。最后这一步检查，也就是数清选项并确认每个都符合分类，正是你的诊断要求你养成的习惯。"
+  },
+  {
+   "h": true,
+   "en": "How the pieces connect.",
+   "zh": "这些知识点如何相连。"
+  },
+  {
+   "en": "Cost and latency connect to almost everything. Caching here is the same lever that raises throughput in chapter two and that chapter three diagnoses with the usage fields. Routing by request type depends on chapter five's per category evaluations. Per tenant budgets are the same control as chapter two's tenant quotas and chapter three's runaway alerts. Parallel tools rely on the tool loop from the Foundations. And effort appears in chapter seven only as a distractor, because it is not a security control.",
+   "zh": "成本和延迟几乎与所有内容相连。这里的缓存和第二章提高吞吐的是同一个杠杆，第三章用 usage 字段诊断的也是它。按请求类型路由依赖第五章的分类评测。按租户预算和第二章的租户配额、第三章的失控告警是同一种控制。并行工具依赖 Foundations 中的工具循环。effort 在第七章只作为干扰项出现，因为它不是安全控制。",
+   "links": [
+    "D2.2.a",
+    "D3.1.b",
+    "D5.1.b",
+    "D2.2.b",
+    "F2",
+    "D7.2.a"
+   ]
+  },
+  {
+   "en": "The chapter in six sentences. One: break spending down before choosing a lever, because cost is concentrated. Two: cache stable prefixes and batch work with no waiting user first, since they change no outputs. Three: route by request type using measured accuracy, never downgrade everything. Four: enforce per tenant budgets and stop regenerating unchanged work. Five: classify latency first; streaming and caching fix time to first token, while parallel tools, shorter output, effort, and faster models fix total latency. Six: effort is a signal tuned on evaluations, not a hard cap and not a security control.",
+   "zh": "用六句话总结本章。一：选杠杆之前先拆分花费，因为成本是集中的。二：先缓存稳定前缀、把没人等待的工作放进 batch，因为它们不改变输出。三：凭实测准确率按请求类型路由，绝不全部降级。四：强制按租户预算，停止重新生成未变化的工作。五：先给延迟分类；streaming 和缓存修首 token 时间，并行工具、更短输出、effort 和更快的模型修总延迟。六：effort 是在评测上调出来的信号，不是硬上限，也不是安全控制。",
+   "links": [
+    "D6.1.d",
+    "D6.1.a",
+    "D6.1.b",
+    "D6.2.a",
+    "D6.2.c"
+   ]
+  }
+ ]
+}

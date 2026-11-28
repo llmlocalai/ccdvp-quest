@@ -6,6 +6,7 @@ import { useGame } from '@/lib/store';
 import { useHydrated } from '@/lib/useHydrated';
 import { sfx } from '@/lib/sfx';
 import { Rich } from './Rich';
+import { track } from '@/lib/events';
 
 interface Clue { t: string; key: boolean; why: string; whyZh: string }
 interface Opt { t: string; ok: boolean; why: string; whyZh: string }
@@ -67,11 +68,11 @@ function CaseRun({ c, onExit }: { c: Case; onExit: () => void }) {
   const submitClues = () => {
     setShown(true);
     const ok = picked.length === need && picked.every((i) => clues[i].key);
-    sfx[ok ? 'correct' : 'wrong'](); setStars([ok]);
+    sfx[ok ? 'correct' : 'wrong'](); setStars([ok]); track('detective-step', c.id, { step: 'evidence', ok, picked: picked.map((i) => clues[i].t) });
   };
-  const pickClass = (i: number) => { if (k !== null) return; setK(i); const ok = classify[i].ok; sfx[ok ? 'correct' : 'wrong'](); setStars((s) => [...s, ok]); };
+  const pickClass = (i: number) => { if (k !== null) return; setK(i); const ok = classify[i].ok; track('detective-step', c.id, { step: 'classify', ok, choice: classify[i].t }); sfx[ok ? 'correct' : 'wrong'](); setStars((s) => [...s, ok]); };
   const pickAct = (i: number) => {
-    if (a !== null) return; setA(i); const ok = act[i].ok; sfx[ok ? 'correct' : 'wrong']();
+    if (a !== null) return; setA(i); const ok = act[i].ok; track('detective-step', c.id, { step: 'act', ok, choice: act[i].t }); sfx[ok ? 'correct' : 'wrong']();
     const s = [...stars, ok]; setStars(s);
     const n = s.filter(Boolean).length;
     setBest('detective', c.id, n);

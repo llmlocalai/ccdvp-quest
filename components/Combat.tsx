@@ -84,7 +84,7 @@ function ItemCard({ item, n, total, onNext, mode }: { item: Item; n: number; tot
     const ok = picked.every((p) => item.options[p].ok);
     const misHit = picked.map((p) => item.options[p].mis).filter(Boolean) as string[];
     const misBeat = struck.filter((i) => !item.options[i].ok).map((i) => item.options[i].mis).filter(Boolean) as string[];
-    const g = logItem(item.id, ok, conf, misHit, misBeat);
+    const g = logItem(item.id, ok, conf, misHit, misBeat, picked, 'combat');
     if (ok && hints > 0) addXp(-5 * hints);
     setGain(g);
     setRevealed(true);
