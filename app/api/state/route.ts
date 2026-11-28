@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { sql, ensureSchema, validId } from '@/lib/db';
+import { resolveSyncId } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const id = new URL(req.url).searchParams.get('id');
+  const id = await resolveSyncId(req);
   if (!validId(id)) return NextResponse.json({ error: 'bad id' }, { status: 400 });
   await ensureSchema();
   const rows = await sql()`SELECT state, updated_at FROM learner_state WHERE sync_id = ${id}`;
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const id = new URL(req.url).searchParams.get('id');
+  const id = await resolveSyncId(req);
   if (!validId(id)) return NextResponse.json({ error: 'bad id' }, { status: 400 });
   const body = await req.json().catch(() => null) as { state?: unknown; updatedAt?: number } | null;
   if (!body?.state || typeof body.updatedAt !== 'number') return NextResponse.json({ error: 'bad body' }, { status: 400 });

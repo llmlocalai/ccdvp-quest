@@ -7,7 +7,7 @@ import { useGame, rankOf } from '@/lib/store';
 import { useHydrated } from '@/lib/useHydrated';
 import { sfx } from '@/lib/sfx';
 import CarrierLogo from './CarrierLogo';
-import { onStatus, type SyncStatus } from '@/lib/sync';
+import { onStatus, getMe, type SyncStatus } from '@/lib/sync';
 import { useState } from 'react';
 
 const NAV = [
@@ -89,7 +89,8 @@ function Toasts() {
 
 function SyncPill() {
   const [st, setSt] = useState<SyncStatus>('idle');
-  useEffect(() => onStatus(setSt), []);
+  const [who, setWho] = useState('');
+  useEffect(() => { getMe().then((m) => setWho(m.user?.login ?? '')); return onStatus(setSt); }, []);
   const m: Record<SyncStatus, [string, string]> = { idle: ['☁ …', 'var(--dim)'], saving: ['☁ saving', 'var(--cyan)'], saved: ['☁ saved', 'var(--green)'], offline: ['☁ offline', 'var(--amber)'], error: ['☁ error', 'var(--red)'] };
-  return <Link href="/stats/" className="pill" title="Progress is saved to the database · 进度保存在数据库" style={{ color: m[st][1] }}>{m[st][0]}</Link>;
+  return <Link href="/stats/" className="pill" title="Progress is saved to the database · 进度保存在数据库" style={{ color: m[st][1] }}>{m[st][0]}{who ? ` · ${who}` : ' · sign in'}</Link>;
 }

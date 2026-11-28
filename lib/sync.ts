@@ -37,15 +37,27 @@ export async function flushEvents(keepalive = false) {
     if (r.ok) { const ids = new Set(batch.map((e) => e.id)); writeQueue(readQueue().filter((e) => !ids.has(e.id))); }
   } catch { setStatus('offline'); }
 }
-// Pull on start: if the database has a newer snapshot (another device), adopt it; otherwise upload ours.
+// Who is signed in (GitHub). Cached for the page's lifetime.
+export interface Me { configured: boolean; user: { login: string; avatar: string; gid: number } | null }
+let mePromise: Promise<Me> | null = null;
+export const getMe = () => (mePromise ??= fetch('/api/auth/me/', { cache: 'no-store' }).then((r) => r.json() as Promise<Me>).catch(() => ({ configured: false, user: null })));
+
+const ACCT_KEY = 'ccdvp-acct';
+// Pull on start. Signed in: the server keys the record by GitHub account.
+// First sign-in on a browser: adopt the account's record if it exists; otherwise upload this browser's progress.
+// After that, and when signed out: the newer snapshot wins.
 export async function pullState() {
   try {
+    const me = await getMe();
+    const acct = me.user ? String(me.user.gid) : null;
+    const switched = !!acct && localStorage.getItem(ACCT_KEY) !== acct;
     const r = await fetch(`/api/state/?id=${syncId()}`, { cache: 'no-store' });
     if (!r.ok) { setStatus('error'); return; }
     const j = await r.json() as { state: Record<string, unknown> | null; updatedAt: number };
-    if (j.state && j.updatedAt > localAt()) {
-      useGame.setState(j.state as never); localStorage.setItem(AT_KEY, String(j.updatedAt)); setStatus('saved');
-    } else { if (!localAt()) localStorage.setItem(AT_KEY, String(Date.now())); await pushState(); }
+    if (acct) localStorage.setItem(ACCT_KEY, acct); else localStorage.removeItem(ACCT_KEY);
+    if (j.state && (switched || j.updatedAt > localAt())) {
+      useGame.setState(j.state as never); localStorage.setItem(AT_KEY, String(j.updatedAt || Date.now())); setStatus('saved');
+    } else { if (!localAt() || switched) localStorage.setItem(AT_KEY, String(Date.now())); await pushState(); }
   } catch { setStatus('offline'); }
 }
 export function markLocalChange() { localStorage.setItem(AT_KEY, String(Date.now())); }
