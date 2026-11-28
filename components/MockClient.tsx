@@ -7,18 +7,32 @@ import { MOCK_BLUEPRINT, DOMAINS } from '@/content/domains';
 import { sfx } from '@/lib/sfx';
 import { Rich } from './Rich';
 import { order } from './Combat';
+import ScenarioChip from './ScenarioChip';
 
+// Blueprint-weighted, stratified by objective within each domain, multi-select kept near 25%.
 function pick(items: Item[], seed: number) {
-  const byDom: Record<string, Item[]> = {};
-  items.forEach((i) => { const d = i.id.slice(0, 2); (byDom[d] = byDom[d] ?? []).push(i); });
   let h = seed;
   const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return h / 2 ** 32; };
+  const shuf = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const out: Item[] = [];
   Object.entries(MOCK_BLUEPRINT).forEach(([d, n]) => {
-    const pool = [...(byDom[d] ?? [])].sort(() => rnd() - 0.5);
-    out.push(...pool.slice(0, n));
+    const objs: Record<string, { m: Item[]; s: Item[] }> = {};
+    items.filter((i) => i.id.startsWith(d + '.')).forEach((i) => {
+      const o = (objs[i.id.split('-')[0]] = objs[i.id.split('-')[0]] ?? { m: [], s: [] });
+      (i.select > 1 ? o.m : o.s).push(i);
+    });
+    const groups = shuf(Object.values(objs)).map((g) => ({ m: shuf(g.m), s: shuf(g.s) }));
+    let multi = 0, picked = 0, guard = 0;
+    while (picked < n && guard++ < 1000) {
+      const g = groups[guard % groups.length];
+      if (!g || (!g.m.length && !g.s.length)) { if (groups.every((x) => !x.m.length && !x.s.length)) break; continue; }
+      const wantMulti = multi < Math.round((picked + 1) * 0.25);
+      const it = (wantMulti ? g.m.shift() ?? g.s.shift() : g.s.shift() ?? g.m.shift())!;
+      if (it.select > 1) multi++;
+      out.push(it); picked++;
+    }
   });
-  return out.sort(() => rnd() - 0.5);
+  return shuf(out);
 }
 
 export default function MockClient({ items }: { items: Item[] }) {
@@ -54,8 +68,8 @@ export default function MockClient({ items }: { items: Item[] }) {
     <div className="panel corners" style={{ padding: 32 }}>
       <div className="kicker">FINAL BOSS · 终极模拟考</div>
       <h1>Full mock exam</h1>
-      <p className="dim">Blueprint-weighted (D1 12, D2 14, D3 8, D4 7, D5 8, D6 6, D7 8, D8 7), drawn from the item bank. Timed at the real pace of 120 minutes for 70 items. No feedback until the end, same as the exam.</p>
-      <p className="zh">按考试大纲权重抽题，按真实节奏计时（70 题 120 分钟），交卷前不显示对错。</p>
+      <p className="dim">Blueprint-weighted (D1 12, D2 14, D3 8, D4 7, D5 8, D6 6, D7 8, D8 7), drawn from all 230 scenario items and stratified by objective so every skill area appears. Each item is anchored to one of ten production scenarios. Timed at the real pace of 120 minutes for 70 items. No feedback until the end, same as the exam.</p>
+      <p className="zh">按考试大纲权重从 230 道场景题中抽题，并按目标分层，覆盖每个技能点。每道题都基于十个生产场景之一。按真实节奏计时（70 题 120 分钟），交卷前不显示对错。</p>
       <p className="mono">This form: <b className="cyan">{set.length} items</b> · <b className="cyan">{totalMin} minutes</b>{set.length < 70 ? ` · bank still growing, full 70 when all missions ship` : ''}</p>
       <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
         <button className="btn primary" disabled={!set.length} onClick={() => { sfx.alarm(); setLeft(totalMin * 60); setK(0); setAns({}); setFlag({}); setPhase('run'); }}>Begin exam</button>
@@ -86,13 +100,14 @@ export default function MockClient({ items }: { items: Item[] }) {
         <h2 style={{ marginTop: 24 }}>Review every item · 逐题解析</h2>
         {set.map((it, n) => (
           <div key={it.id} className="panel" style={{ marginBottom: 12, borderLeft: `3px solid ${isOk(it) ? 'var(--green)' : 'var(--red)'}` }}>
-            <div className="kicker">{n + 1}. [{it.tag}] {isOk(it) ? '✓' : '✗'}</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="kicker">{n + 1}. [{it.tag}] {isOk(it) ? '✓' : '✗'}</span><ScenarioChip id={it.scenario} /></div>
             <p style={{ lineHeight: 1.6 }}><Rich text={it.stem} /></p>
             {order(it).map((i) => { const o = it.options[i]; return (
               <div key={i} style={{ fontSize: 14.5, margin: '6px 0', color: o.ok ? '#c9f7d8' : (ans[it.id] ?? []).includes(i) ? '#ffc2cb' : 'var(--dim)' }}>
                 {o.ok ? '✓' : (ans[it.id] ?? []).includes(i) ? '✗' : '·'} {o.t}<div className="dimmer" style={{ fontSize: 13.5, marginLeft: 16 }}><Rich text={o.why} /></div>
               </div>
             ); })}
+            {it.takeaway && <div className="zhbox" style={{ marginTop: 8 }}><b>Takeaway · 要点：</b> {it.takeaway}{it.takeawayZh && <div className="zh">{it.takeawayZh}</div>}</div>}
           </div>
         ))}
       </div>
@@ -115,7 +130,7 @@ export default function MockClient({ items }: { items: Item[] }) {
         ))}
       </div>
       <motion.div key={it.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="panel corners">
-        <div className="kicker">SELECT {it.select}</div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="kicker">SELECT {it.select}</span><ScenarioChip id={it.scenario} /></div>
         <p style={{ fontSize: 16.5, lineHeight: 1.7 }}><Rich text={it.stem} /></p>
         {it.evidence?.length ? <div style={{ padding: '10px 14px', background: '#020a16', border: '1px solid var(--line-2)', borderRadius: 10, fontFamily: 'var(--mono)', fontSize: 13, lineHeight: 1.7 }}>{it.evidence.map((e, i) => <div key={i}>{'> '}{e}</div>)}</div> : null}
         <p style={{ fontWeight: 700 }}>{it.ask}</p>

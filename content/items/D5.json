@@ -1,0 +1,1647 @@
+[
+{
+"id": "D5.1-q1",
+"scenario": "S3",
+"tag": "D5 · Evaluation System Design",
+"stem": "For eight weeks, the extraction pipeline's regression suite has passed every release at 97% or higher, while reviewer complaints about wrong fields have grown each week. Most complaints concern a revised claim form that a large provider network adopted in October, which moved several fields and added two new ones. The suite was built a year ago from historical claims. The online judge last showed 91% agreement with human reviewers. The next release is scheduled for Thursday, and the team lead asks what to do first.",
+"evidence": [
+"suite composition: 0 revised-form cases",
+"complaints: 88% on revised-form claims",
+"suite pass rate: ≥ 97% for 8 weeks",
+"judge agreement at last check: 91%"
+],
+"ask": "What should the team do first?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Label recent revised-form claims and add them to the suite before Thursday.",
+"ok": true,
+"why": "A suite that always passes while production degrades lacks cases that look like production now."
+},
+{
+"t": "Raise the suite's pass threshold to 99% so weaker releases are blocked.",
+"ok": false,
+"mis": "M4",
+"why": "The suite passes at 97% without containing a single failing case type."
+},
+{
+"t": "Recalibrate the online judge, since complaints suggest scoring is off.",
+"ok": false,
+"mis": "M3",
+"why": "The judge agrees with humans; the gap is coverage."
+},
+{
+"t": "Replace the whole suite with a fresh random sample of historical claims.",
+"ok": false,
+"why": "Historical claims still lack the revised form."
+}
+],
+"reasoning": [
+[
+"Classify: a coverage gap; the suite does not resemble current production.",
+"分类：覆盖缺口；测试集与当前生产不像。"
+],
+[
+"Rule: production failures become labeled suite cases.",
+"规则：生产中的失败变成已标注的测试用例。"
+],
+[
+"Act: add revised-form cases before the release.",
+"行动：发布前加入新表单的用例。"
+]
+],
+"takeaway": "When a suite always passes and production degrades, add cases that look like production now.",
+"takeawayZh": "测试集一直通过而生产变差时，补充像当前生产的用例。"
+},
+{
+"id": "D5.1-q2",
+"scenario": "S1",
+"tag": "D5 · Evaluation System Design",
+"stem": "The support team is defining release criteria for agent changes before running the gate on a new prompt. Current production scores 95.8% overall, with billing at 94.0% and account access at 93.1%. Last quarter, a release improved the average but let the agent issue refunds above the $500 cap in a few test cases, and another produced replies citing order numbers that no tool had returned. The release committee meets Friday and wants criteria fixed in advance. Leadership wants no repeat of last quarter's surprises.",
+"evidence": [
+"production: overall 95.8%, billing 94.0%, account access 93.1%",
+"past release: refunds above cap in test cases",
+"past release: replies citing order numbers absent from tool output",
+"criteria must be set before the run"
+],
+"ask": "Which TWO criteria should be part of the release gate? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "A floor for every category, plus no category more than 2 points below current production.",
+"ok": true,
+"why": "Category floors stop averages from hiding a regression in one area."
+},
+{
+"t": "Zero failures on critical checks: valid schema, facts traceable to tools, refund cap.",
+"ok": true,
+"why": "Some behaviors are pass/fail regardless of average quality; they need hard checks."
+},
+{
+"t": "An overall average score at least 1 point above current production.",
+"ok": false,
+"why": "Averages can rise while a category or a critical rule fails."
+},
+{
+"t": "A judge preference of at least 55% for the new prompt over the old.",
+"ok": false,
+"why": "Preference does not test the refund cap or factual traceability."
+}
+],
+"reasoning": [
+[
+"Classify: setting gate criteria in advance.",
+"分类：事先确定门禁标准。"
+],
+[
+"Rule: per-category floors plus hard behavioral checks.",
+"规则：分类别下限，加硬性行为检查。"
+],
+[
+"Act: write both into the release criteria.",
+"行动：把两者都写进发布标准。"
+]
+],
+"takeaway": "Gate on per-category floors and hard behavioral checks, decided before the run.",
+"takeawayZh": "门禁用分类别下限和硬性行为检查，运行前定好。"
+},
+{
+"id": "D5.1-q3",
+"scenario": "S4",
+"tag": "D5 · Evaluation System Design",
+"stem": "Last month, an engineer improved the policy assistant by adding 60 worked examples to its prompt, copied from the regression suite because they were 'already well labeled.' This month the suite score jumped from 91% to 97%, and the team wants to report the improvement to agency leadership. Reviewers notice that caseworker complaints about the topics those examples cover fell only 8%. The suite has 1,200 questions, and the online judge on live traffic shows little change. The prompt change shipped four weeks ago.",
+"evidence": [
+"60 suite cases copied into the prompt",
+"those 60 cases: 100% correct",
+"remaining 1,140: 96.6%",
+"complaints on related topics: -8%"
+],
+"ask": "What best explains the jump, and what should change?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "The suite is contaminated by its own answers; remove the 60 from the suite, add fresh labeled cases, and re-run.",
+"ok": true,
+"why": "Cases that appear in the prompt measure memory, not capability, so they inflate the score."
+},
+{
+"t": "The prompt genuinely improved, so the team should report the 97% to leadership.",
+"ok": false,
+"why": "Live signals barely moved; the score is inflated."
+},
+{
+"t": "The suite has saturated and should be replaced with a harder benchmark.",
+"ok": false,
+"why": "The issue is leaked cases, not difficulty."
+},
+{
+"t": "The judge has drifted and must be recalibrated before trusting any score.",
+"ok": false,
+"why": "The offline suite score is not the judge's doing."
+}
+],
+"reasoning": [
+[
+"Notice the mismatch: example cases at 100%, live signals flat.",
+"注意矛盾：示例用例 100%，线上信号不变。"
+],
+[
+"Rule: eval cases used as examples stop being evals.",
+"规则：被用作示例的评测用例就不再是评测。"
+],
+[
+"Act: retire leaked cases; add fresh ones.",
+"行动：退役泄露的用例；补充新用例。"
+]
+],
+"takeaway": "Eval cases used as examples stop being evals; keep the sets apart.",
+"takeawayZh": "被当作示例的评测用例就不再是评测；两个集合要分开。"
+},
+{
+"id": "D5.1-q4",
+"scenario": "S2",
+"tag": "D5 · Evaluation System Design",
+"stem": "The research system's quality score, measured on a 500-question labeled set as 'final answer correct,' fell from 89% to 83% this month. Two changes shipped in that window: a new chunking strategy for the filings index and answer prompt v8. The team must decide which change to keep, but a single end-to-end score cannot tell which stage got worse. Each labeled question already records which filing passages contain the answer. Portfolio managers want the better configuration back within a week.",
+"evidence": [
+"eval metric: single combined score",
+"changes in window: chunking strategy, prompt v8",
+"labels include gold passages",
+"score: 89% → 83%"
+],
+"ask": "Which change to the eval design most directly resolves the decision?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Score retrieval against the gold passages separately from answer groundedness.",
+"ok": true,
+"why": "Separate stage metrics show whether chunking hurt retrieval or the prompt hurt generation."
+},
+{
+"t": "Raise the pass threshold on the combined score so regressions are caught sooner.",
+"ok": false,
+"mis": "M4",
+"why": "A stricter blended score still cannot locate the stage."
+},
+{
+"t": "Replace the labeled set with analyst thumbs-up rates from production.",
+"ok": false,
+"why": "Sparse, biased, and still a single blended signal."
+},
+{
+"t": "Have an LLM judge explain each wrong answer in free text for review.",
+"ok": false,
+"why": "Explanations are slow to aggregate and not a stage metric."
+}
+],
+"reasoning": [
+[
+"Classify: two changes and one blended score.",
+"分类：两项变更，一个混合分数。"
+],
+[
+"Rule: measure retrieval and groundedness separately.",
+"规则：检索和 groundedness 分开衡量。"
+],
+[
+"Act: add stage metrics using gold passages.",
+"行动：用标准段落加分环节指标。"
+]
+],
+"takeaway": "Measure retrieval and groundedness separately; one score hides the stage that broke.",
+"takeawayZh": "检索和 groundedness 分开衡量；一个分数会掩盖出错的环节。"
+},
+{
+"id": "D5.1-q5",
+"scenario": "S7",
+"tag": "D5 · Evaluation System Design",
+"stem": "The gateway team runs a 4,000-case regression suite on every pull request that changes a prompt, about six pull requests a day. Each run goes through the realtime API in the same organization as production traffic, consuming rate-limit headroom during business hours, and costs about $640. Results are needed within a few hours, not minutes. Every case shares an identical 6,500-token system prompt and tool block. Engineers have started skipping the suite to save money. Releases ship from the same pipeline.",
+"evidence": [
+"suite runs share production rate limits",
+"pull requests per day: ~6",
+"cost per run: ~$640",
+"system prompt: identical across cases"
+],
+"ask": "Which TWO changes best reduce cost and interference while keeping full coverage? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Run the full regression suite through the Message Batches API.",
+"ok": true,
+"why": "Evals are deferrable; batches cost half and run outside realtime limits."
+},
+{
+"t": "Cache the shared system prompt so each case reads it at the cache-read price.",
+"ok": true,
+"why": "The repeated prefix is most of each case's input; caching cuts that cost sharply."
+},
+{
+"t": "Run a random 10% of cases on each pull request and the full suite weekly.",
+"ok": false,
+"why": "Random subsets miss rare categories between full runs."
+},
+{
+"t": "Run the suite on the smallest model to reduce its token cost.",
+"ok": false,
+"why": "The suite must test the production model."
+}
+],
+"reasoning": [
+[
+"Classify: offline evals competing with production limits and budget.",
+"分类：离线评测与生产争用限额和预算。"
+],
+[
+"Rule: offline evals belong in batches, with shared prefixes cached.",
+"规则：离线评测放进批处理，共享前缀要缓存。"
+],
+[
+"Act: batch plus cache; keep the gate mandatory.",
+"行动：批处理加缓存；门禁保持强制。"
+]
+],
+"takeaway": "Offline evals belong in batches, with cached shared prefixes.",
+"takeawayZh": "离线评测放进批处理，并缓存共享前缀。"
+},
+{
+"id": "D5.1-q11",
+"scenario": "S3",
+"tag": "D5 · Evaluation System Design",
+"stem": "The extraction team evaluates every prompt change by having two reviewers read 15 outputs each and vote on whether the change is better. Each evaluation takes two days, so the team ships about one change a month. Last month a regression on multi-page itemized bills, a category neither reviewer happened to sample, reached production and corrupted 300 claims. About 90% of each output is structured JSON with fixed fields; the rest is a short free-text note explaining anomalies. The team has 2,000 historical outputs with reviewer-corrected fields.",
+"evidence": [
+"current eval: 30 hand-read outputs per change",
+"turnaround: 2 days",
+"missed category: multi-page itemized bills",
+"labeled data: 2,000 corrected outputs"
+],
+"ask": "What should the team change first?",
+"select": 1,
+"options": [
+{
+"t": "Build an automated suite: code checks for fields, a calibrated judge for the notes.",
+"ok": true,
+"why": "Many automatically graded cases beat a few hand-read ones, and code checks are the most reliable grader for fixed fields."
+},
+{
+"t": "Have more reviewers read more outputs so every category is likely to be sampled.",
+"ok": false,
+"why": "Still slow and still a sample."
+},
+{
+"t": "Use an LLM judge to grade every field, structured and free text alike.",
+"ok": false,
+"why": "Code checks are cheaper and more reliable for structured fields."
+},
+{
+"t": "Ship changes faster and rely on reviewer feedback in production instead.",
+"ok": false,
+"why": "Feedback arrives after claims are corrupted."
+}
+],
+"reasoning": [
+[
+"Classify: coverage and speed problems in offline evaluation.",
+"分类：离线评测的覆盖和速度问题。"
+],
+[
+"Rule: prefer many automatically graded cases; code checks where outputs are structured.",
+"规则：优先大量自动评分用例；结构化输出用代码检查。"
+],
+[
+"Act: build the suite from the labeled outputs.",
+"行动：用已标注输出建测试集。"
+]
+],
+"takeaway": "Prefer many automatically graded cases; code checks first.",
+"takeawayZh": "优先大量自动评分用例；先用代码检查。"
+},
+{
+"id": "D5.1-q12",
+"scenario": "S1",
+"tag": "D5 · Evaluation System Design",
+"stem": "A release candidate for the support agent raised the regression suite's average score from 0.86 to 0.88. By category, order lookups rose 4 points, shipping questions rose 3, and billing disputes fell 8. Billing disputes are only 15% of suite cases but drive most chargebacks and escalations. The CI gate checks only the overall average against 0.85, so the release passed and is scheduled for tomorrow. The product owner asks how the gate should be designed so this cannot slip through again.",
+"evidence": [
+"average: 0.86 → 0.88",
+"lookups +4, shipping +3, billing disputes -8",
+"billing disputes: 15% of cases",
+"gate: overall average ≥ 0.85"
+],
+"ask": "What gate design should the team use?",
+"select": 1,
+"options": [
+{
+"t": "Set a minimum score per category and block the release if any category falls below its floor.",
+"ok": true,
+"why": "An average lets gains in easy categories hide losses in a critical one."
+},
+{
+"t": "Raise the overall average threshold from 0.85 to 0.90 for future releases.",
+"ok": false,
+"mis": "M4",
+"why": "Still an average that can hide an 8-point drop."
+},
+{
+"t": "Weight billing disputes more heavily when computing the overall average.",
+"ok": false,
+"why": "Better weighting, but a per-category floor prevents the regression directly."
+},
+{
+"t": "Ship this release, since the overall average improved by two points.",
+"ok": false,
+"why": "A critical category regressed 8 points."
+}
+],
+"reasoning": [
+[
+"Classify: a blended metric hid a critical-slice regression.",
+"分类：混合指标掩盖了关键切片的回归。"
+],
+[
+"Rule: gate per category, with floors set by importance.",
+"规则：按类别设门禁，下限按重要性设定。"
+],
+[
+"Act: add floors and block this release.",
+"行动：加下限，阻止本次发布。"
+]
+],
+"takeaway": "Gate per category, not on the average.",
+"takeawayZh": "按类别设门禁，而不是看平均分。"
+},
+{
+"id": "D5.1-q13",
+"scenario": "S4",
+"tag": "D5 · Evaluation System Design",
+"stem": "The policy assistant's regression suite has passed at 99 to 100% for nine consecutive releases. Since a new benefit program launched on October 1, thumbs-down ratings on questions about that program have tripled, and supervisors are emailing complaints. The suite has no questions about the new program, because it was built before the launch. The online judge agrees with humans at 0.87 on existing suite cases. A teammate proposes recalibrating the judge, since 'something is off with scoring.' The next release is Friday.",
+"evidence": [
+"suite pass: 99 to 100% for 9 releases",
+"new-program complaints: 3x since Oct 1",
+"suite cases on new program: 0",
+"judge-human agreement: 0.87"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Label recent new-program questions and failures, add them to the suite, and set a floor for that category.",
+"ok": true,
+"why": "The suite is blind to the category; calibration cannot score cases that do not exist."
+},
+{
+"t": "Recalibrate the judge on fresh human labels, since scoring appears to be off.",
+"ok": false,
+"mis": "M3",
+"why": "Scoring is fine where cases exist."
+},
+{
+"t": "Raise the suite's pass threshold to 100% so any failure blocks a release.",
+"ok": false,
+"mis": "M4",
+"why": "It already passes at nearly 100%."
+},
+{
+"t": "Replace the judge with a larger model that will notice new-program errors.",
+"ok": false,
+"mis": "M3",
+"why": "No judge can grade missing cases."
+}
+],
+"reasoning": [
+[
+"Classify: green suite plus new complaints means a coverage gap.",
+"分类：测试集全绿但出现新投诉，说明覆盖缺口。"
+],
+[
+"Rule: production failures become labeled suite cases.",
+"规则：生产失败变成已标注用例。"
+],
+[
+"Act: add new-program cases with a floor.",
+"行动：加入新项目用例并设下限。"
+]
+],
+"takeaway": "Green suite plus new complaints means a coverage gap.",
+"takeawayZh": "测试集全绿又有新投诉，说明有覆盖缺口。"
+},
+{
+"id": "D5.1-q14",
+"scenario": "S1",
+"tag": "D5 · Evaluation System Design",
+"stem": "Last quarter, an engineer improved the support agent's prompt by adding six few-shot examples copied directly from the regression suite, because they were 'already well labeled.' Since then, those six suite cases score perfectly every release, and the overall suite pass rate jumped from 91% to 99%. Meanwhile, the online judge shows live conversations similar to those examples scoring 0.74, no better than before. The team is about to cite the 99% in a readiness review for launching the agent to two new regions.",
+"evidence": [
+"suite pass: 91% → 99%",
+"6 suite cases copied into the prompt",
+"those 6: perfect every release",
+"similar live conversations: 0.74, unchanged"
+],
+"ask": "What is the suite problem, and the fix?",
+"select": 1,
+"options": [
+{
+"t": "Contamination: remove the leaked cases from the prompt or retire them, and add fresh held-out cases.",
+"ok": true,
+"why": "Leaked cases measure memory, and the flat live score confirms the suite overstates quality."
+},
+{
+"t": "Saturation: the suite has become too easy, so raise the pass threshold.",
+"ok": false,
+"why": "The issue is leakage of specific cases, not difficulty."
+},
+{
+"t": "Judge drift: recalibrate the online judge against new human labels.",
+"ok": false,
+"why": "The judge is not involved in the offline score."
+},
+{
+"t": "No problem: the prompt improved and the suite reflects that improvement.",
+"ok": false,
+"why": "Live performance did not move."
+}
+],
+"reasoning": [
+[
+"Notice: offline jumped, live did not.",
+"注意：离线上升，线上未变。"
+],
+[
+"Rule: keep eval cases out of prompts and examples.",
+"规则：评测用例不能进入 prompt 和示例。"
+],
+[
+"Act: retire leaked cases, add held-out ones, re-run before the review.",
+"行动：退役泄露用例，补充留出用例，评审前重跑。"
+]
+],
+"takeaway": "Keep eval cases out of prompts and examples.",
+"takeawayZh": "评测用例不能放进 prompt 和示例。"
+},
+{
+"id": "D5.1-q15",
+"scenario": "S4",
+"tag": "D5 · Evaluation System Design",
+"stem": "The policy assistant's single end-to-end accuracy metric fell from 88% to 80% after a release that shipped two changes together: a new chunking strategy for the index and a rewritten answer prompt. The team cannot tell which change caused the drop and plans to revert both, losing the improvements each was meant to bring. Leadership asks how to make future regressions diagnosable without slowing releases much. The eval set has 600 questions with known source passages, and releases go out weekly.",
+"evidence": [
+"accuracy: 88% → 80%",
+"release: chunking change plus prompt rewrite",
+"metric: single end-to-end score",
+"eval set: 600 questions with gold passages"
+],
+"ask": "Which TWO practices would make this diagnosable? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Measure retrieval precision and recall and answer groundedness as separate metrics.",
+"ok": true,
+"why": "Gold passages make retrieval measurable alone; separate metrics show which stage regressed."
+},
+{
+"t": "Ship each change on its own through the eval gate, one at a time.",
+"ok": true,
+"why": "Isolating changes ties each metric movement to one cause."
+},
+{
+"t": "Average retrieval and groundedness into one combined score for the dashboard.",
+"ok": false,
+"why": "Combining hides which stage failed."
+},
+{
+"t": "Use caseworker thumbs-up rates as the deciding metric for releases.",
+"ok": false,
+"why": "Sparse, late, and biased."
+}
+],
+"reasoning": [
+[
+"Classify: confounded changes and a blended metric.",
+"分类：混在一起的变更，加混合指标。"
+],
+[
+"Rule: measure RAG per stage, change one thing at a time.",
+"规则：RAG 分环节衡量，每次只改一处。"
+],
+[
+"Act: stage metrics and split releases.",
+"行动：分环节指标，拆分发布。"
+]
+],
+"takeaway": "Separate stage metrics, and one change at a time.",
+"takeawayZh": "分环节衡量，每次只改一处。"
+},
+{
+"id": "D5.1-q16",
+"scenario": "S2",
+"tag": "D5 · Evaluation System Design",
+"stem": "Running the research system's 12,000-case regression suite on every pull request costs about $1,900 per run through the realtime API, and during business hours it competes with analyst traffic for rate limits. Results are needed within a few hours, because merges happen at the end of the day. Engineers have started skipping the suite to save money, and two regressions reached production last month as a result. Every case shares a 7,000-token system prompt and tool block. The CI budget is fixed for the year.",
+"evidence": [
+"cases: 12,000",
+"cost per run: ~$1,900 realtime",
+"needed within: a few hours",
+"shared prefix: 7,000 tokens"
+],
+"ask": "What change keeps the gate and cuts cost the most?",
+"select": 1,
+"options": [
+{
+"t": "Run the suite through Message Batches with the shared prefix cached.",
+"ok": true,
+"why": "Batches cost half and avoid realtime limits, and the cache discount stacks on top."
+},
+{
+"t": "Run only 500 randomly chosen cases on each pull request.",
+"ok": false,
+"why": "Random subsets miss rare categories."
+},
+{
+"t": "Run the full suite once a week instead of on every pull request.",
+"ok": false,
+"why": "Regressions ship in between."
+},
+{
+"t": "Switch the suite to the smallest model to reduce token cost.",
+"ok": false,
+"why": "It must test the production model."
+}
+],
+"reasoning": [
+[
+"Classify: a cost problem eroding gate discipline.",
+"分类：成本问题正在侵蚀门禁纪律。"
+],
+[
+"Rule: large deferrable evals belong in batches with cached prefixes.",
+"规则：大型可延后评测走批处理并缓存前缀。"
+],
+[
+"Act: batch plus cache.",
+"行动：批处理加缓存。"
+]
+],
+"takeaway": "Large evals belong in batches.",
+"takeawayZh": "大型评测放进批处理。"
+},
+{
+"id": "D5.1-q17",
+"scenario": "S3",
+"tag": "D5 · Evaluation System Design",
+"stem": "For a new document classifier in the claims pipeline, the product owner wrote the success criterion 'the model should classify documents well.' After two weeks of development, the team cannot agree whether the current version is ready: engineers point to 91% overall accuracy, while reviewers complain about two rare classes. There are 3,000 labeled documents across 12 classes; three classes have fewer than 60 examples each, and those classes route documents to the fraud team. The launch review is in ten days.",
+"evidence": [
+"criterion: 'classify documents well'",
+"overall accuracy: 91%",
+"rare fraud-routing classes: 3, under 60 examples each",
+"labeled documents: 3,000 across 12 classes"
+],
+"ask": "What should the success criteria look like?",
+"select": 1,
+"options": [
+{
+"t": "Measurable targets on the labeled set, such as per-class F1 floors plus an overall accuracy target.",
+"ok": true,
+"why": "Measurable criteria make readiness a fact, and per-class floors protect the rare fraud classes an overall number hides."
+},
+{
+"t": "A target user-satisfaction score, measured through a survey after launch.",
+"ok": false,
+"why": "Too late and too indirect."
+},
+{
+"t": "Approval from two senior reviewers after watching a live demonstration.",
+"ok": false,
+"why": "Not measurable or repeatable."
+},
+{
+"t": "Agreement with a larger model's classifications on the same documents.",
+"ok": false,
+"why": "The labeled set is ground truth, not another model."
+}
+],
+"reasoning": [
+[
+"Classify: a vague criterion that cannot settle readiness.",
+"分类：模糊的标准，无法判断是否就绪。"
+],
+[
+"Rule: criteria are specific and measurable, with per-slice targets.",
+"规则：标准要具体、可衡量，并有切片目标。"
+],
+[
+"Act: per-class F1 floors plus an overall target.",
+"行动：每类 F1 下限加总体目标。"
+]
+],
+"takeaway": "Success criteria are specific and measurable.",
+"takeawayZh": "成功标准要具体、可衡量。"
+},
+{
+"id": "D5.1-q18",
+"scenario": "S2",
+"tag": "D5 · Evaluation System Design",
+"stem": "The research system's regression suite of 800 questions was built two years ago. Every candidate prompt and model change for the past four months has scored between 99.2% and 99.8%, so the suite no longer separates good changes from mediocre ones. Meanwhile, portfolio managers' requests have shifted toward multi-company comparisons and scenario analysis, which make up 40% of traffic but only 5% of the suite. A recent change that analysts liked and one they disliked scored the same. The team wants the gate to mean something again.",
+"evidence": [
+"suite pass rate: 99.2% to 99.8% for 4 months",
+"liked vs disliked changes: same score",
+"complex requests: 40% of traffic, 5% of suite",
+"suite age: 2 years"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Refresh the suite with harder cases matching today's traffic, and retire easy ones.",
+"ok": true,
+"why": "A saturated suite cannot discriminate; harder cases that reflect current traffic restore its signal."
+},
+{
+"t": "Raise the pass threshold to 99.9% so small differences block releases.",
+"ok": false,
+"mis": "M4",
+"why": "Differences of tenths of a point on easy cases are noise, not signal."
+},
+{
+"t": "Stop running the suite entirely, since every change passes it anyway.",
+"ok": false,
+"why": "It still catches gross regressions; it needs refreshing, not removal."
+},
+{
+"t": "Replace the suite with analysts' thumbs-up rate on production reports.",
+"ok": false,
+"why": "Feedback is sparse and arrives after release."
+}
+],
+"reasoning": [
+[
+"Classify: saturation plus a traffic-mix shift.",
+"分类：测试集饱和，加上流量构成变化。"
+],
+[
+"Rule: keep suites valid over time; refresh against saturation and coverage gaps.",
+"规则：持续维护测试集有效性；针对饱和和覆盖缺口更新。"
+],
+[
+"Act: add hard current cases; retire easy ones.",
+"行动：加入当前难度更高的用例；退役简单用例。"
+]
+],
+"takeaway": "A suite everyone passes measures nothing; refresh it toward current, harder traffic.",
+"takeawayZh": "人人都能通过的测试集什么也测不出；按当前更难的流量更新它。"
+},
+{
+"id": "D5.2-q1",
+"scenario": "S9",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The hospital uses an LLM judge to gate releases of the note-generation prompt. The judge uses the same model as the note generator and a rubric that asks for an overall quality score from 1 to 5. On 300 notes labeled by clinicians as correct or incorrect, the judge agrees with clinicians 61% of the time; two clinicians agree with each other 88% of the time. The judge also gives longer notes higher scores, though clinicians rate correctness the same regardless of length.",
+"evidence": [
+"judge vs clinicians: 61% agreement",
+"clinician vs clinician: 88%",
+"mean judge score: <150 words 3.6, >400 words 4.4",
+"clinician correctness by length: flat"
+],
+"ask": "Which TWO actions should the team take before trusting the gate again? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Rewrite the rubric as observable checks with constrained verdicts, graded by a different model.",
+"ok": true,
+"why": "Observable criteria reduce vagueness and length bias, and a different model avoids self-preference."
+},
+{
+"t": "Re-measure agreement on clinician labels; keep it report-only until near 88%.",
+"ok": true,
+"why": "Calibrate before granting gating authority."
+},
+{
+"t": "Lower the gate's pass threshold so that fewer good notes are blocked.",
+"ok": false,
+"mis": "M4",
+"why": "Thresholds do not fix a judge that disagrees with clinicians."
+},
+{
+"t": "Switch the judge to the largest available model and keep it gating.",
+"ok": false,
+"mis": "M3",
+"why": "Size is not calibration."
+}
+],
+"reasoning": [
+[
+"Classify: an uncalibrated judge with length bias and self-grading.",
+"分类：未校准的 judge，有长度偏差，还给自家模型打分。"
+],
+[
+"Rule: fix bias sources, then measure against humans; gating comes last.",
+"规则：先修偏差来源，再与人工比对；门禁权最后给。"
+],
+[
+"Act: new rubric, different model, report-only until calibrated.",
+"行动：新评分标准，换模型，校准前只出报告。"
+]
+],
+"takeaway": "Fix the bias sources, then measure against humans; gating authority comes last.",
+"takeawayZh": "先修偏差来源，再与人工比对；门禁权最后给。"
+},
+{
+"id": "D5.2-q2",
+"scenario": "S1",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The support agent's quality SLI, scored by an online LLM judge, fell from 0.93 to 0.87 starting November 21, and the SLO alert paged twice this week. The agent's prompt, model, and tools have not changed since November 10. The drop is uniform across all conversation categories. The platform team upgraded the judge to a newer model on November 21 using the same rubric. The team has a September set of 400 conversations labeled by support leads, used for the judge's original calibration.",
+"evidence": [
+"judge upgrade: Nov 21",
+"agent changes: none since Nov 10",
+"SLI: 0.93 → 0.87, uniform across categories",
+"calibration set: 400 labeled conversations"
+],
+"ask": "What should the team do first?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Run the upgraded judge on the labeled set and compare its agreement before trusting the drop.",
+"ok": true,
+"why": "The timing and uniformity point at the judge. Recalibration shows whether the drop is real or a change in measurement."
+},
+{
+"t": "Roll back the agent to its October configuration, since a 6-point drop is serious.",
+"ok": false,
+"why": "Nothing in the agent changed when the drop began."
+},
+{
+"t": "Silence the burn-rate alert for a week while the new judge settles in.",
+"ok": false,
+"why": "This hides a possible real problem without checking the judge."
+},
+{
+"t": "Lower the quality SLO target by 6 points to match the new judge's scale.",
+"ok": false,
+"mis": "M4",
+"why": "A guess, not calibration."
+}
+],
+"reasoning": [
+[
+"Classify: the judge changed; the agent did not.",
+"分类：变的是 judge，agent 没变。"
+],
+[
+"Rule: re-calibrate the judge before believing what it says.",
+"规则：先重新校准 judge，再相信它的判断。"
+],
+[
+"Act: run the new judge on the labeled set.",
+"行动：在标注集上运行新 judge。"
+]
+],
+"takeaway": "When the judge changes, re-calibrate it before you believe what it says about the system.",
+"takeawayZh": "judge 变了，先重新校准，再相信它对系统的判断。"
+},
+{
+"id": "D5.2-q3",
+"scenario": "S9",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The hospital's note judge agrees with clinician A 79% of the time on whether a note is acceptable. The team planned to buy access to a stronger judge model to push agreement above 90%. Before approving the purchase, the quality lead asks a second clinician, B, to label 80 of the same notes independently: A and B agree only 81% of the time. Most disagreements concern notes that omit minor details. The rubric says 'acceptable notes are clinically complete and accurate.'",
+"evidence": [
+"judge vs clinician A: 79%",
+"clinician A vs clinician B: 81% (n=80)",
+"disagreements: mostly notes omitting minor details",
+"rubric: 'clinically complete and accurate'"
+],
+"ask": "What is the best next step?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Rewrite the rubric with observable, anchored criteria, re-label, and re-measure.",
+"ok": true,
+"why": "Human-to-human agreement is the ceiling; when clinicians disagree, the rubric is ambiguous and must be fixed first."
+},
+{
+"t": "Buy the stronger judge model, since 79% is below the 90% target.",
+"ok": false,
+"mis": "M3",
+"why": "No judge can reliably beat an 81% human ceiling on an ambiguous rubric."
+},
+{
+"t": "Average the judge's score over five runs to reduce noise in its verdicts.",
+"ok": false,
+"why": "Averaging does not fix rubric ambiguity."
+},
+{
+"t": "Have clinician A label more notes so the judge can be tuned to her preferences.",
+"ok": false,
+"why": "Tuning to one rater's style does not fix the shared ambiguity."
+}
+],
+"reasoning": [
+[
+"Compare: judge-A 79%, A-B 81%.",
+"比较：judge 与 A 79%，A 与 B 81%。"
+],
+[
+"Rule: human-human agreement is the ceiling; fix the rubric if it is low.",
+"规则：人与人一致率是上限；它偏低就先修评分标准。"
+],
+[
+"Act: anchored, observable rubric; re-measure.",
+"行动：有锚点的可观察标准；重新衡量。"
+]
+],
+"takeaway": "Human-human agreement is the ceiling; if it is low, fix the rubric before tuning the judge.",
+"takeawayZh": "人与人一致率是上限；它偏低时，先修评分标准再调 judge。"
+},
+{
+"id": "D5.2-q4",
+"scenario": "S2",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The research team gates report-template changes with a pairwise judge that compares a candidate report with the current one and picks the better. A labeled set of 200 pairs from senior analysts shows the judge agrees with them 58% of the time. The judge picks the first-shown report 77% of the time; analysts pick it 50% of the time. Today's candidate release also includes a fix for a citation-numbering bug that the team can verify with code. The release is scheduled for today.",
+"evidence": [
+"judge-analyst agreement: 58%",
+"first-position preference: judge 77%, analysts 50%",
+"labeled pairs: 200",
+"citation bug: verifiable with code checks"
+],
+"ask": "Which action should the team take first?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Swap orders, re-measure, withhold gating, and decide today with labels and code checks.",
+"ok": true,
+"why": "Control the bias and recalibrate before trusting the judge; today's decision can rest on what can be verified."
+},
+{
+"t": "Replace pairwise comparison with absolute 1 to 5 scoring and keep the gate active.",
+"ok": false,
+"why": "A format change does not establish calibration."
+},
+{
+"t": "Swap to a larger judge model and ship today's candidate if it passes.",
+"ok": false,
+"mis": "M3",
+"why": "Size is not evidence of agreement."
+},
+{
+"t": "Raise the win-rate gate to 70% so the judge's first-position advantage is offset.",
+"ok": false,
+"mis": "M4",
+"why": "An uncalibrated judge stays uncalibrated at any threshold."
+}
+],
+"reasoning": [
+[
+"Classify: position bias and low agreement in a gating judge.",
+"分类：负责门禁的 judge 有位置偏差，一致率低。"
+],
+[
+"Rule: control bias, re-measure, withhold authority.",
+"规则：控制偏差，重新衡量，暂收门禁权。"
+],
+[
+"Act: swap orders; decide today with verifiable checks.",
+"行动：交换顺序；今天用可验证的检查做决定。"
+]
+],
+"takeaway": "Control the bias, re-measure, withhold authority; decide meanwhile with what you can verify.",
+"takeawayZh": "控制偏差，重新衡量，暂收门禁权；同时用能验证的东西做决定。"
+},
+{
+"id": "D5.2-q11",
+"scenario": "S1",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "A new LLM judge for the support agent's replies passes 96% of candidate responses. On 200 conversations labeled by support leads, the judge agrees with the human verdict only 58% of the time, barely above chance for a pass/fail decision. Two support leads who labeled the same conversations independently agree with each other 83% of the time. The manager wants the judge to gate releases starting next week because it is cheap and fast, and human review is a bottleneck.",
+"evidence": [
+"judge pass rate: 96%",
+"judge-human agreement: 58%",
+"human-human agreement: 83%",
+"proposal: gate releases next week"
+],
+"ask": "What should happen before the judge gates releases?",
+"select": 1,
+"options": [
+{
+"t": "Fix the rubric and bias controls, re-measure agreement, and gate only once it meets a target.",
+"ok": true,
+"why": "At 58% the judge is near a coin flip while humans reach 83%; it earns gating authority only through measured agreement."
+},
+{
+"t": "Gate now, but lower the judge's pass threshold so it catches more failures.",
+"ok": false,
+"mis": "M4",
+"why": "A threshold does not fix disagreement with humans."
+},
+{
+"t": "Switch to a larger judge model and start gating once it is deployed.",
+"ok": false,
+"mis": "M3",
+"why": "Size is not agreement."
+},
+{
+"t": "Gate now, since a fast automated gate beats slow human review.",
+"ok": false,
+"mis": "M11",
+"why": "A near-random gate blocks good releases and passes bad ones."
+}
+],
+"reasoning": [
+[
+"Compare: judge 58% vs human ceiling 83%.",
+"比较：judge 58%，人工上限 83%。"
+],
+[
+"Rule: calibrate before gating.",
+"规则：先校准，再门禁。"
+],
+[
+"Act: fix rubric and biases, re-measure.",
+"行动：修正标准和偏差，重新衡量。"
+]
+],
+"takeaway": "A judge earns gating authority by agreeing with humans.",
+"takeawayZh": "judge 要与人工一致，才能拥有门禁权。"
+},
+{
+"id": "D5.2-q12",
+"scenario": "S4",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The policy team uses a pairwise judge to compare answers from the current prompt and a candidate prompt on 400 questions. The candidate wins 71% of comparisons, and the team plans to ship it tomorrow. Reviewing the harness, an engineer notices the candidate's answer is always shown to the judge first, labeled 'Response A.' A spot check also shows the candidate's answers are about 35% longer on average. Human spot checks on 20 pairs found no clear quality difference between the prompts.",
+"evidence": [
+"candidate win rate: 71%",
+"candidate always shown first",
+"candidate answers: ~35% longer",
+"human spot check: no clear difference on 20 pairs"
+],
+"ask": "Which TWO controls should be applied before trusting the result? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Score each pair in both orders, or randomize order, to control position bias.",
+"ok": true,
+"why": "A first-position preference alone could produce this win rate."
+},
+{
+"t": "Check scores against answer length to control for length bias.",
+"ok": true,
+"why": "Judges often prefer longer answers; length must be controlled."
+},
+{
+"t": "Use the same model that generated the answers as the judge.",
+"ok": false,
+"why": "This adds self-preference bias."
+},
+{
+"t": "Accept the 71% result, since it is well above the 50% expected by chance.",
+"ok": false,
+"why": "Known biases could produce the whole margin."
+}
+],
+"reasoning": [
+[
+"Spot the confounds: fixed order and longer answers.",
+"找出混杂因素：固定顺序和更长的答案。"
+],
+[
+"Rule: control position, length, and self-preference.",
+"规则：控制位置、长度和自我偏好偏差。"
+],
+[
+"Act: swap orders, check length, re-run.",
+"行动：交换顺序，检查长度，重新运行。"
+]
+],
+"takeaway": "Control position, length, and self-preference bias.",
+"takeawayZh": "控制位置、长度和自我偏好偏差。"
+},
+{
+"id": "D5.2-q13",
+"scenario": "S9",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The rubric for the hospital's note judge says only 'Rate the overall quality of this note from 1 to 10.' When the team runs the same 100 notes through the judge twice, 34 of them get different scores, some differing by up to four points. The judge returns a paragraph of opinion, and a regular expression extracts the first number it finds. Release decisions depend on whether the average moves by more than half a point. The judge already uses one of the strongest models available.",
+"evidence": [
+"rubric: 'overall quality 1 to 10'",
+"scores changing between runs: 34 of 100",
+"max difference: 4 points",
+"score extracted by regex from free text"
+],
+"ask": "What rubric change helps most?",
+"select": 1,
+"options": [
+{
+"t": "Score observable criteria on a constrained scale, with the judge reasoning before it gives each verdict.",
+"ok": true,
+"why": "Observable criteria, a small scale, structured output, and reasoning first make verdicts repeatable."
+},
+{
+"t": "Run each note five times and average the scores to reduce variance.",
+"ok": false,
+"why": "Five times the cost, and the vague rubric stays."
+},
+{
+"t": "Raise the judge's temperature so it explores different interpretations.",
+"ok": false,
+"why": "This increases variance."
+},
+{
+"t": "Switch to a 1 to 100 scale so the judge can express finer differences.",
+"ok": false,
+"why": "Finer scales on vague rubrics add noise."
+}
+],
+"reasoning": [
+[
+"Classify: unreliable scoring from a vague rubric and free-text parsing.",
+"分类：模糊标准和自由文本解析导致评分不可靠。"
+],
+[
+"Rule: observable criteria and constrained, structured output.",
+"规则：可观察的条目，加受约束的结构化输出。"
+],
+[
+"Act: rewrite the rubric.",
+"行动：重写评分标准。"
+]
+],
+"takeaway": "Observable, constrained rubrics make judges repeatable.",
+"takeawayZh": "可观察、受约束的评分标准让 judge 可重复。"
+},
+{
+"id": "D5.2-q14",
+"scenario": "S4",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The policy assistant's answer judge agrees with expert reviewers 77% of the time on 300 labeled answers. When two expert reviewers label the same 300 answers independently, they agree with each other 80% of the time. Most disagreements, among humans and between the judge and humans, involve borderline answers that are partly correct. A reviewer in the readiness meeting says 77% is too low for a gate and asks for a better judge model. The team has budget for either a rubric revision or a judge model upgrade, not both.",
+"evidence": [
+"judge-human agreement: 77%",
+"human-human agreement: 80%",
+"disagreements: mostly partly correct answers",
+"budget: rubric revision or model upgrade"
+],
+"ask": "How should the team read the 77%?",
+"select": 1,
+"options": [
+{
+"t": "It is near the human ceiling, so a clearer rubric for borderline cases will help more than a new judge.",
+"ok": true,
+"why": "Expert agreement sets the ceiling; ambiguity in borderline cases is fixed in the rubric."
+},
+{
+"t": "It is too low for gating, so the budget should go to a larger judge model.",
+"ok": false,
+"mis": "M3",
+"why": "The judge is within 3 points of the human ceiling."
+},
+{
+"t": "It is too low for gating, so the pass threshold should be lowered.",
+"ok": false,
+"mis": "M4",
+"why": "Threshold is unrelated to agreement."
+},
+{
+"t": "It cannot be interpreted until a third expert labels the answers.",
+"ok": false,
+"why": "Two experts already give a baseline."
+}
+],
+"reasoning": [
+[
+"Compare to the ceiling: 77% vs 80%.",
+"与上限比较：77% 对 80%。"
+],
+[
+"Rule: human agreement is the ceiling; fix ambiguity in the rubric.",
+"规则：人工一致率是上限；歧义在评分标准中解决。"
+],
+[
+"Act: spend on rubric clarity.",
+"行动：把预算花在明确评分标准上。"
+]
+],
+"takeaway": "Measure human-to-human agreement first; it is the ceiling.",
+"takeawayZh": "先测人与人的一致率；它就是上限。"
+},
+{
+"id": "D5.2-q15",
+"scenario": "S7",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The gateway team upgraded the model behind the online judge for the summarization feature, keeping the same rubric and prompt. The following week, the judge's pass rate on production traffic rose from 0.82 to 0.91, comfortably above the release gate threshold of 0.85. Tenant complaints, thumbs-down rates, and support tickets were all unchanged over the same period. Two releases passed the gate since the upgrade, and the product team wants to announce a quality improvement to tenants. Tenants pay for quality tiers.",
+"evidence": [
+"judge model upgraded; rubric unchanged",
+"judge pass rate: 0.82 → 0.91",
+"complaints and thumbs-down: unchanged",
+"releases gated since upgrade: 2"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Recalibrate the upgraded judge against human labels and reset the threshold before it keeps gating.",
+"ok": true,
+"why": "A judge model change can shift verdicts with no change in outputs; flat user signals suggest the measurement moved."
+},
+{
+"t": "Announce the improvement, since the pass rate rose by nine points.",
+"ok": false,
+"why": "User signals did not move."
+},
+{
+"t": "Raise the gate threshold to 0.95 to offset the new judge's higher scores.",
+"ok": false,
+"why": "A guessed adjustment is not calibration."
+},
+{
+"t": "Revert permanently to the old judge model to keep scores comparable.",
+"ok": false,
+"why": "Recalibration lets you keep the better judge with a valid threshold."
+}
+],
+"reasoning": [
+[
+"Notice: judge score up, user signals flat.",
+"注意：judge 分数上升，用户信号不变。"
+],
+[
+"Rule: any judge change requires recalibration.",
+"规则：judge 的任何变化都需要重新校准。"
+],
+[
+"Act: recalibrate, then reset the threshold.",
+"行动：重新校准，再设阈值。"
+]
+],
+"takeaway": "Judge model changes require recalibration.",
+"takeawayZh": "judge 换模型必须重新校准。"
+},
+{
+"id": "D5.2-q16",
+"scenario": "S2",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The research team uses the same Claude model to write report sections and to judge them, because it was the simplest setup. On a 250-case sample labeled by senior analysts, the judge rates its own model's sections about 0.6 points higher on a 5-point scale than analysts do. When the same judge grades sections written by a different model, its scores match analysts closely. The team is about to use this judge to compare its own model against a vendor's model for a procurement decision next month.",
+"evidence": [
+"generator and judge: same model",
+"own outputs: +0.6 vs analysts",
+"other model's outputs: close to analysts",
+"upcoming use: procurement comparison"
+],
+"ask": "What is the recommended control?",
+"select": 1,
+"options": [
+{
+"t": "Grade with a different model than the generator, and keep calibrating against analyst labels.",
+"ok": true,
+"why": "The evidence shows self-preference bias; a different grading model is the documented control."
+},
+{
+"t": "Subtract a fixed 0.6 points from every score the judge gives its own model.",
+"ok": false,
+"why": "An ad hoc correction that may not hold across tasks."
+},
+{
+"t": "Use a larger model from the same family as the judge for the comparison.",
+"ok": false,
+"mis": "M3",
+"why": "A same-family model may share the bias."
+},
+{
+"t": "Remove model names from the judge prompt so it cannot recognize its own work.",
+"ok": false,
+"why": "The bias comes from style, not names."
+}
+],
+"reasoning": [
+[
+"Classify: self-preference bias.",
+"分类：自我偏好偏差。"
+],
+[
+"Rule: grade with a different model; calibrate against humans.",
+"规则：用不同模型评分；用人工校准。"
+],
+[
+"Act: swap the judge before procurement.",
+"行动：采购比较前更换 judge。"
+]
+],
+"takeaway": "Judge with a different model to avoid self-preference.",
+"takeawayZh": "用不同模型做 judge，避免自我偏好。"
+},
+{
+"id": "D5.3-q1",
+"scenario": "S3",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The extraction team is A/B testing two prompts on live claims for two weeks. Reviewers correct wrong fields in the review screen, and every correction is logged per field with a document hash. Thumbs-up and thumbs-down buttons exist but are clicked on only 4% of documents, and two provider groups account for 70% of those clicks. The service handles about 60,000 documents a week. The team must choose the test's primary metric before it starts. Results drive which prompt ships to all providers.",
+"evidence": [
+"corrections: logged per field with document hash",
+"thumbs coverage: 4% of documents",
+"two groups: 70% of clicks",
+"volume: ~60,000 documents/week"
+],
+"ask": "Which primary metric best fits this test?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Per-field accuracy of extracted values, computed from logged corrections and a labeled sample.",
+"ok": true,
+"why": "Extraction succeeds or fails field by field, and corrections provide high-volume labels from normal work."
+},
+{
+"t": "Thumbs-up rate, since it is direct feedback from the people who use the output.",
+"ok": false,
+"why": "Sparse and dominated by two groups."
+},
+{
+"t": "Average output length, since complete extractions tend to be longer.",
+"ok": false,
+"why": "Length is a behavior signal, not accuracy."
+},
+{
+"t": "An LLM judge's overall quality score on each document's extraction.",
+"ok": false,
+"why": "Field-level ground truth is available and more direct."
+}
+],
+"reasoning": [
+[
+"Classify the task type: extraction.",
+"判断任务类型：抽取。"
+],
+[
+"Rule: extraction gets per-field accuracy; corrections are labels.",
+"规则：抽取用逐字段准确率；人工修正就是标注。"
+],
+[
+"Act: compute per-field accuracy as primary.",
+"行动：以逐字段准确率为主要指标。"
+]
+],
+"takeaway": "Extraction gets per-field accuracy; corrections are your labels.",
+"takeawayZh": "抽取任务用逐字段准确率；人工修正就是你的标注。"
+},
+{
+"id": "D5.3-q2",
+"scenario": "S1",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The support team will A/B test a new agent version for two weeks across about 40,000 conversations. Many customers contact support several times about the same issue, and a single account often has several open conversations. The current cost per conversation is $0.031 and the refusal rate is 0.6%. Leadership wants to know whether the new version resolves more issues without raising cost or refusals. The test design must be fixed before it starts. The agent runs on the first-party API with prompt caching.",
+"evidence": [
+"test: 2 weeks, ~40,000 conversations",
+"customers: often several conversations per account",
+"cost per conversation: $0.031",
+"refusal rate: 0.6%"
+],
+"ask": "Which TWO design decisions should be fixed before the test starts? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Primary: resolved without reopening in 7 days; guardrails on cost and refusals.",
+"ok": true,
+"why": "An agentic support task is measured by its outcome, and guardrails catch cost and refusal regressions."
+},
+{
+"t": "Randomize by customer account, so each account's conversations share a variant.",
+"ok": true,
+"why": "Randomizing by conversation would mix variants for one customer's issue and blur the result."
+},
+{
+"t": "Pick the primary metric after the test, based on which metrics moved most.",
+"ok": false,
+"why": "Post-hoc metric choice lets noise look like a win."
+},
+{
+"t": "Use average reply length as the primary metric, since fuller replies resolve more.",
+"ok": false,
+"why": "Length is not resolution."
+}
+],
+"reasoning": [
+[
+"Classify: an A/B test needing metric and randomization unit set in advance.",
+"分类：A/B 测试，需事先确定指标和随机单位。"
+],
+[
+"Rule: pre-register task-matched primary and guardrail metrics; randomize by the unit people interact in.",
+"规则：预先确定与任务匹配的主要和护栏指标；按用户交互的单位随机分组。"
+],
+[
+"Act: resolution primary, guardrails, randomize by account.",
+"行动：以解决率为主要指标，设护栏，按账户随机。"
+]
+],
+"takeaway": "Pre-register task-matched primary and guardrail metrics, and randomize by the unit people work in.",
+"takeawayZh": "预先确定与任务匹配的主要和护栏指标，并按用户实际交互的单位随机分组。"
+},
+{
+"id": "D5.3-q3",
+"scenario": "S4",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The policy team ran an A/B test of prompt v15 against v14 for two weeks. With v15, thumbs-up rose from 71% to 76%, answers became 30% shorter, and p95 latency fell by 2 seconds. Groundedness, scored by a calibrated judge on a 5% sample, fell from 92% to 85%. Only 3% of answers receive any thumbs rating. The product manager argues v15 wins on three of four signals and should ship. The assistant answers about 25,000 questions a day. Caseworkers act on these answers.",
+"evidence": [
+"thumbs coverage: 3% of answers",
+"thumbs-up: 71% → 76%",
+"length: -30%; p95 latency: -2 s",
+"groundedness (calibrated, 5% sample): 92% → 85%"
+],
+"ask": "How should the team interpret these results?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "v15 regressed: groundedness fell, while thumbs, length, and latency are secondary signals.",
+"ok": true,
+"why": "For a retrieval-grounded task, groundedness is the metric that matches the task; the others are sparse feedback or behavior."
+},
+{
+"t": "v15 is a success, because three of the four measured signals improved.",
+"ok": false,
+"why": "Counting signals ignores which one measures the task."
+},
+{
+"t": "The results conflict, so re-run the test with thumbs-up as the primary metric.",
+"ok": false,
+"why": "Thumbs coverage is 3% and biased."
+},
+{
+"t": "Shorter answers are less grounded by nature, so ignore the groundedness metric.",
+"ok": false,
+"why": "Groundedness is the task's quality measure."
+}
+],
+"reasoning": [
+[
+"Classify the task: retrieval-grounded answering.",
+"判断任务：基于检索的问答。"
+],
+[
+"Rule: judge a change by the metric that matches the task.",
+"规则：用与任务匹配的指标评判变更。"
+],
+[
+"Act: treat v15 as a regression.",
+"行动：判定 v15 为回归。"
+]
+],
+"takeaway": "Judge a change by the metric that matches the task, not by how many signals look good.",
+"takeawayZh": "用与任务匹配的指标判断变更，而不是看多少信号看起来不错。"
+},
+{
+"id": "D5.3-q4",
+"scenario": "S8",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The close agent's quality dashboard averages a judge's 1-to-5 score for each step the agent takes, currently 4.6. Yet controllers reject 18% of the agent's final adjusting-entry drafts, mostly because the totals do not reconcile. The workflow runs about 900 entity reconciliations a month, and controllers are senior accountants who reject drafts with wrong totals. Leadership asks why the dashboard looks healthy while rework keeps growing. Each rejected draft costs a controller about 40 minutes of rework, and the rework queue has doubled since spring.",
+"evidence": [
+"average step score: 4.6/5",
+"controller rejections: 18%",
+"rejection reason: totals do not reconcile",
+"runs per month: ~900"
+],
+"ask": "Which metric should become the primary online quality metric for this workflow?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Task success: share of runs reaching an approved draft that reconciles.",
+"ok": true,
+"why": "An agentic task is measured by its end state; step scores can be good while the outcome fails."
+},
+{
+"t": "The average step score, with a higher target of 4.8 out of 5.",
+"ok": false,
+"why": "Steps can look good while the end state fails."
+},
+{
+"t": "The number of tool calls per run, as a proxy for thoroughness.",
+"ok": false,
+"why": "Tool-call count is behavior, not success."
+},
+{
+"t": "The share of steps that receive a judge score of 5 out of 5.",
+"ok": false,
+"why": "Still a step-level metric."
+}
+],
+"reasoning": [
+[
+"Classify: step scores look good while outcomes fail.",
+"分类：步骤评分好看，结果却失败。"
+],
+[
+"Rule: agentic tasks are measured by the end state.",
+"规则：agent 任务按最终状态衡量。"
+],
+[
+"Act: make task success primary.",
+"行动：以任务成功为主要指标。"
+]
+],
+"takeaway": "Agentic tasks are measured by the end state.",
+"takeawayZh": "agent 任务按最终状态衡量。"
+},
+{
+"id": "D5.3-q11",
+"scenario": "S3",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The extraction service pulls 40 fields from each claim, about 60,000 documents a week. The team's online quality metric is thumbs-up rate, currently 81%, but only 3% of users ever click. Reviewers correct extracted fields in the review screen about 2,000 times a day, and those corrections are saved to the claim but not logged as quality signals. Leadership wants a reliable weekly quality number and early warning when extraction degrades. Reviewers already use the screen daily. The review screen already captures every edit.",
+"evidence": [
+"thumbs-up: 81% from 3% of users",
+"field corrections: ~2,000/day, not logged as signals",
+"fields per document: 40",
+"volume: ~60,000 documents/week"
+],
+"ask": "Which TWO changes improve online measurement? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Use per-field accuracy or F1 as the primary extraction quality metric.",
+"ok": true,
+"why": "Extraction fails field by field; per-field metrics show which field degraded."
+},
+{
+"t": "Log every reviewer field correction as a labeled quality signal.",
+"ok": true,
+"why": "Corrections are free, high-quality labels."
+},
+{
+"t": "Keep thumbs-up as primary and add a pop-up asking for feedback.",
+"ok": false,
+"why": "Still sparse and biased."
+},
+{
+"t": "Track average output length as an early-warning quality signal.",
+"ok": false,
+"why": "Length says little about accuracy."
+}
+],
+"reasoning": [
+[
+"Classify: metric mismatched to the task; free labels wasted.",
+"分类：指标与任务不匹配；免费标注被浪费。"
+],
+[
+"Rule: match metrics to task type; use implicit labels.",
+"规则：指标匹配任务类型；利用隐式标注。"
+],
+[
+"Act: per-field F1 from logged corrections.",
+"行动：用修正记录计算逐字段 F1。"
+]
+],
+"takeaway": "Match the metric to the task; log corrections.",
+"takeawayZh": "指标匹配任务；记录修正。"
+},
+{
+"id": "D5.3-q12",
+"scenario": "S7",
+"tag": "D5 · Online Quality Measurement",
+"stem": "An A/B test compared two prompts for the gateway's email-drafting feature for 10 days. Afterward, the team looked at 14 metrics and chose 'draft length satisfaction' as the primary metric, because prompt B won on it. B's cost per request was 22% higher, and its refusal rate rose from 0.5% to 0.8%; neither was flagged. B was declared the winner and is scheduled to roll out to all tenants on Monday. Both prompts used the same model. A reviewer questions how the decision was made.",
+"evidence": [
+"metrics examined after the test: 14",
+"primary chosen after seeing results",
+"B: cost +22%, refusals 0.5% → 0.8%",
+"rollout: Monday"
+],
+"ask": "What went wrong?",
+"select": 1,
+"options": [
+{
+"t": "The primary and guardrail metrics were not fixed before the test, and guardrails were ignored.",
+"ok": true,
+"why": "Picking the metric after seeing results lets noise look like a win; guardrails exist to catch cost and refusal costs."
+},
+{
+"t": "Ten days was too long for the test and let seasonal effects creep in.",
+"ok": false,
+"why": "Duration is not the problem."
+},
+{
+"t": "A/B tests are not valid for language model features with variable outputs.",
+"ok": false,
+"why": "They are valid when designed properly."
+},
+{
+"t": "The test needed more thumbs-up feedback to reach statistical significance.",
+"ok": false,
+"why": "Not the design flaw."
+}
+],
+"reasoning": [
+[
+"Classify: metric chosen after the fact.",
+"分类：指标是事后挑选的。"
+],
+[
+"Rule: pre-register primary and guardrail metrics.",
+"规则：预先确定主要指标和护栏指标。"
+],
+[
+"Act: pause rollout; re-run properly.",
+"行动：暂停上线；按规范重测。"
+]
+],
+"takeaway": "Pre-register primary and guardrail metrics.",
+"takeawayZh": "预先确定主要指标和护栏指标。"
+},
+{
+"id": "D5.3-q13",
+"scenario": "S9",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The documentation service's online judge samples 1% of notes uniformly, about 1,000 notes a week. One critical note type, pediatric medication reconciliation, is 0.2% of volume, so the judge sees about two of those notes a week. A regression in that note type went unnoticed for a month and was found only when a pharmacist raised it. Judging of pediatric notes is allowed under the hospital's review policy. Leadership asks how to catch regressions in rare but critical note types within days.",
+"evidence": [
+"sampling: uniform 1%",
+"pediatric med reconciliation: 0.2% of volume (~2 judged/week)",
+"regression undetected: ~1 month",
+"policy: judging allowed for this type"
+],
+"ask": "Which sampling change is best?",
+"select": 1,
+"options": [
+{
+"t": "Stratify by note type and specialty, and oversample critical rare types.",
+"ok": true,
+"why": "Stratified sampling gives each critical type enough samples to detect a regression quickly without judging everything."
+},
+{
+"t": "Raise the uniform sampling rate from 1% to 5% of all notes.",
+"ok": false,
+"why": "Mostly adds common types; pediatric samples rise only to about ten a week."
+},
+{
+"t": "Judge 100% of notes so that no regression can ever be missed.",
+"ok": false,
+"why": "Expensive and unnecessary."
+},
+{
+"t": "Rely on clinician feedback to catch problems in rare note types.",
+"ok": false,
+"why": "This regression went unreported for a month."
+}
+],
+"reasoning": [
+[
+"Classify: uniform sampling starves rare types.",
+"分类：均匀采样让罕见类型几乎采不到。"
+],
+[
+"Rule: stratify and oversample rare critical categories.",
+"规则：分层，并对罕见关键类别过采样。"
+],
+[
+"Act: per-type sample targets.",
+"行动：设定各类型采样目标。"
+]
+],
+"takeaway": "Stratify and oversample critical rare categories.",
+"takeawayZh": "分层采样，对关键罕见类别过采样。"
+},
+{
+"id": "D5.3-q14",
+"scenario": "S1",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The support agent handles account-recovery requests that should end in one of two states: the customer regains access with identity verified, or the case is escalated to a human with the reason recorded. The team measures quality with a judge that scores the agent's final message for clarity and tone, averaging 4.6 out of 5. A sample audit shows 18% of recovery conversations end with the customer still locked out and no escalation opened. Leadership asks why the dashboard looks healthy.",
+"evidence": [
+"judge scores final message: avg 4.6/5",
+"audit: 18% still locked out, no escalation",
+"expected end states: access restored, or escalated with reason",
+"recovery requests: ~2,500/day"
+],
+"ask": "Which primary metric fits this workflow?",
+"select": 1,
+"options": [
+{
+"t": "Task success: whether access was restored or a proper escalation was opened.",
+"ok": true,
+"why": "Agents succeed or fail at the end state; message scores miss the 18% failure."
+},
+{
+"t": "The average clarity score of the final message, with a higher threshold.",
+"ok": false,
+"why": "A clear message can describe a failed task."
+},
+{
+"t": "The number of tool calls per conversation, as a proxy for effort.",
+"ok": false,
+"why": "Behavior, not success."
+},
+{
+"t": "The groundedness of the final message against account data.",
+"ok": false,
+"why": "A grounded message can accompany a failed recovery."
+}
+],
+"reasoning": [
+[
+"Classify: the metric scores narration, not outcome.",
+"分类：指标在给叙述打分，而不是结果。"
+],
+[
+"Rule: agentic tasks are measured by end-state success.",
+"规则：agent 任务按最终状态成功与否衡量。"
+],
+[
+"Act: check account state and escalations programmatically.",
+"行动：以程序方式检查账户状态和转人工记录。"
+]
+],
+"takeaway": "Agentic tasks are measured by task success.",
+"takeawayZh": "agent 任务按任务成功衡量。"
+}
+]

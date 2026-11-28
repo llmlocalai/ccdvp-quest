@@ -1,0 +1,1171 @@
+[
+{
+"id": "D4.1-q1",
+"scenario": "S8",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "In the close agent, a supervisor agent reads an entity's trial-balance lines and passes a prose summary of them to a reconciliation-checker agent, which flags mismatches. This week, 11 of 160 entity runs passed the checker even though their ledgers had real mismatches, which auditors later found. Traces show every component returned without errors. The team has been debating whether the checker's prompt is too lenient, and two engineers want to switch the checker to a larger model. Entities vary from 4 to 52 lines.",
+"evidence": [
+"failing runs: supervisor summary stop_reason max_tokens, 11 of 11",
+"passing runs: supervisor summary end_turn, 149 of 149",
+"lines in failing runs: 38 to 52; passing: 4 to 35",
+"checker prompt: unchanged for 3 months"
+],
+"ask": "Which change most directly fixes the problem?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Pass line items to the checker as schema-validated structured data, not a prose summary.",
+"ok": true,
+"why": "Every failure has a truncated summary, so the checker never saw the later lines. Structured, validated handoff removes the lossy, length-bound step."
+},
+{
+"t": "Switch the checker to a larger model so it catches more mismatches.",
+"ok": false,
+"why": "The checker cannot flag lines it never received."
+},
+{
+"t": "Tighten the checker's prompt so it is stricter about possible mismatches.",
+"ok": false,
+"mis": "M5",
+"why": "The prompt is not the first bad hop; the input is truncated."
+},
+{
+"t": "Run the checker twice on each entity and flag any disagreement between the runs.",
+"ok": false,
+"why": "Both runs see the same truncated summary."
+}
+],
+"reasoning": [
+[
+"Find the first bad hop: the supervisor summary stops at max_tokens in every failure.",
+"找第一个出错的环节：每次失败中 supervisor 摘要都因 max_tokens 截断。"
+],
+[
+"Rule: the origin is the first hop that turns good input into bad output, and it must explain the count.",
+"规则：源头是第一个把好输入变坏的环节，且必须能解释失败数量。"
+],
+[
+"Act: replace prose with validated structure.",
+"行动：用校验过的结构取代文字。"
+]
+],
+"takeaway": "Find the first hop that turns good input into bad output, and confirm it explains the count.",
+"takeawayZh": "找到第一个把好输入变坏的环节，并确认它能解释失败数量。"
+},
+{
+"id": "D4.1-q2",
+"scenario": "S1",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "After a refactor of the support agent's harness shipped last night, every conversation that uses a tool fails on its second model call with HTTP 400 invalid_request_error. First calls succeed. The refactor touched the message builder and also reformatted several tool schemas, and the on-call engineer suspects the schemas. A captured failing request shows the user message on the second call. About 70% of conversations use at least one tool, so most customers are affected. Customers see a generic error message.",
+"evidence": [
+"call 1: 200, stop_reason tool_use",
+"call 2: 400 in 100% of conversations with tools",
+"call 2 user message: [text 'Here are the results:', tool_result id=toolu_...]",
+"tool schemas: reformatted in the same refactor"
+],
+"ask": "What is the most likely origin of the 400s?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Harness message construction: text is placed before the tool_result block, but results must come first.",
+"ok": true,
+"why": "Deterministic 400s on follow-up calls point to message structure, and the captured message shows text ahead of the result."
+},
+{
+"t": "The reformatted tool schemas, which the API now rejects on every call.",
+"ok": false,
+"why": "First calls with the same schemas succeed."
+},
+{
+"t": "A transient API problem that retries with backoff will clear within minutes.",
+"ok": false,
+"mis": "M1",
+"why": "A 100% deterministic 400 is not transient."
+},
+{
+"t": "The model returning malformed tool_use blocks after a silent model update.",
+"ok": false,
+"why": "Call 1 returns a valid tool_use; the error is in the request your harness builds."
+}
+],
+"reasoning": [
+[
+"Classify: deterministic 400s only on follow-up calls.",
+"分类：只在后续调用上稳定出现的 400。"
+],
+[
+"Rule: tool_result blocks come first in the user message; text after.",
+"规则：tool_result 放在 user 消息最前，文字在后。"
+],
+[
+"Act: fix the message builder; schemas are a distractor.",
+"行动：修复消息构造；schema 是干扰信息。"
+]
+],
+"takeaway": "Deterministic 400s on follow-up calls usually mean message structure; results first, text after.",
+"takeawayZh": "后续调用稳定出现 400，通常是消息结构问题；结果在前，文字在后。"
+},
+{
+"id": "D4.1-q3",
+"scenario": "S4",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "Audit asked the agency to explain 140 wrong answers the policy assistant gave last month. Engineers have been regenerating each wrong answer today to debug it, but many regenerated answers come out correct, and the team is close to calling the failures 'random.' Stored traces from the original answers include retrieved chunk IDs and gold labels for which chunk was needed. The index was rebuilt two weeks ago, and generation is non-deterministic. The assistant answers about 25,000 questions a day.",
+"evidence": [
+"stored traces of wrong answers: needed chunk absent in 74%",
+"stored traces of right answers: needed chunk present in 98%",
+"regenerated runs use today's index and a new sample",
+"index rebuilt: 2 weeks ago"
+],
+"ask": "Which TWO conclusions are supported by the evidence? (Select 2)",
+"select": 2,
+"pattern": "P1",
+"options": [
+{
+"t": "Regenerating hides the failure; the stored traces are the evidence of what the assistant actually saw.",
+"ok": true,
+"why": "Regeneration changes both the index and the sample, so it tests a different system."
+},
+{
+"t": "Most wrong answers originate in retrieval: the needed chunk was never retrieved.",
+"ok": true,
+"why": "The needed chunk is missing in 74% of wrong answers but present in 98% of right ones."
+},
+{
+"t": "The failures are random model noise, since regenerated answers are often correct.",
+"ok": false,
+"why": "A strong correlation with retrieval misses is not noise."
+},
+{
+"t": "The answer prompt is the origin, because every wrong answer passed through generation.",
+"ok": false,
+"why": "Generation rarely fails when the right chunk is present."
+}
+],
+"reasoning": [
+[
+"Classify: non-deterministic failures, where reruns change the inputs.",
+"分类：非确定性故障，重跑会改变输入。"
+],
+[
+"Rule: replay what the system saw and correlate failure rates with each stage.",
+"规则：回放系统当时看到的内容，并把失败率与各环节对应。"
+],
+[
+"Act: use stored traces; focus on retrieval.",
+"行动：使用存储的 trace；聚焦检索。"
+]
+],
+"takeaway": "For non-deterministic failures, replay what the agent saw and correlate rates with each stage.",
+"takeawayZh": "非确定性故障要回放 agent 当时看到的内容，并把失败率与各环节对应。"
+},
+{
+"id": "D4.1-q4",
+"scenario": "S9",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "About 2% of visit-note requests in the documentation service end in a declined response, and the clinician gets no draft. The wrapper retries each declined request three times on the same model, and all three attempts are also declined. Most declined visits are behavioral health appointments, where transcripts include discussions of self-harm risk and substance use. The stop_details category is recorded on every declined response but nobody has looked at it. The service handles about 14,000 visits a day. Clinicians have complained to the CMIO.",
+"evidence": [
+"declined requests: 2% of visits, 3 of 3 retries also declined",
+"most declined visits: behavioral health",
+"stop_details category: recorded on every decline",
+"retries add ~12 s per affected visit"
+],
+"ask": "What should the team do first?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Read the decline categories, judge if each fits clinical notes, and route by category.",
+"ok": true,
+"why": "Declines are a failure class with causes; the category says what triggered them, and some may need a prompt or routing change rather than retries."
+},
+{
+"t": "Raise the retry count to five so more declined requests eventually succeed.",
+"ok": false,
+"mis": "M1",
+"why": "Three identical declines show retries do not help."
+},
+{
+"t": "Strip sensitive passages from transcripts before sending, so nothing can trigger a decline.",
+"ok": false,
+"why": "This removes clinically important content from the note."
+},
+{
+"t": "Lower the model's effort for behavioral health visits so it declines less often.",
+"ok": false,
+"mis": "M7",
+"why": "Effort is not a control over declines."
+}
+],
+"reasoning": [
+[
+"Classify: refusals, which retries do not fix.",
+"分类：拒绝，重试解决不了。"
+],
+[
+"Rule: read the category, judge appropriateness, route accordingly.",
+"规则：读类别，判断是否合理，并据此路由。"
+],
+[
+"Act: analyze categories before changing anything.",
+"行动：改动之前先分析类别。"
+]
+],
+"takeaway": "Treat refusals as a class: read the category, judge appropriateness, route accordingly.",
+"takeawayZh": "把拒绝当作一类问题：读类别，判断是否合理，据此路由。"
+},
+{
+"id": "D4.1-q11",
+"scenario": "S2",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "A three-stage pipeline in the research system produced wrong valuation multiples in 22 of 400 reports this week. A retrieval subagent finds the relevant filings, an analysis subagent outputs a structured result including the chosen multiple, and a drafting subagent writes the report section. Traces for all 22 failing reports are available. Monday's change raised the drafting subagent's temperature from 0.2 to 0.4, and several engineers are convinced that is the cause. The incident lead asks where the failure originates before anyone changes production.",
+"evidence": [
+"retrieval output: correct filings in 22 of 22",
+"analysis output: correct multiple in 22 of 22",
+"drafting output: a different multiple in 22 of 22",
+"Monday: drafter temperature 0.2 → 0.4"
+],
+"ask": "Where is the origin of the failure?",
+"select": 1,
+"options": [
+{
+"t": "The drafting stage, the first hop where data goes wrong; inspect how the analysis result maps into it.",
+"ok": true,
+"why": "Both upstream stages are correct in every failure, and the drafter's output is wrong in every one."
+},
+{
+"t": "The retrieval subagent, since retrieval is the most common weak point.",
+"ok": false,
+"why": "Retrieval was correct in all 22 failing reports."
+},
+{
+"t": "Monday's temperature change; revert it and close the incident once reports look normal.",
+"ok": false,
+"mis": "M15",
+"why": "A timing coincidence until shown; a revert may hide a mapping bug."
+},
+{
+"t": "The analysis subagent's model, which may output an ambiguous multiple name.",
+"ok": false,
+"why": "Its output was correct in every failure."
+}
+],
+"reasoning": [
+[
+"Walk the trace hop by hop.",
+"沿 trace 逐跳检查。"
+],
+[
+"Rule: the origin is the first hop where data goes wrong.",
+"规则：数据第一次出错的那一跳就是源头。"
+],
+[
+"Act: inspect the drafter's input mapping.",
+"行动：检查 drafter 的输入映射。"
+]
+],
+"takeaway": "The first hop with bad data is the origin.",
+"takeawayZh": "数据第一次出错的那一跳就是源头。"
+},
+{
+"id": "D4.1-q12",
+"scenario": "S2",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "After a harness refactor last night, every second turn of the research system's analysis subagent fails with HTTP 400 invalid_request_error. First turns succeed. The on-call engineer captures one failing request: the previous assistant turn contained three parallel tool_use blocks, and the user message that follows starts with a text block, 'Results below:', and then contains only two tool_result blocks. Several engineers suspect the refactor broke the tool schemas, because they were also reformatted. The system runs on the first-party API.",
+"evidence": [
+"HTTP 400 on every follow-up turn with tools",
+"previous turn: 3 tool_use blocks",
+"failing message: text first, then 2 tool_result blocks",
+"tool schemas: reformatted in same refactor"
+],
+"ask": "What is the fix?",
+"select": 1,
+"options": [
+{
+"t": "Return one tool_result per tool_use with matching IDs, placing the results before any text.",
+"ok": true,
+"why": "The message breaks the protocol twice: a missing result and text before results."
+},
+{
+"t": "Rewrite the tool schemas with stricter types so the definitions validate cleanly.",
+"ok": false,
+"why": "First turns succeed with the same schemas."
+},
+{
+"t": "Retry the failing follow-up turns with exponential backoff until they succeed.",
+"ok": false,
+"mis": "M1",
+"why": "A malformed request fails the same way every time."
+},
+{
+"t": "Switch to a newer model version that tolerates this message format.",
+"ok": false,
+"why": "The API enforces the protocol for all models."
+}
+],
+"reasoning": [
+[
+"Classify: deterministic 400s on follow-ups.",
+"分类：后续回合稳定出现 400。"
+],
+[
+"Rule: one result per tool_use, results first.",
+"规则：每个 tool_use 一个结果，结果在前。"
+],
+[
+"Act: fix the message builder.",
+"行动：修复消息构造。"
+]
+],
+"takeaway": "Deterministic 400s in tool loops are usually message-construction bugs.",
+"takeawayZh": "工具循环中稳定的 400 通常是消息构造错误。"
+},
+{
+"id": "D4.1-q13",
+"scenario": "S1",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "The support agent sometimes ends its turn with stop_reason end_turn and empty content right after receiving tool results, leaving the customer with a blank reply. This happens on about 4% of tool-using turns. The harness appends a user text block, 'Continue helping the customer.', immediately after each tool_result block. When a reply comes back empty, the harness resends the exact same request, which also returns empty. The model and prompts have not changed in a month, and max_tokens is set well above typical output.",
+"evidence": [
+"empty end_turn after tool results: ~4% of turns",
+"harness appends text after each tool_result",
+"unchanged resend: also empty",
+"stop_reason: end_turn, not max_tokens"
+],
+"ask": "What should the team change?",
+"select": 1,
+"options": [
+{
+"t": "Stop adding text after tool_result blocks; if still empty, send a continuation in a new user message.",
+"ok": true,
+"why": "Text right after tool results can lead the model to end its turn; a new continuation changes the input instead of repeating it."
+},
+{
+"t": "Resend the unchanged request several more times until the model produces content.",
+"ok": false,
+"mis": "M1",
+"why": "The same input tends to produce the same result."
+},
+{
+"t": "Raise max_tokens so the model has more room to write its reply to the customer.",
+"ok": false,
+"why": "The stop reason is end_turn, not max_tokens."
+},
+{
+"t": "Lower the effort setting so replies come back faster and less often empty.",
+"ok": false,
+"why": "Effort does not address the message pattern."
+}
+],
+"reasoning": [
+[
+"Read the stop reason: empty end_turn right after tool results.",
+"看停止原因：工具结果后立刻出现空的 end_turn。"
+],
+[
+"Rule: no text directly after tool results; continue with a new message.",
+"规则：工具结果后不要直接加文字；用新消息继续。"
+],
+[
+"Act: remove the appended text; add a continuation on empty replies.",
+"行动：去掉追加文字；空回复时发送继续消息。"
+]
+],
+"takeaway": "Empty end_turn after tool results usually comes from text placed right after them.",
+"takeawayZh": "工具结果后的空 end_turn，通常是结果后面紧跟文字导致的。"
+},
+{
+"id": "D4.1-q14",
+"scenario": "S2",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "The research system's web-research subagent uses a server tool for web search. On long tasks, some turns end with stop_reason pause_turn. The harness treats pause_turn as an error: it adds a new user message saying 'please continue' and resends the request, and because of a refactor it now omits the tools array on that resend. Those requests either fail or lose the research already done in the turn, and analysts receive thin summaries. The pause occurs on about 6% of research turns.",
+"evidence": [
+"pause_turn on ~6% of research turns",
+"harness: adds a user message 'please continue'",
+"harness: drops the tools array on resend",
+"summaries incomplete after a pause"
+],
+"ask": "What is the correct handling of pause_turn?",
+"select": 1,
+"options": [
+{
+"t": "Append the assistant content as it is, add no new user message, and resend with the same tools.",
+"ok": true,
+"why": "pause_turn pauses a long server-tool turn; sending the content back unchanged lets the model continue where it stopped."
+},
+{
+"t": "Treat pause_turn as a failure and restart the original request from the beginning.",
+"ok": false,
+"why": "Restarting discards the work already done."
+},
+{
+"t": "Raise max_tokens and resend, because the turn ran out of output room.",
+"ok": false,
+"why": "pause_turn is not an output limit."
+},
+{
+"t": "Replace the server tool with a client-side search tool to avoid pauses entirely.",
+"ok": false,
+"why": "This avoids the feature instead of handling it."
+}
+],
+"reasoning": [
+[
+"Classify: pause_turn is a normal pause, not an error.",
+"分类：pause_turn 是正常暂停，不是错误。"
+],
+[
+"Rule: continue by resending the assistant content unchanged with the same tools.",
+"规则：原样回传助手内容并保留相同 tools 来继续。"
+],
+[
+"Act: fix the harness branch.",
+"行动：修复 harness 分支。"
+]
+],
+"takeaway": "pause_turn: send the assistant content back unchanged with the same tools.",
+"takeawayZh": "pause_turn：原样回传助手内容，保留相同 tools。"
+},
+{
+"id": "D4.1-q15",
+"scenario": "S8",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "A bug in the close agent appears in about 6 of every 100 entity runs: the agent skips the reconciliation-check step and posts adjustments without it. A developer reran one failing entity locally once, saw the check run normally, set temperature to 0 for that test, and closed the ticket as 'cannot reproduce.' Stored traces from the last 30 days of production runs exist with step-level spans. External auditors have asked how often this happens and why, and the next close starts in nine days.",
+"evidence": [
+"check skipped: ~6% of runs",
+"local rerun at temperature 0: passed once",
+"stored traces: 30 days, step-level",
+"ticket status: closed, cannot reproduce"
+],
+"ask": "What is the right diagnostic approach?",
+"select": 1,
+"options": [
+{
+"t": "Measure the skip rate over many runs, replay traces, and compare it by version and entity type.",
+"ok": true,
+"why": "A 6% failure cannot be judged from one run; rates, replay, and slicing find the pattern and its cause."
+},
+{
+"t": "Keep temperature at 0 in production and close the ticket, since the local test passed.",
+"ok": false,
+"why": "One clean run says almost nothing about a 6% failure."
+},
+{
+"t": "Add a prompt line stating that the check must always run before posting.",
+"ok": false,
+"mis": "M5",
+"why": "This does not diagnose the cause; enforcement would belong in the harness."
+},
+{
+"t": "Switch to a different model and watch whether the skips stop happening.",
+"ok": false,
+"why": "It changes variables without measurement."
+}
+],
+"reasoning": [
+[
+"Classify: an intermittent, probabilistic failure.",
+"分类：间歇性、概率性故障。"
+],
+[
+"Rule: measure rates and replay traces; single reruns prove nothing.",
+"规则：衡量发生率并回放 trace；单次重跑证明不了什么。"
+],
+[
+"Act: compute and slice the skip rate.",
+"行动：计算并切分跳过率。"
+]
+],
+"takeaway": "Measure rates and replay traces for intermittent failures.",
+"takeawayZh": "间歇性故障要衡量发生率并回放 trace。"
+},
+{
+"id": "D4.1-q16",
+"scenario": "S3",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "Declines on the claims extraction service jumped from 0.3% to 7% after a prompt update that asks the model to include a 'thinking' field in its JSON output for audit purposes. A breakdown of stop_details shows category reasoning_extraction for 95% of the new declines; the rest are spread across other categories at their usual rates. A fallback model is configured but does not help these requests. The team must restore throughput before Friday's reporting deadline. The service runs on Amazon Bedrock.",
+"evidence": [
+"declines: 0.3% → 7% after prompt update",
+"stop_details: 95% reasoning_extraction",
+"fallback model: does not resolve these",
+"other categories: normal rates"
+],
+"ask": "Which TWO steps are correct? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Classify declines by stop_details category before choosing how to handle each one.",
+"ok": true,
+"why": "Different categories need different handling, and this one points straight at the cause."
+},
+{
+"t": "Change the prompt to ask for cited evidence or a short explanation instead of a 'thinking' field.",
+"ok": true,
+"why": "reasoning_extraction is caused by asking for the model's thinking; changing the prompt removes it."
+},
+{
+"t": "Add a second fallback model from another family so more requests complete.",
+"ok": false,
+"why": "This category has no recommended fallback."
+},
+{
+"t": "Retry declined requests with exponential backoff until they go through.",
+"ok": false,
+"mis": "M1",
+"why": "Declines are decisions, not transient errors."
+}
+],
+"reasoning": [
+[
+"Classify by stop_details: 95% reasoning_extraction.",
+"按 stop_details 分类：95% 是 reasoning_extraction。"
+],
+[
+"Rule: this category is fixed in the prompt.",
+"规则：这一类要在 prompt 中解决。"
+],
+[
+"Act: replace the thinking field.",
+"行动：替换 thinking 字段。"
+]
+],
+"takeaway": "Classify refusals; reasoning_extraction needs a prompt change.",
+"takeawayZh": "给拒绝分类；reasoning_extraction 需要改 prompt。"
+},
+{
+"id": "D4.1-q17",
+"scenario": "S8",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "Wrong totals appear in 4% of the close agent's entity reconciliation reports. The investigation lead collects evidence across layers. The report-writer prompt was edited last week to tighten wording, and some engineers want to revert it. The model version is unchanged. p95 latency rose 1.1 seconds after an infrastructure move. The ledger tool returns data from a nightly ERP extract, and the model's outputs faithfully reflect what the tool returned in every failing report. Auditors want the origin identified. The close is on day two.",
+"evidence": [
+"ERP extract double-counts reversed entries in exactly the failing reports",
+"prompt edited last week",
+"model version unchanged",
+"p95 latency +1.1 s after infra move"
+],
+"ask": "Which layer is the origin of the wrong totals?",
+"select": 1,
+"options": [
+{
+"t": "The data layer: the nightly ERP extract that feeds the ledger tool.",
+"ok": true,
+"why": "Only the extract defect matches exactly the failing reports, and the model reports what it receives."
+},
+{
+"t": "The prompt edit from last week, which may have changed how totals are written.",
+"ok": false,
+"mis": "M15",
+"why": "Recent but does not explain why exactly these reports fail."
+},
+{
+"t": "The model, which mishandles arithmetic on large sets of ledger lines.",
+"ok": false,
+"why": "Its output matches its input in every failure."
+},
+{
+"t": "The latency regression, which may cause tool results to be truncated.",
+"ok": false,
+"why": "Latency is unrelated to double-counted reversals."
+}
+],
+"reasoning": [
+[
+"List the layers: model, harness, tool, data.",
+"列出各层：模型、harness、工具、数据。"
+],
+[
+"Rule: follow the evidence to the layer whose defect matches the failing set.",
+"规则：顺着证据找到缺陷与失败集合吻合的那一层。"
+],
+[
+"Act: fix the extract's reversal handling.",
+"行动：修复抽取数据中的冲销处理。"
+]
+],
+"takeaway": "The origin can be model, harness, tool, or data; follow the evidence.",
+"takeawayZh": "源头可能在模型、harness、工具或数据；顺着证据找。"
+},
+{
+"id": "D4.1-q18",
+"scenario": "S1",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "In long support conversations, the agent sometimes offers refunds on annual plans after 30 days, which policy forbids. The policy is not in the system prompt: the agent learns it from a plan_rules tool result early in each conversation. Failures occur only in conversations longer than about 40 turns. The harness keeps the context under budget by deleting the oldest messages once the conversation passes 60,000 tokens. The model and prompts have not changed recently, and short conversations never show the problem.",
+"evidence": [
+"violations: only in conversations over ~40 turns",
+"plan_rules tool result: returned in turn 2",
+"harness: drops oldest messages above 60k tokens",
+"short conversations: 0 violations"
+],
+"ask": "Where does this multi-turn failure originate, and what is the fix?",
+"select": 1,
+"options": [
+{
+"t": "Harness trimming deletes the early plan_rules result; pin or re-fetch it instead of dropping it.",
+"ok": true,
+"why": "The failure appears only after trimming starts, and the dropped message holds the rule. The origin is the harness's context policy, not the model."
+},
+{
+"t": "The model forgets instructions in long conversations; move to a larger model.",
+"ok": false,
+"why": "The rule was removed from context; a larger model cannot follow what it no longer sees."
+},
+{
+"t": "Add the refund rule to the closing message of every agent turn as a reminder.",
+"ok": false,
+"mis": "M5",
+"why": "This patches the symptom while the harness keeps deleting key facts."
+},
+{
+"t": "Lower the temperature so the agent follows policy more consistently in long chats.",
+"ok": false,
+"why": "Sampling does not restore deleted context."
+}
+],
+"reasoning": [
+[
+"Correlate: failures start exactly where the harness starts deleting messages.",
+"关联：失败恰好从 harness 开始删消息时出现。"
+],
+[
+"Rule: in multi-turn failures, check what the harness did to context before blaming the model.",
+"规则：多轮故障中，先检查 harness 对上下文做了什么，再怪模型。"
+],
+[
+"Act: protect or re-fetch policy facts; use smarter context editing.",
+"行动：保护或重新获取政策事实；使用更合理的上下文编辑。"
+]
+],
+"takeaway": "Multi-turn failures often originate in the harness's context policy, not the model.",
+"takeawayZh": "多轮故障常常源自 harness 的上下文策略，而不是模型。"
+},
+{
+"id": "D4.2-q1",
+"scenario": "S3",
+"tag": "D4 · Incident Response",
+"stem": "At 09:30 the extraction team deployed prompt v22. By 11:00, the online quality score for extracted fields fell from 0.94 to 0.68, only on v22 traffic, and reviewers are flagging wrong diagnosis codes. Prompt v21 ran for a month at 0.94. Rollback takes about two minutes through the prompt registry. About 1,400 claims have been extracted with v22 since 09:30, and some may already be queued for payment. An engineer wants to debug v22 live before deciding anything. Payment errors are costly to reverse.",
+"evidence": [
+"quality by prompt: v21 0.94 (yesterday), v22 0.68",
+"rollback ETA: 2 minutes",
+"claims extracted with v22: ~1,400",
+"payment queue: picks up claims hourly"
+],
+"ask": "What should the incident commander do first?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Roll back to v21, confirm the score recovers, then quarantine claims extracted by v22.",
+"ok": true,
+"why": "A fast reversible step stops new damage, the metric confirms it worked, and quarantine contains claims already affected before payment."
+},
+{
+"t": "Debug v22 live to find the exact cause before changing production.",
+"ok": false,
+"why": "Bad claims keep flowing toward payment during debugging."
+},
+{
+"t": "Patch v22 with an extra instruction about diagnosis codes and redeploy.",
+"ok": false,
+"why": "An untested patch on a broken change."
+},
+{
+"t": "Pause the whole extraction pipeline until a postmortem is complete.",
+"ok": false,
+"why": "v21 is known-good; stopping everything is unnecessary."
+}
+],
+"reasoning": [
+[
+"Classify: a regression tied to one reversible change, with output already produced.",
+"分类：与一次可回滚变更相关的回归，且已产生输出。"
+],
+[
+"Rule: roll back, confirm on the metric, contain; analysis after.",
+"规则：回滚，用指标确认，控制影响；之后再分析。"
+],
+[
+"Act: revert, confirm, quarantine.",
+"行动：回滚、确认、隔离。"
+]
+],
+"takeaway": "Roll back, confirm on the metric, contain; analysis and redesign come after.",
+"takeawayZh": "回滚，用指标确认，控制影响；分析和重新设计放在后面。"
+},
+{
+"id": "D4.2-q2",
+"scenario": "S3",
+"tag": "D4 · Incident Response",
+"stem": "For two days, the extraction pipeline mis-read diagnosis codes on a new claim form layout introduced by a large provider network. The incident was found by a reviewer, not by monitoring, and was mitigated with a prompt fix. The postmortem draft lists the timeline and the fix. The reviewer asks what is missing to keep this class of incident from recurring. The regression suite has no examples of the new layout, and alerts watch only the overall extraction quality average.",
+"evidence": [
+"suite: 0 cases with the new form layout",
+"judge per layout during incident: new layout 0.31",
+"alert: overall average only",
+"detection: reviewer, after 2 days"
+],
+"ask": "Which TWO additions best close the learning loop? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Add the incident's labeled new-layout cases to the suite, with a per-layout release floor.",
+"ok": true,
+"why": "The gate had no cases like the failure; adding them stops a repeat at release time."
+},
+{
+"t": "Add a per-layout quality SLI with burn-rate alerting so a collapse in one layout pages on-call.",
+"ok": true,
+"why": "Monitoring that would have caught the incident in hours closes the detection gap."
+},
+{
+"t": "Add a postmortem section naming the engineer who approved the original prompt.",
+"ok": false,
+"why": "Postmortems are blameless; naming people fixes nothing."
+},
+{
+"t": "Plan a full redesign of the extraction pipeline for the next quarter.",
+"ok": false,
+"mis": "M13",
+"why": "A redesign does not close this specific loop."
+}
+],
+"reasoning": [
+[
+"Find the gaps: no test cases, no sliced alert.",
+"找出缺口：没有测试用例，没有切片告警。"
+],
+[
+"Rule: close the loop with the missing cases and the missing monitor.",
+"规则：补上缺失的用例和监控，闭合学习环。"
+],
+[
+"Act: suite cases with floors, per-layout SLI.",
+"行动：带下限的测试用例，按版式的 SLI。"
+]
+],
+"takeaway": "Close the loop with the cases the gate lacked and the monitor that would have caught it.",
+"takeawayZh": "补上门禁缺少的用例和本该发现问题的监控，闭合学习环。"
+},
+{
+"id": "D4.2-q3",
+"scenario": "S7",
+"tag": "D4 · Incident Response",
+"stem": "For the past 20 minutes, the primary region has returned HTTP 529 overloaded_error on about 35% of gateway calls, fluctuating minute to minute. Tenants' interactive features are timing out. The cross-platform fallback route passed its parity check last week, with a quality score of 0.90 against 0.95 on the primary. An engineer proposes moving all tenants to the fallback permanently, while another wants to wait for the primary to recover. The gateway already has a circuit breaker that is currently disabled.",
+"evidence": [
+"529 rate: ~35%, fluctuating",
+"duration so far: 20 minutes",
+"fallback quality: 0.90 vs 0.95 primary",
+"circuit breaker: available, disabled"
+],
+"ask": "What is the best mitigation during this event?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Enable the circuit breaker so traffic uses the fallback during overload and returns on probes.",
+"ok": true,
+"why": "Temporary degradation keeps tenants working, and probes return traffic to the better primary automatically."
+},
+{
+"t": "Move all tenants to the fallback route permanently, since it is healthy right now.",
+"ok": false,
+"mis": "M12",
+"why": "Permanent rerouting is a post-incident decision and accepts lower quality."
+},
+{
+"t": "Wait for the primary to recover, since 65% of calls are still succeeding.",
+"ok": false,
+"why": "Tenants keep timing out while a healthy degraded path is available."
+},
+{
+"t": "Raise retries to six so more calls eventually succeed on the primary.",
+"ok": false,
+"mis": "M2",
+"why": "More retries add load to an overloaded service."
+}
+],
+"reasoning": [
+[
+"Classify: transient but sustained overload.",
+"分类：暂时但持续的过载。"
+],
+[
+"Rule: mitigate with temporary degradation; decide permanent routing later.",
+"规则：用临时降级止损；永久路由以后再定。"
+],
+[
+"Act: enable the breaker with probes.",
+"行动：启用熔断器并探测。"
+]
+],
+"takeaway": "Mitigate with temporary degradation; make permanent routing decisions after the incident.",
+"takeawayZh": "用临时降级止损；永久路由决定在事故之后再做。"
+},
+{
+"id": "D4.2-q4",
+"scenario": "S8",
+"tag": "D4 · Incident Response",
+"stem": "During the close, a bad version of the account-mapping Skill mapped some intercompany accounts to the wrong elimination codes for six hours before being rolled back. Every posting line is stamped with the Skill version that produced it. Since the rollback, new lines are correct. The controller now asks what happens to the lines already produced. Finance closes the books in three days, and some draft entries from the bad window have already been approved by controllers. Auditors will review the close.",
+"evidence": [
+"lines by bad Skill version: 1,860 across 41 entities",
+"drafts from bad window: 3 approved, 12 pending",
+"Skill version stamped on every line",
+"new lines since rollback: correct"
+],
+"ask": "What should the incident commander do next?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Pause approvals for the 41 entities, quarantine and re-run the 1,860 lines, and flag 3 drafts.",
+"ok": true,
+"why": "Mitigation stopped new damage; containment deals with output already produced, and version stamps make finding it a simple query."
+},
+{
+"t": "Declare the incident resolved, since new lines have been correct since the rollback.",
+"ok": false,
+"why": "Wrong lines and approved drafts remain in the close."
+},
+{
+"t": "Re-run the entire close for all 40 entities from the beginning to be safe.",
+"ok": false,
+"why": "Version stamps identify exactly which lines need re-running."
+},
+{
+"t": "Ask controllers to review all of this month's lines by hand before closing.",
+"ok": false,
+"why": "Slow and imprecise when the affected lines can be queried."
+}
+],
+"reasoning": [
+[
+"Classify: mitigation done, bad output already in the system.",
+"分类：止损已完成，但错误输出已进入系统。"
+],
+[
+"Rule: after mitigation, contain what the incident produced; version stamps make it a query.",
+"规则：止损后控制事故已产生的结果；版本标记让它变成一次查询。"
+],
+[
+"Act: pause, quarantine, re-run, flag.",
+"行动：暂停、隔离、重跑、标记。"
+]
+],
+"takeaway": "After mitigation, contain what the incident already produced; version stamps make it a query.",
+"takeawayZh": "止损之后，控制事故已产生的结果；版本标记让它变成一次查询。"
+},
+{
+"id": "D4.2-q11",
+"scenario": "S1",
+"tag": "D4 · Incident Response",
+"stem": "Thirty minutes after deploying prompt v31 to 100% of support traffic, the calibrated online judge's pass rate fell from 0.88 to 0.69, and only on v31 conversations. Prompt v30 ran for three weeks at a steady 0.88. Customers are escalating wrong answers on social media. On the incident bridge, the architect proposes a two-day root cause analysis followed by a redesign of the prompt into modular components before anyone changes production. Rolling back a prompt version takes about five minutes.",
+"evidence": [
+"judge: 0.88 → 0.69 on v31 only",
+"v30: stable 3 weeks",
+"rollback: ~5 minutes",
+"proposal: 2-day RCA, then modular redesign"
+],
+"ask": "What is the first action?",
+"select": 1,
+"options": [
+{
+"t": "Roll back to v30, confirm recovery on the judge metric, then investigate v31 offline.",
+"ok": true,
+"why": "The regression lines up with one reversible change; rollback stops harm in minutes and keeps v31 for analysis."
+},
+{
+"t": "Complete the root cause analysis before making any change to production.",
+"ok": false,
+"why": "Customers keep getting wrong answers for two days."
+},
+{
+"t": "Redesign the prompt into modular components to prevent this class of failure.",
+"ok": false,
+"mis": "M13",
+"why": "The redesign reflex during an active incident."
+},
+{
+"t": "Patch v31 live with an extra instruction targeting the most common wrong answers.",
+"ok": false,
+"why": "Untested patch on a broken change."
+}
+],
+"reasoning": [
+[
+"Classify: a regression tied to one reversible change.",
+"分类：与一次可回滚变更相关的回归。"
+],
+[
+"Rule: mitigate first with the fastest reversible step.",
+"规则：先用最快的可逆操作止损。"
+],
+[
+"Act: roll back, confirm, investigate offline.",
+"行动：回滚、确认、离线调查。"
+]
+],
+"takeaway": "When a regression lines up with a release, roll back first.",
+"takeawayZh": "回归与某次发布吻合时，先回滚。"
+},
+{
+"id": "D4.2-q12",
+"scenario": "S10",
+"tag": "D4 · Incident Response",
+"stem": "At 14:00, the bank's operations copilot sent an employee's salary history to an external address after processing an email that contained hidden instructions. It is now 14:10. About 60 more employee requests, many from email, are queued for the copilot this afternoon. The security lead wants to analyze the injection technique before changing anything, to avoid tipping off the attacker. The copilot's send_message tool can currently send to any address, and the security lead has authority to change its tools.",
+"evidence": [
+"14:00: salary history sent externally",
+"injection: hidden text in an inbound email",
+"queue: ~60 requests pending",
+"send_message: no recipient restriction"
+],
+"ask": "What should happen first?",
+"select": 1,
+"options": [
+{
+"t": "Disable send_message or restrict it to internal recipients now, then analyze the email.",
+"ok": true,
+"why": "Any queued email may carry the same payload; removing the outbound path stops further exfiltration immediately."
+},
+{
+"t": "Analyze the injection technique first so the fix matches how the attack worked.",
+"ok": false,
+"why": "Analysis with the outbound path open leaves 60 requests of exposure."
+},
+{
+"t": "Add a prompt rule telling the copilot to ignore instructions found in emails.",
+"ok": false,
+"mis": "M5",
+"why": "The prompt already failed against this injection."
+},
+{
+"t": "Add an alert on external sends so the team sees any repeat quickly.",
+"ok": false,
+"mis": "M6",
+"why": "An alert reports the next leak; it does not stop it."
+}
+],
+"reasoning": [
+[
+"Classify: an active exfiltration path with more untrusted input queued.",
+"分类：存在活跃的外泄路径，还有更多不可信输入在排队。"
+],
+[
+"Rule: containment comes before analysis.",
+"规则：先遏制，再分析。"
+],
+[
+"Act: cut the outbound leg now.",
+"行动：立即切断外发通道。"
+]
+],
+"takeaway": "Mitigation that stops harm comes before analysis.",
+"takeawayZh": "先止损，再分析。"
+},
+{
+"id": "D4.2-q13",
+"scenario": "S8",
+"tag": "D4 · Incident Response",
+"stem": "An incident in which the close agent double-posted 900 journal entries after a container restart has been mitigated by restoring idempotency keys that a refactor had removed. The draft postmortem ends with 'Root cause fixed; incident closed.' No tests or alerts were added. A nearly identical incident happened four months ago in another business unit's agent, and its postmortem also ended at the fix. The reviewer asks what is missing before approval. Leadership wants recurrence prevented. The next close starts soon.",
+"evidence": [
+"mitigation: idempotency keys restored",
+"new tests: none",
+"new alerts: none",
+"similar incident 4 months ago"
+],
+"ask": "Which TWO items should be added before closing? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Regression tests that reproduce the restart-and-replay scenario in the integration suite.",
+"ok": true,
+"why": "A test that fails if idempotency is removed again stops the failure at the gate."
+},
+{
+"t": "A monitor that alerts on duplicate business keys in posted journal entries.",
+"ok": true,
+"why": "Production detection catches recurrence from causes no test anticipated."
+},
+{
+"t": "A section naming the engineer whose refactor removed the idempotency keys.",
+"ok": false,
+"why": "Blameless postmortems; naming people fixes nothing."
+},
+{
+"t": "A plan to rebuild the posting service on a new framework next quarter.",
+"ok": false,
+"why": "It does not close the loop on this failure mode."
+}
+],
+"reasoning": [
+[
+"Classify: a repeat incident; the learning loop is broken.",
+"分类：重复事故；学习闭环断了。"
+],
+[
+"Rule: close with a regression test and a production monitor.",
+"规则：用回归测试和生产监控收尾。"
+],
+[
+"Act: replay test plus duplicate-key alert.",
+"行动：重放测试加重复键告警。"
+]
+],
+"takeaway": "Close incidents with regression cases and monitors.",
+"takeawayZh": "事故收尾要补回归用例和监控。"
+},
+{
+"id": "D4.2-q14",
+"scenario": "S7",
+"tag": "D4 · Incident Response",
+"stem": "During a two-hour outage of the gateway's drafting feature, five engineers each posted updates to different channels: two customer success teams, the status page, and two large tenants' shared channels. Recovery estimates ranged from 20 minutes to 'end of day.' A tenant's CIO asks which version is true before deciding whether to delay a product launch. The team replies that it will send a full update once the root cause is known. Engineering work on the fix is going well.",
+"evidence": [
+"update sources: 5 engineers",
+"estimates: 20 min to end of day",
+"tenant decision pending on a launch",
+"policy: update after root cause is known"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Name one incident commander who sends updates on a fixed schedule with impact, mitigation, and next update time.",
+"ok": true,
+"why": "One voice removes conflicting estimates, and a fixed cadence lets tenants plan before root cause is known."
+},
+{
+"t": "Wait until root cause is confirmed, then send one complete, accurate update.",
+"ok": false,
+"why": "Tenants must decide now; silence leaves them with rumors."
+},
+{
+"t": "Let each engineer keep updating the stakeholders they normally work with.",
+"ok": false,
+"why": "This produced the five conflicting estimates."
+},
+{
+"t": "Post raw dashboards and logs to the tenant channels so everyone sees the facts.",
+"ok": false,
+"why": "Raw data is not communication."
+}
+],
+"reasoning": [
+[
+"Classify: a communication failure during an incident.",
+"分类：事故期间的沟通失败。"
+],
+[
+"Rule: one commander, fixed cadence, impact and next update.",
+"规则：一位指挥官、固定节奏，说明影响和下次更新时间。"
+],
+[
+"Act: name an IC and start the cadence.",
+"行动：指定指挥官，开始固定节奏更新。"
+]
+],
+"takeaway": "One commander, a fixed cadence, impact and next update.",
+"takeawayZh": "一位指挥官，固定节奏，说明影响和下次更新时间。"
+},
+{
+"id": "D4.2-q15",
+"scenario": "S4",
+"tag": "D4 · Incident Response",
+"stem": "Answer quality on the policy assistant dropped 12 points after a model version change; no prompt or code changed. The previous model version is still available on the agency's platform. Data from the canary shows the regression was already visible in the 2% canary slice, but nobody was watching that dashboard. Some engineers want to start tuning prompts for the new model in production right away, since the new version is better on public benchmarks. Caseworkers are processing annual renewals this week.",
+"evidence": [
+"quality: -12 points after model change",
+"previous model: still available",
+"regression visible in the 2% canary",
+"renewal season: this week"
+],
+"ask": "What is the operator's first move?",
+"select": 1,
+"options": [
+{
+"t": "Route traffic back to the previous model version, confirm recovery, then evaluate prompt changes offline.",
+"ok": true,
+"why": "A known-good version is available; reverting stops harm during renewals, and tuning can happen offline."
+},
+{
+"t": "Tune prompts in production until quality returns to its previous level.",
+"ok": false,
+"why": "This experiments on caseworkers during their busiest week."
+},
+{
+"t": "Switch to a different model family that performs well on public benchmarks.",
+"ok": false,
+"why": "A new untested change during an incident."
+},
+{
+"t": "Wait about a week to see whether the new model's quality stabilizes.",
+"ok": false,
+"why": "Quality does not settle on its own."
+}
+],
+"reasoning": [
+[
+"Classify: a regression from one reversible change, with the old version available.",
+"分类：可回滚变更引起的回归，旧版本可用。"
+],
+[
+"Rule: roll back model changes like prompt changes; tune offline.",
+"规则：模型变更与 prompt 变更一样回滚；离线调优。"
+],
+[
+"Act: revert, confirm, and fix the canary watch gap.",
+"行动：回滚、确认，并补上 canary 无人值守的漏洞。"
+]
+],
+"takeaway": "Roll back model changes the same way as prompt changes.",
+"takeawayZh": "模型变更与 prompt 变更一样回滚。"
+},
+{
+"id": "D4.2-q16",
+"scenario": "S7",
+"tag": "D4 · Incident Response",
+"stem": "A quality regression hits the gateway's contract-summary feature: summaries for one tenant segment, scanned legal PDFs, omit key clauses. The cause is traced to a model behavior change, but the previous model version was retired by the provider last week, so rollback is not possible. The affected segment is about 6% of the feature's traffic. Other segments are fine. The prompt registry supports per-segment prompt versions, and the gateway can route a segment to a human-review queue or disable the feature for it with a flag.",
+"evidence": [
+"affected: scanned legal PDFs, ~6% of traffic",
+"previous model: retired, rollback unavailable",
+"prompt registry: per-segment versions",
+"feature flags: per segment"
+],
+"ask": "What is the best mitigation while a fix is developed?",
+"select": 1,
+"options": [
+{
+"t": "Flag or route the affected segment to human review, notify its tenants, and test a fix offline.",
+"ok": true,
+"why": "When rollback is impossible, mitigation means limiting exposure to the failing segment while leaving healthy traffic alone, then fixing forward with testing."
+},
+{
+"t": "Push a quick prompt change to all traffic, since rollback is unavailable.",
+"ok": false,
+"why": "An untested global change risks the 94% of traffic that is healthy."
+},
+{
+"t": "Disable the contract-summary feature for every tenant until a fix is ready.",
+"ok": false,
+"why": "This harms all segments to protect one."
+},
+{
+"t": "Leave the feature as is and wait for the provider to release a newer model.",
+"ok": false,
+"why": "Tenants keep receiving incomplete summaries in the meantime."
+}
+],
+"reasoning": [
+[
+"Classify: a segment-specific regression with no rollback path.",
+"分类：只影响一个细分、且无法回滚的回归。"
+],
+[
+"Rule: when rollback is unavailable, contain the affected segment and fix forward with tests.",
+"规则：无法回滚时，隔离受影响的细分，并经测试后向前修复。"
+],
+[
+"Act: flag or route the segment, communicate, test a fix offline.",
+"行动：用开关或路由处理该细分，通知租户，离线测试修复。"
+]
+],
+"takeaway": "No rollback available: contain the affected segment, communicate, and fix forward with tests.",
+"takeawayZh": "无法回滚时：隔离受影响的细分，及时沟通，经测试后向前修复。"
+}
+]

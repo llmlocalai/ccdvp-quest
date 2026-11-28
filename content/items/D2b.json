@@ -1,0 +1,1063 @@
+[
+{
+"id": "D2.3-q1",
+"scenario": "S4",
+"tag": "D2 · Production MCP and Change Management",
+"stem": "The agency's policy-search MCP server is used by three consumers: the caseworker assistant, an appeals-review agent, and a training chatbot, each owned by a different team with its own release cycle. The knowledge team needs to rename the search tool's 'manual' argument to 'policy_source' and change it from a string to a list, to support searching several manuals at once. The training team releases quarterly, and the appeals team is in a change freeze for six weeks. The knowledge team owns the server and wants to ship next week.",
+"evidence": [
+"consumers: 3 agents, independent release cycles",
+"change: rename plus type change (string → list)",
+"appeals team: change freeze for 6 weeks",
+"server deploys: weekly"
+],
+"ask": "How should the knowledge team ship this change?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Publish a new tool version beside the old one, migrate each team on its own schedule, and retire the old at zero calls.",
+"ok": true,
+"why": "A rename plus type change breaks every caller at once. Running versions side by side lets each consumer migrate and test independently."
+},
+{
+"t": "Deploy the change in place on a Friday evening when traffic is low and notify teams to update.",
+"ok": false,
+"why": "Every consumer breaks on deploy, including the team in a freeze."
+},
+{
+"t": "Accept both names in the current tool and silently convert the old string into a list.",
+"ok": false,
+"why": "Silent coercion hides the contract change and leaves no clear migration or retirement path."
+},
+{
+"t": "Ask all three teams to coordinate one joint release and switch over on the same day.",
+"ok": false,
+"why": "The freeze and quarterly cycle make a joint date impractical and couple unrelated releases."
+}
+],
+"reasoning": [
+[
+"Classify: a breaking schema change with independent consumers.",
+"分类：破坏性 schema 变更，调用方相互独立。"
+],
+[
+"Rule: breaking changes ship as new versions beside the old ones.",
+"规则：破坏性变更以新版本发布，与旧版本并存。"
+],
+[
+"Act: publish v2, migrate consumers one by one, retire v1 at zero calls.",
+"行动：发布 v2，逐个迁移调用方，调用归零后下线 v1。"
+]
+],
+"takeaway": "Breaking schema changes ship as new versions beside the old ones.",
+"takeawayZh": "破坏性 schema 变更以新版本发布，与旧版本并存。"
+},
+{
+"id": "D2.3-q2",
+"scenario": "S1",
+"tag": "D2 · Production MCP and Change Management",
+"stem": "The support company plans to move its resolution agent to a newer Claude model. The agent's prompts were tuned on the current model for a year, its regression suite passes at 96.1%, and an online judge calibrated on current-model outputs gates quality. Some escalation conversations stay open for hours with large cached prefixes. The new model scores better on public benchmarks, and the product owner wants to switch everything at once next Monday to get the improvement before the holiday peak. The migration window is two weeks.",
+"evidence": [
+"current model: tuned prompts, suite 96.1%",
+"online judge: calibrated on current-model outputs",
+"long conversations: open for hours",
+"plan: switch 100% next Monday"
+],
+"ask": "Which TWO steps belong in the migration plan before full rollout? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Run the suite plus behavior tests on the new model, and recalibrate the online judge on new-model outputs.",
+"ok": true,
+"why": "Model changes shift behavior that benchmarks do not measure, and a judge calibrated on old outputs may score new ones differently."
+},
+{
+"t": "Canary the new model on a slice of traffic with one-step rollback, keeping long open conversations on the current model.",
+"ok": true,
+"why": "Progressive rollout limits exposure, and pinning in-flight conversations avoids cache loss and mid-conversation behavior changes."
+},
+{
+"t": "Switch 100% on Monday, since the new model beats the current one on public benchmarks.",
+"ok": false,
+"why": "Benchmarks do not measure your prompts, tools, or judge."
+},
+{
+"t": "Rewrite every prompt for the new model first, then switch all traffic without further tests.",
+"ok": false,
+"why": "This stacks a second untested change on the first."
+}
+],
+"reasoning": [
+[
+"Classify: a model change, which is a release.",
+"分类：换模型就是一次发布。"
+],
+[
+"Rule: migration tests, recalibrated judge, canary, rollback, and pinned in-flight sessions.",
+"规则：迁移测试、重新校准 judge、canary、回滚，并固定进行中的会话。"
+],
+[
+"Act: test and recalibrate, then canary.",
+"行动：先测试和校准，再做 canary。"
+]
+],
+"takeaway": "A model change is a release: migration tests, recalibrated judges, canary, rollback.",
+"takeawayZh": "换模型就是一次发布：迁移测试、重新校准 judge、canary、回滚。"
+},
+{
+"id": "D2.3-q3",
+"scenario": "S7",
+"tag": "D2 · Production MCP and Change Management",
+"stem": "The gateway team rolled out prompt v22 for the 'meeting summary' feature to 5% of traffic for two days, with stable online judge scores, then promoted it to 100%. To save cost, the online judge was disabled after promotion. Nine days later, a tenant in the legal industry escalated that summaries of long depositions omit key testimony. Long legal transcripts are about 1% of the feature's traffic. During the canary, the judge scored only 41 such transcripts. The incident cost the tenant two days of rework.",
+"evidence": [
+"canary: 5% for 2 days, stable scores",
+"long legal transcripts judged in canary: 41",
+"online judge: disabled after rollout",
+"affected share: ~1% of traffic"
+],
+"ask": "Which process change would most directly have caught this earlier?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Keep online monitoring on after rollout, sliced by content category, with burn-rate alerts.",
+"ok": true,
+"why": "A rare category can hide in a small canary and an overall average. Continuous, sliced monitoring would have flagged it within hours of promotion."
+},
+{
+"t": "Run every canary at 50% of traffic so rare categories get more exposure.",
+"ok": false,
+"why": "A bigger canary exposes more users to a bad change, and monitoring still stops at promotion."
+},
+{
+"t": "Raise the regression suite's pass threshold so fewer weak prompts get promoted.",
+"ok": false,
+"why": "The suite's coverage of long transcripts is the gap, not its threshold."
+},
+{
+"t": "Skip canaries entirely and deploy directly as soon as the offline evals pass.",
+"ok": false,
+"why": "This removes a safety layer and still leaves production unwatched."
+}
+],
+"reasoning": [
+[
+"Classify: a rare-category regression missed after monitoring stopped.",
+"分类：监控停止后漏掉的罕见类别回归。"
+],
+[
+"Rule: canary success does not end watching; keep sliced online monitoring.",
+"规则：canary 成功不代表结束；持续按类别监控。"
+],
+[
+"Act: keep the judge on with category slices and burn-rate alerts.",
+"行动：保持 judge 运行，按类别切分，加 burn rate 告警。"
+]
+],
+"takeaway": "Canary success is not the end of watching; keep sliced online monitoring after 100%.",
+"takeawayZh": "canary 成功不是监控的终点；全量后继续按类别监控。"
+},
+{
+"id": "D2.3-q11",
+"scenario": "S1",
+"tag": "D2 · Production MCP & Change Management",
+"stem": "On Tuesday at 14:00, a developer renamed the 'order' argument of the shared order_lookup MCP tool to 'order_id', editing the tool in place on the shared server. Within minutes, the support agent and two other teams' agents began failing tool calls with schema errors. At the same time, the support agent's cost per request jumped 2.6x and its cache_read_input_tokens dropped to near zero. The developer says the rename was cosmetic because the tool description did not change. Leadership asks what went wrong and how to ship such changes.",
+"evidence": [
+"in-place argument rename at 14:00",
+"3 teams: tool-call schema errors",
+"support agent cost per request: 2.6x; cache reads ≈ 0",
+"no model or prompt change that day"
+],
+"ask": "Which TWO statements are correct? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Breaking tool changes should ship as a new tool version beside the old one, with callers migrated one at a time.",
+"ok": true,
+"why": "Renaming an argument breaks every caller at once; versioning lets each migrate safely."
+},
+{
+"t": "Changing tool definitions invalidates the cached prefix from the tools onward, which explains the cost jump.",
+"ok": true,
+"why": "Tools are first in the cache order; any change invalidates the cached tools, system prompt, and messages."
+},
+{
+"t": "The cost jump is unrelated to the rename and most likely reflects a pricing change that day.",
+"ok": false,
+"why": "The timing and the collapse of cache reads point at the definition change."
+},
+{
+"t": "A rename is safe when the tool's description stays the same, because the model reads the description.",
+"ok": false,
+"why": "Callers and the model both depend on the argument name."
+}
+],
+"reasoning": [
+[
+"Connect the evidence: schema errors and a cache collapse at the same minute.",
+"把证据连起来：schema 错误和缓存失效发生在同一分钟。"
+],
+[
+"Rule: tool schemas are contracts; definition edits invalidate caches.",
+"规则：工具 schema 是契约；修改定义会让缓存失效。"
+],
+[
+"Act: version the tool and expect a one-time cache rewrite.",
+"行动：给工具发新版本，并预期一次性的缓存重写。"
+]
+],
+"takeaway": "Version breaking tool changes; any definition edit resets the cache.",
+"takeawayZh": "破坏性工具变更要发新版本；任何定义修改都会重置缓存。"
+},
+{
+"id": "D2.3-q12",
+"scenario": "S4",
+"tag": "D2 · Production MCP & Change Management",
+"stem": "Prompt v22 for the caseworker assistant passed the regression suite and ran as a 5% canary for two days with stable online judge scores. It was promoted to 100% of traffic, and the online judge was turned off to save money. Three days later, caseworkers escalate that answers about overpayment recovery, about 1% of traffic, are wrong 40% of the time. The regression suite contains only four overpayment questions. The canary served roughly 30 overpayment questions in total. The agency's appeals office flagged the issue first.",
+"evidence": [
+"canary: 5% for 2 days, stable scores",
+"online judge disabled after promotion",
+"overpayment questions: ~1% of traffic, 40% wrong",
+"regression suite: 4 overpayment cases"
+],
+"ask": "What practice would have caught this regression soonest?",
+"select": 1,
+"options": [
+{
+"t": "Keep online quality monitoring running after full rollout, with metrics split by question category.",
+"ok": true,
+"why": "Continuous, sliced monitoring surfaces a rare category's failure within hours of promotion."
+},
+{
+"t": "Run the canary at 50% of traffic so it sees more rare questions before promotion.",
+"ok": false,
+"why": "A larger canary exposes more users, and monitoring still ends at promotion."
+},
+{
+"t": "Raise the regression suite's pass threshold so fewer weak prompts are promoted.",
+"ok": false,
+"why": "Four cases is a coverage gap, not a threshold problem."
+},
+{
+"t": "Skip canaries and deploy directly once the regression suite passes.",
+"ok": false,
+"why": "This removes a safety layer."
+}
+],
+"reasoning": [
+[
+"Classify: a rare-category regression that escaped a small canary and went unwatched.",
+"分类：罕见类别回归，躲过小 canary，之后无人监控。"
+],
+[
+"Rule: online monitoring continues after rollout, split by category.",
+"规则：上线后继续在线监控，并按类别拆分。"
+],
+[
+"Act: keep the judge on, sliced; add overpayment cases to the suite.",
+"行动：保持 judge 运行并切分；把多付追回类题目加进测试集。"
+]
+],
+"takeaway": "Monitoring does not end at promotion; slice it by category.",
+"takeawayZh": "上线后监控不停止，并按类别拆分。"
+},
+{
+"id": "D2.3-q13",
+"scenario": "S4",
+"tag": "D2 · Production MCP & Change Management",
+"stem": "The agency wants all 6,000 caseworkers to use the same policy-search tools from Claude without installing anything locally. Security requires that every query be attributable to the caseworker who made it and limited to that caseworker's role, because some policy annexes cover fraud investigations and are restricted. The pilot ran a local stdio MCP server on one engineer's laptop with a shared service token. The platform team must choose the production deployment, and annual security review requires per-user access logs.",
+"evidence": [
+"users: 6,000, no local installs",
+"requirement: per-user attribution and role-based access",
+"pilot: stdio server with a shared token",
+"restricted annexes: 4 of 18"
+],
+"ask": "Which deployment fits the requirements?",
+"select": 1,
+"options": [
+{
+"t": "A remote MCP server over Streamable HTTP with per-caller OAuth, versioned releases, and monitoring.",
+"ok": true,
+"why": "Remote hosting removes installs, per-caller OAuth ties each query to a user and role, and versioned releases support safe change."
+},
+{
+"t": "Package the stdio server and shared token and push them to every caseworker's laptop.",
+"ok": false,
+"why": "It needs installs and keeps one shared identity."
+},
+{
+"t": "A remote server using one shared service token, plus detailed audit logs of every query.",
+"ok": false,
+"mis": "M6",
+"why": "Logs cannot attribute queries made with a shared token or enforce roles."
+},
+{
+"t": "Put the policy corpus into each caseworker's system prompt instead of using MCP.",
+"ok": false,
+"mis": "M8",
+"why": "This removes access control and puts restricted annexes in everyone's context."
+}
+],
+"reasoning": [
+[
+"List the requirements: no install, per-user attribution, role-based access.",
+"列出需求：不安装、按用户追溯、按角色授权。"
+],
+[
+"Rule: shared MCP for many users is remote with per-caller auth.",
+"规则：多人共享的 MCP 用远程部署，按调用者认证。"
+],
+[
+"Act: Streamable HTTP plus OAuth plus versioned releases.",
+"行动：Streamable HTTP 加 OAuth，再加版本化发布。"
+]
+],
+"takeaway": "Shared MCP at scale: remote server with per-caller OAuth.",
+"takeawayZh": "大规模共享 MCP：远程服务器，按调用者 OAuth 认证。"
+},
+{
+"id": "D2.3-q14",
+"scenario": "S2",
+"tag": "D2 · Production MCP & Change Management",
+"stem": "The research firm is moving its coordinator and subagents to a newer Claude model that scores better on public benchmarks. The plan is to switch all traffic on Friday evening and watch HTTP error rates over the weekend. The prompts were tuned on the old model over eight months, and cost depends heavily on how many subagents and tool calls each report uses. In a previous migration at another desk, tool calls per report doubled while error rates stayed flat, and the overrun was found three weeks later on the invoice.",
+"evidence": [
+"plan: 100% switch Friday, watch HTTP errors",
+"prompts tuned on old model: 8 months",
+"prior migration: tool calls 2x, errors flat",
+"cost driver: subagents and tool calls per report"
+],
+"ask": "What should the migration include before the full switch?",
+"select": 1,
+"options": [
+{
+"t": "Migration evals per task type, then a canary watching quality, tool-call, and cost metrics, with rollback ready.",
+"ok": true,
+"why": "Behavior shifts such as doubled tool calls never show in HTTP errors. Per-type evals and a canary on behavior and cost catch them early."
+},
+{
+"t": "Switch everything Friday, because benchmarks show the new model performs better overall.",
+"ok": false,
+"why": "Benchmarks do not measure your prompts, tools, or cost profile."
+},
+{
+"t": "Watch HTTP error rates closely over the weekend and roll back if they rise.",
+"ok": false,
+"why": "The prior migration showed errors stay flat while cost doubles."
+},
+{
+"t": "Rewrite all prompts for the new model first, then switch traffic without more testing.",
+"ok": false,
+"why": "A second untested change on top of the first."
+}
+],
+"reasoning": [
+[
+"Classify: a behavior-change risk invisible to error metrics.",
+"分类：错误指标看不到的行为变化风险。"
+],
+[
+"Rule: migrations are eval-gated and canaried on quality, behavior, and cost.",
+"规则：迁移要过评测门禁，并用质量、行为和成本指标做 canary。"
+],
+[
+"Act: per-type evals, canary, rollback.",
+"行动：按类型评测、canary、回滚。"
+]
+],
+"takeaway": "Model migrations are measured on behavior and cost, not HTTP errors.",
+"takeawayZh": "模型迁移看行为和成本，而不是 HTTP 错误。"
+},
+{
+"id": "D2.3-q15",
+"scenario": "S7",
+"tag": "D2 · Production MCP & Change Management",
+"stem": "The gateway runs the same summarization feature on two routes: the first-party API as primary and Google Vertex AI as failover. Over six months, the routes drifted. They now use different prompt versions, one tool is enabled on only one route, and spend controls differ. During a failover last week, tenants received inconsistent summaries, and the on-call team could not quickly list how the routes differed. The next failover test is in two weeks, and leadership wants failover to be predictable.",
+"evidence": [
+"prompt versions: v19 primary, v16 failover",
+"tool export_to_doc: primary only",
+"spend controls: differ by route",
+"failover duration last week: 3 h"
+],
+"ask": "Which TWO practices address this? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Route both platforms through one gateway configuration, with per-platform settings kept as versioned code.",
+"ok": true,
+"why": "Configuration as code makes each difference explicit and reviewable and prevents silent drift."
+},
+{
+"t": "Maintain a parity table of feature and setting differences and check it before any failover.",
+"ok": true,
+"why": "Some differences are real platform gaps; a maintained table makes them known before failover."
+},
+{
+"t": "Assume the routes behave the same, since both serve the same model family.",
+"ok": false,
+"mis": "M9",
+"why": "Assumed parity caused last week's inconsistency."
+},
+{
+"t": "Disable failover permanently so tenants never see inconsistent summaries.",
+"ok": false,
+"why": "This removes resilience instead of fixing consistency."
+}
+],
+"reasoning": [
+[
+"Classify: configuration drift plus real platform differences.",
+"分类：配置漂移，加上真实的平台差异。"
+],
+[
+"Rule: configuration as code and a maintained parity table.",
+"规则：配置即代码，加维护中的功能对照表。"
+],
+[
+"Act: unify config; check parity before failover.",
+"行动：统一配置；切换前核对差异。"
+]
+],
+"takeaway": "Never assume platform parity: configure as code and track the gaps.",
+"takeawayZh": "不要假设平台一致：配置即代码，并记录差异。"
+},
+{
+"id": "D2.3-q16",
+"scenario": "S4",
+"tag": "D2 · Production MCP & Change Management",
+"stem": "The agency's policy-search MCP server runs as a stateless HTTP service behind a load balancer and scales horizontally to six replicas for 6,000 caseworkers. The team now wants two new behaviors: progress notifications during long searches that take up to 40 seconds, and asking the client's model to summarize intermediate results through sampling. In testing, these server-initiated messages arrive only some of the time, and some reach the wrong session. Search results themselves are always correct. The team must decide this sprint.",
+"evidence": [
+"deployment: stateless HTTP, 6 replicas",
+"server-initiated messages: intermittent",
+"some notifications reach the wrong session",
+"search results: correct"
+],
+"ask": "What trade-off has the team run into?",
+"select": 1,
+"options": [
+{
+"t": "Stateless HTTP scales easily but limits server-initiated messages, which need session state across requests.",
+"ok": true,
+"why": "Progress and sampling must reach the session that started them; without session state or affinity, replicas cannot deliver them reliably."
+},
+{
+"t": "Sampling works only over stdio transport, so it cannot work in any remote deployment.",
+"ok": false,
+"why": "Remote servers can use these features when sessions are maintained."
+},
+{
+"t": "The load balancer must be replaced with DNS round robin so sessions stay on one server.",
+"ok": false,
+"why": "DNS round robin also lacks session affinity."
+},
+{
+"t": "Progress notifications require OAuth, which the server has not yet configured.",
+"ok": false,
+"why": "Authentication does not cause misdelivered notifications."
+}
+],
+"reasoning": [
+[
+"Locate: results are correct, server-to-client messages fail.",
+"定位：结果正确，服务器到客户端的消息失败。"
+],
+[
+"Rule: stateless scaling trades away features that need a session.",
+"规则：无状态扩展会牺牲需要会话的功能。"
+],
+[
+"Act: add session state or affinity for those features, or skip them.",
+"行动：为这些功能加会话状态或亲和，或者不用。"
+]
+],
+"takeaway": "Stateless MCP scales; server-initiated features need session state.",
+"takeawayZh": "无状态 MCP 易扩展；服务器主动发起的功能需要会话状态。"
+},
+{
+"id": "D2.3-q17",
+"scenario": "S7",
+"tag": "D2 · Production MCP & Change Management",
+"stem": "Tenant product teams edit prompts for gateway features directly in a shared configuration file, and changes take effect on the next deploy. Last month, an edit to the 'email draft' prompt raised complaint rates for three tenants, and it took a day to work out which edit caused it, because the file had changed 14 times that week and nobody recorded which version served which requests. Reverting required another deploy. The gateway team wants prompt changes to be traceable and reversible within minutes.",
+"evidence": [
+"prompt edits last week: 14, in one shared file",
+"request logs: no prompt version recorded",
+"revert: requires a full deploy",
+"time to identify bad edit: ~1 day"
+],
+"ask": "Which change best meets the goal?",
+"select": 1,
+"options": [
+{
+"t": "Keep prompts in a versioned registry, stamp the version on every trace, and roll out by percentage with rollback.",
+"ok": true,
+"why": "Versioned prompts make each change traceable to the requests it served, and percentage rollout with a switch-back reverts in minutes without a deploy."
+},
+{
+"t": "Require two reviewers to approve every edit to the shared prompt file before deploy.",
+"ok": false,
+"why": "Review may catch some errors but does not make changes traceable or quick to reverse."
+},
+{
+"t": "Freeze prompt changes to one release per month so that fewer edits pile up at once.",
+"ok": false,
+"why": "Fewer changes does not fix traceability or rollback speed."
+},
+{
+"t": "Log the full prompt text on every request so engineers can compare versions afterward.",
+"ok": false,
+"why": "It is costly and still leaves rollback tied to deploys."
+}
+],
+"reasoning": [
+[
+"Classify: untracked prompt changes with slow rollback.",
+"分类：prompt 变更无法追踪，回滚也慢。"
+],
+[
+"Rule: prompts are versioned artifacts, stamped on traces, rolled out progressively with rollback.",
+"规则：prompt 是有版本的工件，版本写进 trace，渐进发布并可回滚。"
+],
+[
+"Act: registry, version stamps, percentage rollout.",
+"行动：注册表、版本标记、按比例发布。"
+]
+],
+"takeaway": "Prompts are versioned releases: stamp the version on traces and roll back without a deploy.",
+"takeawayZh": "prompt 是有版本的发布：把版本写进 trace，不用部署就能回滚。"
+},
+{
+"id": "D2.4-q1",
+"scenario": "S4",
+"tag": "D2 · Retrieval and Grounding",
+"stem": "Caseworkers report that the policy assistant cites the wrong section when a question includes a policy code such as 'POL-400' or a form number such as 'FORM-2210'. On a labeled set of 300 such questions, answers cite a wrong section 31% of the time. The team logged the retrieved chunks for every question. Retrieval uses dense embeddings only, and the index was rebuilt last month with the current embedding model. Questions phrased in general terms perform well. Caseworkers act on these citations daily.",
+"evidence": [
+"wrong-citation answers: correct chunk absent from retrieved set in 78%",
+"correct answers: correct chunk present in 97%",
+"questions in wrong set: 64% contain a policy code or form number",
+"retrieval latency: 180 ms (budget 500 ms)"
+],
+"ask": "Which change most directly addresses the dominant failure?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Add BM25 keyword search alongside the embeddings and rerank the merged candidates.",
+"ok": true,
+"why": "The failure is in retrieval, concentrated on exact codes. Keyword search matches exact strings, and reranking combines both signals within the latency budget."
+},
+{
+"t": "Rewrite the answer prompt to tell the model to double-check policy codes before citing.",
+"ok": false,
+"why": "The right chunk is missing from the context in most failures; generation cannot cite what it never saw."
+},
+{
+"t": "Raise top-k from 5 to 40 so the correct section is more likely to be included.",
+"ok": false,
+"mis": "M8",
+"why": "More noise in context, and exact matches still rank poorly."
+},
+{
+"t": "Switch to a larger embedding model and rebuild the index once more.",
+"ok": false,
+"why": "Embeddings represent meaning; near-identical codes stay close together."
+}
+],
+"reasoning": [
+[
+"Locate the failing stage: retrieval misses in 78% of wrong answers.",
+"定位失败环节：78% 的错误答案中检索未命中。"
+],
+[
+"Rule: exact codes need lexical search; combine with embeddings and rerank.",
+"规则：精确编码需要关键词检索；与向量结合并重排序。"
+],
+[
+"Act: hybrid search with reranking.",
+"行动：混合检索加重排序。"
+]
+],
+"takeaway": "Find the failing stage, then match the fix; exact codes need lexical search.",
+"takeawayZh": "先找失败环节，再对症修复；精确编码需要关键词检索。"
+},
+{
+"id": "D2.4-q2",
+"scenario": "S2",
+"tag": "D2 · Retrieval and Grounding",
+"stem": "A portfolio manager's briefing note, generated by the research system, reported a company's segment revenue as $1,240 million for fiscal 2025. The correct figure was $1.24 million for fiscal 2024: the model read a table from a retrieved PDF page whose header, showing units in thousands and the fiscal year, was on the previous page. The summarization Skill already instructs the model to check fiscal years and units. Briefing notes go to the investment committee, and a wrong figure last month had to be publicly corrected.",
+"evidence": [
+"error: wrong fiscal year and 1,000x scale",
+"units and year header on prior page, not retrieved",
+"Skill instruction to check units: present",
+"structured financial data: available from the data vendor"
+],
+"ask": "Which TWO changes best prevent this class of error? (Select 2)",
+"select": 2,
+"pattern": "P3",
+"options": [
+{
+"t": "Load reported figures into a fact table with period, units, and source, served by a tool; cite pages only.",
+"ok": true,
+"why": "Numbers come from validated structured data instead of being read off unstructured pages at answer time."
+},
+{
+"t": "Before release, check in code that every figure in a note matches a fact-table row in normalized units.",
+"ok": true,
+"why": "A check outside the model catches any number that did not come from validated data."
+},
+{
+"t": "Strengthen the Skill instruction to list the year and unit checks step by step.",
+"ok": false,
+"mis": "M5",
+"why": "The model cannot check a header it never saw."
+},
+{
+"t": "Retrieve more pages per question so the table header is more likely to be included.",
+"ok": false,
+"mis": "M8",
+"why": "More likely is not certain, and it adds cost and noise."
+}
+],
+"reasoning": [
+[
+"Classify: numbers computed from page text with missing context.",
+"分类：从缺少上下文的页面文字中计算数字。"
+],
+[
+"Rule: cite passages, compute with structured facts, check numbers in code.",
+"规则：段落用于引用，计算用结构化事实，数字用代码核对。"
+],
+[
+"Act: fact table plus a release check.",
+"行动：事实表加发布前检查。"
+]
+],
+"takeaway": "Cite passages, compute with facts, and check numbers deterministically.",
+"takeawayZh": "引用用段落，计算用事实，数字用确定性检查。"
+},
+{
+"id": "D2.4-q3",
+"scenario": "S1",
+"tag": "D2 · Retrieval and Grounding",
+"stem": "The support company wants agents to answer questions about the live incident log, about 2,000 records updated hourly, such as 'which customers were affected by the outage that also hit the billing service last week?'. Answering often requires following references across several records. Customers accept answers that take up to 30 seconds for these questions. A team member proposes adding the log to the existing nightly-built vector index that serves help articles, which is rebuilt once a day. Customers ask about 800 such questions a day.",
+"evidence": [
+"corpus: ~2,000 records, updated hourly",
+"questions: multi-hop references across records",
+"latency budget: 30 s",
+"existing index: rebuilt nightly"
+],
+"ask": "Which retrieval approach best fits this feature?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Agentic search: give the model search and fetch tools over the live log so it can follow references.",
+"ok": true,
+"why": "A small, fast-changing corpus with multi-hop questions and a relaxed latency budget suits iterative search over live data."
+},
+{
+"t": "Add the log to the nightly vector index, since the infrastructure already exists.",
+"ok": false,
+"why": "Nightly rebuilds make hourly data stale, and single-shot retrieval struggles with multi-hop."
+},
+{
+"t": "Put the full log into every prompt so the model always sees every record.",
+"ok": false,
+"mis": "M8",
+"why": "Costly on every request and dilutes attention."
+},
+{
+"t": "Fine-tune a model on the log weekly so it learns the incident history.",
+"ok": false,
+"why": "Weekly is stale, and fine-tuning cannot cite records."
+}
+],
+"reasoning": [
+[
+"Classify the corpus: small, fresh, multi-hop, relaxed latency.",
+"判断语料：小、新、多跳、延迟要求宽松。"
+],
+[
+"Rule: small and fresh suits agentic search; large and stable suits prebuilt RAG.",
+"规则：小而新适合 agentic search；大而稳定适合预建 RAG。"
+],
+[
+"Act: search and fetch tools over the live log.",
+"行动：对实时日志提供搜索和读取工具。"
+]
+],
+"takeaway": "Small, fresh, multi-hop: agentic search. Large, stable, latency-bound: prebuilt RAG.",
+"takeawayZh": "小、新、多跳：agentic search。大、稳定、对延迟敏感：预建 RAG。"
+},
+{
+"id": "D2.4-q11",
+"scenario": "S1",
+"tag": "D2 · Retrieval & Grounding",
+"stem": "Customers ask the support agent about specific error codes, such as 'ERR-4417' or 'SYNC-0093'. On a labeled set of 200 such questions, the help article for the exact code appears in the top 5 results only 61% of the time; articles for similar codes, such as 'ERR-4471', are often returned instead. Questions phrased in general terms, like 'why does sync fail?', retrieve well at 93%. The kb_search MCP server uses dense embeddings only. The index was rebuilt last month with the current embedding model.",
+"evidence": [
+"exact-code questions: 61% top-5 recall",
+"general questions: 93% top-5 recall",
+"wrong results: near-identical codes",
+"retrieval latency: 180 ms (budget 500 ms)"
+],
+"ask": "Which change most directly fixes the exact-code failures?",
+"select": 1,
+"options": [
+{
+"t": "Add BM25 keyword search alongside the embeddings, then rerank the combined top results.",
+"ok": true,
+"why": "Embeddings blur near-identical identifiers; keyword search matches exact strings. Hybrid plus rerank fixes the code case within budget."
+},
+{
+"t": "Switch the index to a larger embedding model with more dimensions.",
+"ok": false,
+"why": "Embeddings still represent meaning, not exact strings."
+},
+{
+"t": "Increase top-k from 5 to 50 so the right article appears somewhere in the results.",
+"ok": false,
+"mis": "M8",
+"why": "More noise, and the exact match still ranks low."
+},
+{
+"t": "Raise the answer model's effort so it reasons more carefully over retrieved articles.",
+"ok": false,
+"why": "The right article is often not retrieved at all."
+}
+],
+"reasoning": [
+[
+"Locate: a retrieval failure on exact identifiers only.",
+"定位：只在精确标识符上发生的检索失败。"
+],
+[
+"Rule: exact strings need lexical search; go hybrid and rerank.",
+"规则：精确字符串需要关键词检索；用混合检索加重排序。"
+],
+[
+"Act: BM25 plus embeddings plus reranker.",
+"行动：BM25 加向量加重排序。"
+]
+],
+"takeaway": "Exact identifiers need keyword search: go hybrid and rerank.",
+"takeawayZh": "精确标识符需要关键词检索：混合检索加重排序。"
+},
+{
+"id": "D2.4-q12",
+"scenario": "S4",
+"tag": "D2 · Retrieval & Grounding",
+"stem": "The policy assistant gives wrong answers on 9% of a 600-question labeled test set. For 85% of those wrong answers, the logged retrieved chunks include the passage that contains the correct rule, often in the top two positions. The answer prompt says 'use the context to answer' and does not require citations. A team lead proposes rebuilding the index with smaller chunks and a new embedding model, a project estimated at three weeks. The next policy manual update lands in a month.",
+"evidence": [
+"wrong answers: 9% of 600",
+"right passage retrieved: 85% of wrong answers",
+"answer prompt: no citation requirement",
+"index last rebuilt: 2 months ago"
+],
+"ask": "Where should the team focus first?",
+"select": 1,
+"options": [
+{
+"t": "The generation step: how the prompt uses the passages, with citations required for each claim.",
+"ok": true,
+"why": "Retrieval found the right passage most of the time, so the failure happens when the model uses it."
+},
+{
+"t": "Rebuild the index with smaller chunks and a new embedding model, as proposed.",
+"ok": false,
+"why": "Three weeks spent on the stage that is mostly working."
+},
+{
+"t": "Increase top-k so more passages reach the answer model for each question.",
+"ok": false,
+"mis": "M8",
+"why": "The right passage is already there; more passages distract."
+},
+{
+"t": "Replace retrieval with agentic search so the model chooses what to read.",
+"ok": false,
+"why": "This rebuilds retrieval, which is not the failing stage."
+}
+],
+"reasoning": [
+[
+"Locate: retrieval succeeded in 85% of failures.",
+"定位：85% 的失败中检索是成功的。"
+],
+[
+"Rule: fix the stage the evidence points to.",
+"规则：证据指向哪个环节就修哪个。"
+],
+[
+"Act: improve the answer prompt and require citations.",
+"行动：改进回答 prompt，并要求引用。"
+]
+],
+"takeaway": "Right passage retrieved, wrong answer: fix generation, not the index.",
+"takeawayZh": "检索到了正确段落但答案错：修生成，不是修索引。"
+},
+{
+"id": "D2.4-q13",
+"scenario": "S4",
+"tag": "D2 · Retrieval & Grounding",
+"stem": "The policy assistant must answer questions about interim policy bulletins, about 300 active bulletins that change several times a week and override the stable manuals. Answers must reflect the latest bulletin, and caseworkers accept up to 20 seconds for these answers. The current vector index is refreshed monthly, so caseworkers often get superseded guidance, and two benefit determinations were reversed on appeal last quarter. Engineering proposes adding a disclaimer to answers while a weekly refresh job is scoped. The bulletin store has a search API.",
+"evidence": [
+"active bulletins: ~300",
+"changes: several per week",
+"acceptable latency: 20 s",
+"index refresh: monthly; stale answers reported weekly"
+],
+"ask": "Which retrieval approach best fits the bulletins?",
+"select": 1,
+"options": [
+{
+"t": "Agentic search over the live bulletin store, letting the model search and read the current documents.",
+"ok": true,
+"why": "A small, fast-changing corpus with a relaxed latency budget suits searching live content, which removes staleness."
+},
+{
+"t": "Keep the monthly index and add a disclaimer that answers may not reflect the latest bulletin.",
+"ok": false,
+"why": "A disclaimer does not make answers current."
+},
+{
+"t": "Include all 300 bulletins in every prompt so the model always sees current text.",
+"ok": false,
+"mis": "M8",
+"why": "Expensive and dilutes attention."
+},
+{
+"t": "Fine-tune a model on the bulletins monthly so it learns the current guidance.",
+"ok": false,
+"why": "Still stale and uncitable."
+}
+],
+"reasoning": [
+[
+"Classify: small, fast-changing, relaxed latency.",
+"分类：小、变化快、延迟要求宽松。"
+],
+[
+"Rule: fast-changing small corpora suit agentic search.",
+"规则：变化快的小语料适合 agentic search。"
+],
+[
+"Act: agentic search over the live store.",
+"行动：对实时库做 agentic search。"
+]
+],
+"takeaway": "Small and fast-changing: agentic search over live content.",
+"takeawayZh": "小而变化快：对实时内容做 agentic search。"
+},
+{
+"id": "D2.4-q14",
+"scenario": "S3",
+"tag": "D2 · Retrieval & Grounding",
+"stem": "The insurer's appeals team asks an assistant for reimbursement rates from the payer's fee schedule PDFs. In testing, the assistant read a rate from a retrieved page and reported $1,240 when the column was in cents, so the true figure was $12.40. The units note was in the table header on a previous page that was not retrieved. A team member proposes a Skill reminding the model to check units carefully. Rates feed appeal decision letters, and there are 42 fee schedule PDFs updated twice a year.",
+"evidence": [
+"reported $1,240; correct $12.40",
+"units note on prior page, not retrieved",
+"proposal: Skill reminder about units",
+"fee schedules: 42 PDFs, updated twice a year"
+],
+"ask": "Which TWO changes are most appropriate? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Extract fee rates once into a fact table with code, date, units, and status, and compute only from it.",
+"ok": true,
+"why": "Units and versions are resolved once, carefully, instead of guessed from a page at answer time."
+},
+{
+"t": "Add a deterministic check that every rate in an answer matches a fact-table row.",
+"ok": true,
+"why": "A code-level check catches any number not drawn from validated data before it reaches a letter."
+},
+{
+"t": "Add the Skill reminder about units and rely on the model to apply it every time.",
+"ok": false,
+"mis": "M5",
+"why": "The model cannot check units it never sees."
+},
+{
+"t": "Retrieve more pages per question so the units note is more likely to appear.",
+"ok": false,
+"mis": "M8",
+"why": "Likely is not certain, and it adds cost and noise."
+}
+],
+"reasoning": [
+[
+"Classify: a units error from reading numbers off pages at answer time.",
+"分类：回答时从页面读数字导致的单位错误。"
+],
+[
+"Rule: high-stakes numbers come from validated structured data, checked in code.",
+"规则：高风险数字来自校验过的结构化数据，并用代码核对。"
+],
+[
+"Act: fact table plus a check.",
+"行动：事实表加检查。"
+]
+],
+"takeaway": "Figures that matter come from a validated fact table, checked in code.",
+"takeawayZh": "重要数字来自校验过的事实表，并用代码核对。"
+},
+{
+"id": "D2.4-q15",
+"scenario": "S4",
+"tag": "D2 · Retrieval & Grounding",
+"stem": "Caseworkers find the policy assistant's answers confident but sometimes unsupported. Answers carry no citations, so caseworkers cannot check them. When the corpus has no relevant passage, for example for a rule that was proposed but never adopted, the assistant still produces an answer. The team tracks one end-to-end accuracy score, which fell from 88% to 82% after a release that changed both chunking and the answer prompt, and nobody can tell which change caused the drop. A release review is set for Friday.",
+"evidence": [
+"no citations in answers",
+"answers produced when no passage supports them",
+"single accuracy metric: 88% → 82%",
+"release changed chunking and prompt together"
+],
+"ask": "Which TWO changes improve trust and diagnosability? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Require a citation for each claim and allow an explicit 'not enough evidence' answer.",
+"ok": true,
+"why": "Citations make claims checkable, and allowed abstention stops unsupported answers."
+},
+{
+"t": "Measure retrieval precision and recall and answer groundedness as separate metrics.",
+"ok": true,
+"why": "Separate stage metrics show which stage caused the drop."
+},
+{
+"t": "Add an instruction to the system prompt telling the assistant to always be accurate.",
+"ok": false,
+"mis": "M5",
+"why": "It creates no evidence and no measurement."
+},
+{
+"t": "Raise the pass threshold on the combined accuracy score before future releases.",
+"ok": false,
+"mis": "M4",
+"why": "A stricter blended metric still cannot locate the failing stage."
+}
+],
+"reasoning": [
+[
+"Split the problem: trust and diagnosis.",
+"拆分问题：可信度和可诊断性。"
+],
+[
+"Rule: cite or abstain; measure RAG per stage.",
+"规则：要么引用，要么弃答；RAG 按环节衡量。"
+],
+[
+"Act: citations plus abstention; stage metrics.",
+"行动：引用加弃答；分环节指标。"
+]
+],
+"takeaway": "Cite or abstain, and measure each RAG stage on its own.",
+"takeawayZh": "要么引用、要么弃答，并分别衡量 RAG 的每个环节。"
+},
+{
+"id": "D2.4-q16",
+"scenario": "S4",
+"tag": "D2 · Retrieval & Grounding",
+"stem": "The agency switched its policy index to a new chunking strategy that splits each manual section into 200-token chunks to improve retrieval precision. Since then, answers about exceptions are wrong more often: accuracy on exception questions fell from 84% to 69%, while other questions held steady. Traces show chunks such as 'Except as provided in item 3, the amount shall...' retrieved without any indication of which manual, section, or program they belong to. Retrieval relevance scores look unchanged on the dashboard.",
+"evidence": [
+"chunk size: 200 tokens",
+"exception questions: 84% → 69%",
+"retrieved chunks lack manual and section context",
+"dashboard relevance scores: unchanged"
+],
+"ask": "Which change most directly addresses this?",
+"select": 1,
+"options": [
+{
+"t": "Use contextual retrieval: prepend each chunk's source and position before embedding it.",
+"ok": true,
+"why": "The chunks are relevant but lost the context that says which rule an exception modifies; adding it back fixes retrieval and the answer."
+},
+{
+"t": "Switch the index to keyword search only so exception wording is matched exactly.",
+"ok": false,
+"why": "Exact matching does not restore missing section context."
+},
+{
+"t": "Raise effort on the answer model so it infers which rule each chunk belongs to.",
+"ok": false,
+"why": "The model cannot infer context that is not in the chunk."
+},
+{
+"t": "Return to the previous chunking but remove all overlap between neighboring chunks.",
+"ok": false,
+"why": "Removing overlap loses even more context at boundaries."
+}
+],
+"reasoning": [
+[
+"Locate: relevant chunks that lack surrounding context.",
+"定位：片段相关，但缺少上下文。"
+],
+[
+"Rule: small chunks need context added back through contextual retrieval.",
+"规则：小片段要通过 contextual retrieval 补回上下文。"
+],
+[
+"Act: prepend source and position before embedding.",
+"行动：嵌入前加上来源和位置说明。"
+]
+],
+"takeaway": "Small chunks lose context; add it back with contextual retrieval.",
+"takeawayZh": "小片段会丢上下文；用 contextual retrieval 补回。"
+},
+{
+"id": "D2.4-q17",
+"scenario": "S4",
+"tag": "D2 · Retrieval & Grounding",
+"stem": "Caseworkers say they cannot tell when to trust the policy assistant. Some answers rest on one tangential passage, some on three directly relevant ones, and all are written in the same confident tone. Last month, two caseworkers acted on answers that, on review, were supported only by a superseded bulletin. The team logs retrieval scores, the passages cited, and each cited document's status (current or superseded). Product wants caseworkers to know when to double-check without making every answer longer. The assistant runs on Google Vertex AI.",
+"evidence": [
+"answers with one tangential source: ~12%",
+"answers citing superseded documents: 2.3%",
+"logged per answer: retrieval scores, citations, document status",
+"all answers: same confident tone"
+],
+"ask": "Which grounding practice best addresses this?",
+"select": 1,
+"options": [
+{
+"t": "Show an evidence-based confidence signal (source count, relevance, status) and flag superseded sources.",
+"ok": true,
+"why": "Confidence signals tied to the actual evidence tell users when to double-check, and flagging superseded sources prevents acting on outdated rules."
+},
+{
+"t": "Ask the model to state its own confidence as a percentage at the end of each answer.",
+"ok": false,
+"why": "Self-reported confidence is not tied to the evidence and is often miscalibrated."
+},
+{
+"t": "Add a standard disclaimer to every answer telling caseworkers to verify important decisions.",
+"ok": false,
+"why": "A blanket disclaimer gives no signal about which answers need checking."
+},
+{
+"t": "Raise the retrieval threshold so only highly relevant passages are ever used in answers.",
+"ok": false,
+"mis": "M4",
+"why": "This reduces some weak answers but gives caseworkers no visible signal and ignores superseded sources."
+}
+],
+"reasoning": [
+[
+"Classify: users lack a signal of how well each answer is supported.",
+"分类：用户看不到每个答案的依据有多充分。"
+],
+[
+"Rule: express uncertainty with signals derived from evidence, not self-report.",
+"规则：用基于证据的信号表达不确定性，而不是模型自评。"
+],
+[
+"Act: evidence-based confidence plus superseded-source flags.",
+"行动：基于证据的置信信号，加过期来源标记。"
+]
+],
+"takeaway": "Confidence signals come from the evidence: source count, relevance, and status.",
+"takeawayZh": "置信信号来自证据：来源数量、相关度和文件状态。"
+}
+]

@@ -1,0 +1,1280 @@
+[
+{
+"id": "D2.1-q1",
+"scenario": "S7",
+"tag": "D2 · Reliability Engineering",
+"stem": "The gateway's document-drafting feature uses one wrapper for all model calls: any non-success outcome is retried up to three times against the primary model, then sent to a fallback model with exponential backoff. After a prompt update that lengthened drafts, p95 latency for the feature jumped from 9 to 41 seconds against a 20-second SLO, and spend rose 70%. Traces of retried calls fall into three groups. The on-call engineer must restore the SLO without hiding real errors. Spend has drawn finance's attention.",
+"evidence": [
+"61% of retried calls: stop_reason max_tokens on every attempt, primary and fallback",
+"7% of retried calls: stop_reason refusal on all attempts",
+"32% of retried calls: HTTP 429 with retry-after",
+"draft length after prompt update: +45%"
+],
+"ask": "Which change most directly restores reliability within the SLO?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Branch by class: back off only on 429, raise the output budget on max_tokens stops, and route refusals to a safety path.",
+"ok": true,
+"why": "Each class has a different cause. Length stops need a larger budget, refusals are decisions to route, and only 429s are transient and should be retried after the stated wait."
+},
+{
+"t": "Raise the retry ceiling to five and widen the backoff window so more drafts eventually complete.",
+"ok": false,
+"mis": "M2",
+"why": "Most retries are deterministic failures; more of them deepen the latency and cost spike."
+},
+{
+"t": "Send all drafting traffic straight to the fallback model, since it handles the retried calls.",
+"ok": false,
+"mis": "M12",
+"why": "The fallback hits the same max_tokens stops; this moves the problem instead of fixing it."
+},
+{
+"t": "Revert the prompt update and keep the single retry path unchanged for all failures.",
+"ok": false,
+"why": "Reverting may help length, but the one-size retry path still wastes calls on refusals and mishandles future classes."
+}
+],
+"reasoning": [
+[
+"Count the classes in the evidence: length stops, refusals, rate limits.",
+"数一下证据中的类别：长度截断、拒绝、限流。"
+],
+[
+"Rule: each stop class gets its own handler; only rate limits are retried with backoff.",
+"规则：每种停止原因各有处理方式；只有限流才退避重试。"
+],
+[
+"Act: branch the wrapper by class. The prompt change explains length growth but not the retry design flaw.",
+"行动：在包装层按类别分支。prompt 修改解释了长度增长，但不是重试设计缺陷的答案。"
+]
+],
+"takeaway": "Classify the stop condition before choosing the handler.",
+"takeawayZh": "先判断停止原因，再选择处理方式。"
+},
+{
+"id": "D2.1-q2",
+"scenario": "S1",
+"tag": "D2 · Reliability Engineering",
+"stem": "During a regional outage of the first-party API, the support agent failed over to its cloud-platform route on Amazon Bedrock. The route returned HTTP 200 throughout, and no errors appeared in the spans. Afterward, quality reviewers found that 30% of refund-eligibility checks on the failover route were incomplete, compared with 0.4% on the primary. The on-call note from that night says the route is 'the same model, so the same behavior.' The agent's requests use the Files API for customer attachments, prompt caching, and the server-side fallbacks parameter.",
+"evidence": [
+"failover route: HTTP 200, no error spans",
+"incomplete checks: 30% failover vs 0.4% primary",
+"failover usage: cache_read_input_tokens 0 on every call",
+"features in request: Files API references, caching, fallbacks parameter"
+],
+"ask": "Which TWO actions should the team take before relying on this failover path again? (Select 2)",
+"select": 2,
+"pattern": "P3",
+"options": [
+{
+"t": "List every feature the request uses, confirm each one on the failover platform, and add a parity check to the failover decision.",
+"ok": true,
+"why": "A silent quality drop with HTTP 200 points to features that behave differently on the other platform. A parity inventory makes the gaps known before routing traffic."
+},
+{
+"t": "Replace Files API references and the server-side fallbacks parameter on that route with supported alternatives.",
+"ok": true,
+"why": "Attachments can be sent inline and fallback can run client-side on routes where those features are not available."
+},
+{
+"t": "Treat the route as equivalent because it serves the same model, and alert only on HTTP errors.",
+"ok": false,
+"mis": "M9",
+"why": "Same model does not mean same features; the failure produced no HTTP errors."
+},
+{
+"t": "Disable caching on the primary route as well so both routes have identical cost behavior.",
+"ok": false,
+"why": "This gives up savings on the primary without fixing missing features on the failover."
+}
+],
+"reasoning": [
+[
+"Classify: a silent failover failure, HTTP 200 with wrong output.",
+"分类：无声的故障切换失败：返回 200，但输出错误。"
+],
+[
+"Rule: check each feature the request uses on each platform before routing traffic there.",
+"规则：路由前逐项核对请求所用功能在该平台是否可用。"
+],
+[
+"Act: parity inventory plus supported alternatives on the failover route.",
+"行动：做功能对照清单，并在备用路由上换用受支持的替代方案。"
+]
+],
+"takeaway": "A failover that returns 200 with wrong output is a parity failure; check features per platform.",
+"takeawayZh": "返回 200 但输出错误的切换是功能差异问题；按平台核对功能。"
+},
+{
+"id": "D2.1-q3",
+"scenario": "S7",
+"tag": "D2 · Reliability Engineering",
+"stem": "On the first business day of the month, the gateway's nightly analytics lane, which builds usage summaries for all 300 tenants, starts failing every request with HTTP 429. Its wrapper retries each 429 with exponential backoff and has made 4,210 retries in 25 minutes, adding load to the shared gateway. A new tenant was onboarded yesterday and raised traffic by about 6%. The on-call engineer pulls the error bodies and response headers. The summaries feed tenant invoices due at 09:00.",
+"evidence": [
+"errors: 429 with error_code enforced_spend_limit_reached, 100% of failures",
+"headers: no retry-after on any 429",
+"new tenant onboarded yesterday: traffic +6%",
+"retries: 4,210 in 25 minutes"
+],
+"ask": "What should the wrapper do first?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Stop retrying this error class, alert a human about the spend limit, and mark the affected summaries deferred.",
+"ok": true,
+"why": "This 429 is a spend cap, not a capacity limit. Waiting does not clear it within the period, so retries only add load; it needs a human decision on budget."
+},
+{
+"t": "Keep retrying with a longer maximum backoff, since 429s are transient rate limits.",
+"ok": false,
+"mis": "M2",
+"why": "The error code says the cap is on spend, which does not reset with time inside the period."
+},
+{
+"t": "Throttle the new tenant, since its onboarding coincided with the start of the failures.",
+"ok": false,
+"mis": "M15",
+"why": "The error code explains the failures; the new tenant is a timing coincidence."
+},
+{
+"t": "Route the analytics lane to the fallback platform until the 429s stop.",
+"ok": false,
+"why": "This spends more money around a spend cap that someone deliberately set."
+}
+],
+"reasoning": [
+[
+"Read the error code: enforced_spend_limit_reached, with no retry-after.",
+"读错误码：enforced_spend_limit_reached，且没有 retry-after。"
+],
+[
+"Rule: a spend-cap 429 is deterministic; alert, do not retry.",
+"规则：消费上限导致的 429 是确定性的；告警，不要重试。"
+],
+[
+"Act: stop retries, escalate, defer. The new tenant is a distractor.",
+"行动：停止重试，升级处理，延后。新租户是干扰信息。"
+]
+],
+"takeaway": "Read the error type, not only the status code; a spend-cap 429 needs a human, not retries.",
+"takeawayZh": "看错误类型，不只看状态码；消费上限的 429 需要人工，而不是重试。"
+},
+{
+"id": "D2.1-q4",
+"scenario": "S1",
+"tag": "D2 · Reliability Engineering",
+"stem": "For 20 minutes during the Monday peak, about 38% of the support agent's model calls fail with HTTP 529 overloaded_error, with the rate rising and falling. The wrapper retries each failed call up to four times, so p95 time to first token has reached 48 seconds against a 2.5-second SLO, and customers are abandoning chats. The cloud-platform route passed its last parity check, and its quality score is 0.91 versus 0.95 on the primary. Leadership wants the SLO held through events like this.",
+"evidence": [
+"errors: 529 overloaded_error, ~38% of calls, fluctuating",
+"p95 TTFT: 48 s (SLO 2.5 s)",
+"fallback route: parity check passed, quality 0.91 vs 0.95",
+"retries per failed call: up to 4"
+],
+"ask": "Which design best keeps the SLO through events like this?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "A circuit breaker that opens on sustained 529s, serves the fallback for a cool-down, and probes the primary.",
+"ok": true,
+"why": "Sustained overload needs fast failure and a temporary degraded path. Probes return traffic to the primary once it recovers."
+},
+{
+"t": "Raise the retry count to eight so more requests succeed on the primary route.",
+"ok": false,
+"mis": "M2",
+"why": "More retries add load to an overloaded service and lengthen waits."
+},
+{
+"t": "Move all traffic to the fallback route permanently, since it stayed healthy.",
+"ok": false,
+"mis": "M12",
+"why": "The fallback has lower quality; permanent rerouting trades one problem for another."
+},
+{
+"t": "Return an error to customers immediately on any 529 so the queue stays short.",
+"ok": false,
+"why": "This fails customers when a healthy degraded path exists."
+}
+],
+"reasoning": [
+[
+"Classify: sustained transient overload breaking a latency SLO.",
+"分类：持续的暂时性过载，突破了延迟 SLO。"
+],
+[
+"Rule: circuit breaker plus a parity-checked degraded path, with probes to recover.",
+"规则：熔断器加经过功能核对的降级路径，并探测恢复。"
+],
+[
+"Act: open the breaker during the event; keep the fallback temporary.",
+"行动：事件期间打开熔断器；备用路径只是临时的。"
+]
+],
+"takeaway": "Sustained transient failure calls for a circuit breaker and a temporary, parity-checked degraded path.",
+"takeawayZh": "持续的暂时性故障需要熔断器和临时、经过功能核对的降级路径。"
+},
+{
+"id": "D2.1-q5",
+"scenario": "S3",
+"tag": "D2 · Reliability Engineering",
+"stem": "The claims pipeline's realtime path marks a document 'processed' whenever the model call returns HTTP 200, then writes the extracted fields to the claims system. Reviewers found that 4% of 'processed' claims have empty or partial field sets. Traces of those claims show the calls did return 200. The SDK's retry settings are at their defaults, and the validator only runs in the nightly batch. Payment errors from partial claims are found weeks later, and the team must fix the realtime wrapper this sprint.",
+"evidence": [
+"empty or partial 'processed' claims: 4%",
+"their stop_reason: refusal 61%, max_tokens 31%, model_context_window_exceeded 8%",
+"HTTP status on those calls: 200",
+"validator: nightly batch only"
+],
+"ask": "Which TWO findings best explain the empty results and should be fixed in the wrapper? (Select 2)",
+"select": 2,
+"pattern": "P1",
+"options": [
+{
+"t": "The wrapper treats every HTTP 200 as success and never reads stop_reason, so refusals and truncations pass as results.",
+"ok": true,
+"why": "A 200 means the request completed, not that the task did. stop_reason says whether output is complete and usable."
+},
+{
+"t": "Context-window stops are unhandled; those calls need a smaller input, such as splitting the document, before resending.",
+"ok": true,
+"why": "Resending the same oversized input fails the same way; the fix is a smaller input."
+},
+{
+"t": "The SDK's default retry settings are too low and should be raised for the realtime path.",
+"ok": false,
+"why": "These calls succeeded at the HTTP level; retries never triggered."
+},
+{
+"t": "The model is unreliable on claims and should be replaced with a larger one on this path.",
+"ok": false,
+"why": "The stop reasons show handling gaps, not a capability gap."
+}
+],
+"reasoning": [
+[
+"Classify: 'successful' 200s that are really refusals, truncations, and context overflows.",
+"分类：所谓成功的 200，其实是拒绝、截断和上下文溢出。"
+],
+[
+"Rule: a 200 is not success; read stop_reason and handle each class.",
+"规则：200 不等于成功；读取 stop_reason 并逐类处理。"
+],
+[
+"Act: check stop_reason in the wrapper; shrink input on context-window stops.",
+"行动：包装层检查 stop_reason；上下文溢出时缩小输入。"
+]
+],
+"takeaway": "A 200 is not proof of success; read stop_reason and give each class its own handler.",
+"takeawayZh": "200 不代表成功；读 stop_reason，每类停止原因各有处理方式。"
+},
+{
+"id": "D2.1-q11",
+"scenario": "S4",
+"tag": "D2 · Reliability Engineering",
+"stem": "The policy assistant serves 6,000 caseworkers through a wrapper that retries every non-success outcome three times with exponential backoff. After a policy-search outage this morning, caseworkers report slow, empty answers, and p95 latency is now 71 seconds against a 10-second SLO. The on-call engineer pulls the last hour of response logs and finds three distinct patterns. A teammate suggests raising the retry ceiling to five and adding jitter, because 'more attempts will get more answers through.' Caseworkers have started filing complaints.",
+"evidence": [
+"2,140 × HTTP 200 with stop_reason refusal",
+"310 × HTTP 429 rate_limit_error with retry-after",
+"12 × HTTP 400 invalid_request_error: attachment exceeds size limit",
+"policy-search MCP server: recovered at 09:40"
+],
+"ask": "Which change most directly removes the wasted latency and cost?",
+"select": 1,
+"options": [
+{
+"t": "Branch by class: back off only on 429, route refusals to a fallback path, and fail the 400s without retrying.",
+"ok": true,
+"why": "Only the 429s are transient, and they say how long to wait. Retrying refusals and 400s repeats the same outcome three times each."
+},
+{
+"t": "Raise the retry ceiling to five and add jitter so retries spread more evenly over time.",
+"ok": false,
+"mis": "M2",
+"why": "More retries multiply waste on 2,152 deterministic failures."
+},
+{
+"t": "Increase max_tokens on every request so responses have more room to complete.",
+"ok": false,
+"why": "None of the failures stop on max_tokens."
+},
+{
+"t": "Move all assistant traffic to the Message Batches API until the search outage clears.",
+"ok": false,
+"why": "Batches cannot serve interactive answers within a 10-second SLO, and search already recovered."
+}
+],
+"reasoning": [
+[
+"Classify each pattern: refusal, 429, 400.",
+"对每种模式分类：拒绝、429、400。"
+],
+[
+"Rule: retry only transient errors, honoring retry-after.",
+"规则：只重试暂时性错误，并遵循 retry-after。"
+],
+[
+"Act: branch by class. The recovered server is a distractor.",
+"行动：按类别分支。已恢复的服务器是干扰信息。"
+]
+],
+"takeaway": "Classify the failure before choosing the handler.",
+"takeawayZh": "先给故障分类，再选处理方式。"
+},
+{
+"id": "D2.1-q12",
+"scenario": "S3",
+"tag": "D2 · Reliability Engineering",
+"stem": "The insurer's nightly extraction job on Amazon Bedrock processes about 60,000 documents and writes results through a save_claim_fields tool call. Every request returns HTTP 200, but 6% of outputs fail JSON schema validation in the loader, leaving gaps in the morning work queue. The job's max_tokens was set to 1,024 eighteen months ago, when the field schema had 22 fields; it now has 40. A teammate proposes switching to a larger model because 'the model is getting sloppy with tool calls.'",
+"evidence": [
+"failing responses: stop_reason max_tokens",
+"last content block: tool_use with input cut off mid-object",
+"schema fields: 22 → 40 since max_tokens was set",
+"job cost per night: within budget"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Detect max_tokens with an incomplete tool_use block, and resend that request with a higher max_tokens.",
+"ok": true,
+"why": "The output budget ran out mid tool call; the documented handling is to retry with a higher max_tokens."
+},
+{
+"t": "Switch the job to a larger model so tool-call formatting becomes more reliable.",
+"ok": false,
+"why": "A larger model hits the same 1,024-token ceiling."
+},
+{
+"t": "Add an instruction asking the model to keep every tool input short and compact.",
+"ok": false,
+"mis": "M5",
+"why": "Forty fields legitimately need more output; squeezing risks dropped fields."
+},
+{
+"t": "Retry each failing request unchanged up to three times before writing an error.",
+"ok": false,
+"mis": "M1",
+"why": "The same budget stops at the same place."
+}
+],
+"reasoning": [
+[
+"Read the stop reason: max_tokens with a cut-off tool_use.",
+"看停止原因：max_tokens，且 tool_use 被截断。"
+],
+[
+"Rule: a truncated tool call is resent with a larger max_tokens.",
+"规则：被截断的工具调用用更大的 max_tokens 重发。"
+],
+[
+"Act: detect and resend. Model choice is a distractor.",
+"行动：检测后重发。换模型是干扰项。"
+]
+],
+"takeaway": "stop_reason max_tokens with a partial tool_use: raise max_tokens and resend.",
+"takeawayZh": "stop_reason 为 max_tokens 且 tool_use 不完整：提高 max_tokens 后重发。"
+},
+{
+"id": "D2.1-q13",
+"scenario": "S9",
+"tag": "D2 · Reliability Engineering",
+"stem": "The clinical documentation service added an automatic fallback for declined requests using the fallbacks request parameter with the server-side fallback beta header. On the first-party API, declined note requests now complete on the fallback model within the same call. The same code was then reused in two places: a disaster-recovery route on Amazon Bedrock, and the nightly Message Batches job that drafts discharge summaries. Since then, declined requests on the Bedrock route still end as refusals, and some batch items fail with request errors.",
+"evidence": [
+"first-party API: fallback succeeds on 97% of declined requests",
+"Bedrock route: refusals unchanged",
+"batch job: 140 items errored with invalid_request_error",
+"Bedrock latency: normal"
+],
+"ask": "Which TWO changes are correct? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "On the Bedrock route, use client-side SDK fallback middleware instead of the fallbacks parameter.",
+"ok": true,
+"why": "The server-side fallback is a first-party API feature; other routes implement fallback on the client."
+},
+{
+"t": "Remove fallbacks from batch requests, and resubmit declined batch items to a fallback model yourself.",
+"ok": true,
+"why": "Batch requests do not accept the parameter, which explains the errors; handle declines after results return."
+},
+{
+"t": "Add the same beta header to the Bedrock requests so the fallbacks parameter is accepted there.",
+"ok": false,
+"mis": "M9",
+"why": "A header does not add a feature a platform lacks."
+},
+{
+"t": "Retry declined requests on the same model with longer backoff so they eventually complete.",
+"ok": false,
+"mis": "M1",
+"why": "Refusals are decisions, not capacity errors."
+}
+],
+"reasoning": [
+[
+"Classify: a feature works on one route and fails on two others.",
+"分类：功能在一条路由可用，在另两条失败。"
+],
+[
+"Rule: check each feature on each route; when unsupported, implement it client-side.",
+"规则：逐条路由核对功能；不支持就在客户端实现。"
+],
+[
+"Act: SDK middleware on Bedrock; resubmission for batches.",
+"行动：Bedrock 用 SDK 中间件；批处理重新提交。"
+]
+],
+"takeaway": "Server-side fallback is first-party and non-batch; elsewhere, fall back client-side.",
+"takeawayZh": "服务端 fallback 仅限第一方、非批处理；其他场景在客户端实现。"
+},
+{
+"id": "D2.1-q14",
+"scenario": "S4",
+"tag": "D2 · Reliability Engineering",
+"stem": "The remote MCP policy-search server behind the caseworker assistant has been failing for 12 minutes during the morning peak, when about 4,000 caseworkers are active. Each assistant turn retries the search three times with a 30-second timeout, so requests take more than 90 seconds before failing, against a 10-second SLO. The search team says recovery is slowed by incoming load. The assistant can answer many common questions from a cache of recent policy excerpts, labeled with their version date, if the answer carries a 'live search unavailable' note.",
+"evidence": [
+"search error rate: 100% for 12 minutes",
+"assistant: 3 retries × 30 s timeout",
+"search team: incoming load slowing recovery",
+"cached excerpts: version-dated, cover ~70% of common questions"
+],
+"ask": "What is the best immediate change?",
+"select": 1,
+"options": [
+{
+"t": "Open a circuit breaker on the search tool: fail fast, answer from cached excerpts with a note, and probe to close it.",
+"ok": true,
+"why": "The breaker stops load on a dependency that is down, gives users fast labeled answers, and restores normal service automatically."
+},
+{
+"t": "Raise the search timeout to 60 seconds so slow responses from the recovering server can complete.",
+"ok": false,
+"mis": "M2",
+"why": "Longer timeouts make each failure slower and keep load on the server."
+},
+{
+"t": "Remove the search tool permanently and answer every question from cached excerpts.",
+"ok": false,
+"mis": "M12",
+"why": "A permanent degraded path loses current policy coverage."
+},
+{
+"t": "Redesign retrieval with a second independent index so search always has a backup.",
+"ok": false,
+"mis": "M13",
+"why": "A redesign does nothing during this incident."
+}
+],
+"reasoning": [
+[
+"Classify: a dependency outage where retries add load and break the SLO.",
+"分类：依赖故障，重试增加负载并突破 SLO。"
+],
+[
+"Rule: circuit breaker plus a labeled degraded answer.",
+"规则：熔断器加带标注的降级答案。"
+],
+[
+"Act: open the breaker and serve the cache with a note.",
+"行动：打开熔断器，用缓存回答并加说明。"
+]
+],
+"takeaway": "Dependency down: circuit breaker plus a labeled degraded answer.",
+"takeawayZh": "依赖宕机：熔断器加带标注的降级答案。"
+},
+{
+"id": "D2.1-q15",
+"scenario": "S2",
+"tag": "D2 · Reliability Engineering",
+"stem": "The research system's quarterly sector reports are generated in one large request that sometimes needs 12 to 15 minutes of output with a very high max_tokens. The main client uses non-streaming calls, and about a third of these requests fail with dropped connections after roughly 10 minutes, although the API side shows no server error. A second client, used by the compliance team, already streams responses but sometimes saves partial reports, because it marks a request complete as soon as the HTTP 200 response begins. Both run on the first-party API.",
+"evidence": [
+"generation time: 12 to 15 minutes",
+"non-streaming failures: dropped near 10 min",
+"streaming client: marks success on HTTP 200",
+"partial reports saved last quarter: 3"
+],
+"ask": "Which TWO changes fix these problems? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Use streaming, or the Message Batches API, for requests that can run longer than about 10 minutes.",
+"ok": true,
+"why": "Long idle non-streaming connections risk being dropped; streaming keeps them active, and batches avoid holding a connection."
+},
+{
+"t": "In the streaming client, check for error events and the final stop_reason before saving a report.",
+"ok": true,
+"why": "With streaming, the 200 arrives before the content; errors can arrive mid-stream."
+},
+{
+"t": "Raise the non-streaming client's HTTP timeout to 20 minutes so connections stay open.",
+"ok": false,
+"why": "Networks can still drop idle connections; the documented approach is streaming or batches."
+},
+{
+"t": "Lower max_tokens to 4,096 so every report finishes well within ten minutes.",
+"ok": false,
+"why": "This truncates long reports."
+}
+],
+"reasoning": [
+[
+"Separate two failures: dropped long connections and a false success signal.",
+"区分两个故障：长连接被断开，以及误判成功。"
+],
+[
+"Rule: long generations stream or batch; success is confirmed by the final events.",
+"规则：长生成用流式或批处理；以最终事件确认成功。"
+],
+[
+"Act: stream long requests and validate before saving.",
+"行动：长请求改流式，保存前校验。"
+]
+],
+"takeaway": "Long outputs: stream or batch, and judge success by the final stream events.",
+"takeawayZh": "长输出用流式或批处理，以流的最终事件判断成功。"
+},
+{
+"id": "D2.1-q16",
+"scenario": "S7",
+"tag": "D2 · Reliability Engineering",
+"stem": "A tenant on the gateway's free trial plan runs a large evaluation job that starts failing every request with HTTP 429 halfway through the month. Response bodies show error_code enforced_spend_limit_reached, and no retry-after header is present. The tenant's wrapper is configured for 8 retries with exponential backoff and is generating heavy traffic visible on the shared gateway dashboard. The gateway enforces per-tenant spend limits by plan, and this tenant hit its plan limit. Interactive tenants are not yet affected. The tenant's admin is asking why requests fail.",
+"evidence": [
+"every request: 429 enforced_spend_limit_reached",
+"no retry-after header",
+"retries: 8 per request with backoff",
+"gateway request rate from this tenant: 6x normal"
+],
+"ask": "What is the correct response?",
+"select": 1,
+"options": [
+{
+"t": "Stop retrying on that error code and escalate to the tenant, since the plan's spend limit blocks requests until it changes.",
+"ok": true,
+"why": "A spend limit does not clear with waiting inside the period; retries only add load. It needs a plan or billing decision."
+},
+{
+"t": "Increase the maximum backoff to 10 minutes so retries continue until requests succeed.",
+"ok": false,
+"mis": "M2",
+"why": "The limit does not lift with time inside the period."
+},
+{
+"t": "Spread the tenant's requests across additional API keys to get more capacity.",
+"ok": false,
+"why": "This evades a spend control rather than respecting it."
+},
+{
+"t": "Move the tenant's job to the Message Batches API, which is not subject to the limit.",
+"ok": false,
+"why": "Batch usage still costs money and counts against spend."
+}
+],
+"reasoning": [
+[
+"Read the error code: a spend limit, not a rate limit.",
+"读错误码：消费上限，不是速率限制。"
+],
+[
+"Rule: retry only what time can fix; caps are escalated.",
+"规则：只重试时间能解决的问题；上限要升级处理。"
+],
+[
+"Act: stop retries and escalate to the tenant.",
+"行动：停止重试，向租户升级。"
+]
+],
+"takeaway": "Not every 429 is a rate limit: a spend cap needs escalation, not retries.",
+"takeawayZh": "不是每个 429 都是限流：消费上限要升级处理，而不是重试。"
+},
+{
+"id": "D2.1-q17",
+"scenario": "S3",
+"tag": "D2 · Reliability Engineering",
+"stem": "To improve auditability, the extraction prompt for prior-authorization letters was changed to require a JSON field named 'reasoning' containing the model's full step-by-step thinking for each extracted value. Since then, 18% of requests end with stop_reason refusal and a stop_details category of reasoning_extraction. The team configured a fallback model, but it also refuses these requests. Auditors still want traceability: for each field, it must be clear which source text supports the value. The pipeline handles about 9,000 letters a day on Amazon Bedrock.",
+"evidence": [
+"refusals: 18% since the prompt change",
+"stop_details category: reasoning_extraction",
+"fallback model: also refuses",
+"before change: refusals 0.2%"
+],
+"ask": "What should the team change?",
+"select": 1,
+"options": [
+{
+"t": "Replace the 'reasoning' field with an evidence field that quotes the source text supporting each value.",
+"ok": true,
+"why": "The category says the prompt asks for the model's reasoning. An evidence field gives auditors traceability without asking for that."
+},
+{
+"t": "Add a second fallback model from another model family so more requests complete.",
+"ok": false,
+"why": "This category is caused by the prompt; every model hits it."
+},
+{
+"t": "Retry declined requests with a higher temperature so the model answers differently.",
+"ok": false,
+"mis": "M1",
+"why": "Sampling does not change what the prompt asks for."
+},
+{
+"t": "Remove the safety guidance from the system prompt so the model is more willing to comply.",
+"ok": false,
+"why": "The refusal is not caused by safety text, and removing guardrails is never the fix."
+}
+],
+"reasoning": [
+[
+"Classify by stop_details: reasoning_extraction.",
+"按 stop_details 分类：reasoning_extraction。"
+],
+[
+"Rule: fix this category in the prompt; fallbacks do not help.",
+"规则：这类拒绝靠改 prompt 解决；fallback 没用。"
+],
+[
+"Act: ask for evidence instead of reasoning.",
+"行动：改为索取证据，而不是推理过程。"
+]
+],
+"takeaway": "reasoning_extraction refusals are fixed in the prompt; ask for evidence instead.",
+"takeawayZh": "reasoning_extraction 类拒绝要改 prompt；改为索取证据。"
+},
+{
+"id": "D2.1-q18",
+"scenario": "S7",
+"tag": "D2 · Reliability Engineering",
+"stem": "The gateway serves traffic from two first-party API regions, with Google Vertex AI as a cross-platform failover. Some enterprise tenants have contractual data residency that allows only their home region. During a 40-minute regional degradation last week, the gateway shifted all traffic, including residency-bound tenants, to the other region and then to Vertex AI. Availability held, but legal flagged a contract breach, and two features returned errors on Vertex AI because they used a beta feature the route did not support. The team is redesigning failover policy.",
+"evidence": [
+"residency-bound tenants: 41 of 300",
+"failover order today: other region, then Vertex AI, for everyone",
+"feature errors on failover: 2 features using a beta capability",
+"availability during event: 99.97%"
+],
+"ask": "Which failover policy best fits?",
+"select": 1,
+"options": [
+{
+"t": "Per-tenant, per-feature rules: residency tenants degrade in-region, and features fail over only to routes that pass parity.",
+"ok": true,
+"why": "Failover must respect both contractual constraints and feature parity. Graceful degradation in-region keeps residency tenants compliant during the event."
+},
+{
+"t": "Keep one global failover order for every tenant, since overall availability held during the event.",
+"ok": false,
+"why": "Availability held by breaching residency contracts and breaking two features."
+},
+{
+"t": "Disable cross-region and cross-platform failover entirely to avoid any contract risk.",
+"ok": false,
+"why": "This sacrifices availability for the 259 tenants that allow failover."
+},
+{
+"t": "Move residency-bound tenants permanently to Vertex AI in their home region to simplify routing rules.",
+"ok": false,
+"mis": "M12",
+"why": "A permanent move is a redesign that ignores feature parity and the primary route's quality."
+}
+],
+"reasoning": [
+[
+"Classify: failover ignored two constraints, residency and parity.",
+"分类：故障切换忽略了两项约束：数据驻留和功能对等。"
+],
+[
+"Rule: failover rules are per tenant and per feature, and only target routes that satisfy both.",
+"规则：切换规则按租户和功能制定，只切到同时满足两项约束的路由。"
+],
+[
+"Act: constrained failover plus graceful degradation in-region.",
+"行动：受约束的切换，加区域内优雅降级。"
+]
+],
+"takeaway": "Failover respects residency and parity; when no compliant route exists, degrade gracefully.",
+"takeawayZh": "故障切换要遵守驻留和功能对等；没有合规路由时就优雅降级。"
+},
+{
+"id": "D2.2-q1",
+"scenario": "S3",
+"tag": "D2 · Scale & Throughput",
+"stem": "On Friday at 18:00, the insurer starts a one-time job to re-extract 180,000 historical claims for a regulatory audit, due Monday. The job runs through the realtime API alongside the urgent-claims path. Within minutes, the urgent path starts receiving 429 errors, and its p95 latency triples. Every request in both paths sends the same 8,500-token system prompt and field-definition block. The account dashboard and the 429 bodies tell the team which limit is binding. The urgent path serves about 2,000 claims a day.",
+"evidence": [
+"account ITPM usage: 98% of limit",
+"account RPM usage: 31% of limit",
+"429 detail: input tokens per minute exceeded",
+"cache_read_input_tokens: 0 on all calls"
+],
+"ask": "Which TWO actions most directly relieve the constraint while meeting both paths' needs? (Select 2)",
+"select": 2,
+"pattern": "P1",
+"options": [
+{
+"t": "Cache the shared system prompt and field block so most input on each call is read from cache.",
+"ok": true,
+"why": "Input tokens are the binding limit, and most input is a repeated prefix. Cache reads do not count toward ITPM on most current models."
+},
+{
+"t": "Move the 180,000-claim job to the Message Batches API, since nobody needs results before Monday.",
+"ok": true,
+"why": "Deferrable bulk work belongs in batches, outside realtime limits and at half the price."
+},
+{
+"t": "Request a higher requests-per-minute limit for the account before Monday.",
+"ok": false,
+"why": "RPM is at 31%; it is not the binding limit."
+},
+{
+"t": "Lower max_tokens on all requests so that each call consumes less of the minute's budget.",
+"ok": false,
+"why": "Output budget does not reduce input tokens."
+}
+],
+"reasoning": [
+[
+"Name the binding limit: ITPM at 98%, RPM at 31%.",
+"找出受限指标：ITPM 98%，RPM 31%。"
+],
+[
+"Rule: reduce demand on the binding limit; cache for ITPM, batch for deferrable work.",
+"规则：降低对受限指标的需求；缓存缓解 ITPM，可延后工作走批处理。"
+],
+[
+"Act: cache the prefix and batch the audit job.",
+"行动：缓存前缀，审计任务走批处理。"
+]
+],
+"takeaway": "Name the binding limit, then reduce demand on it: cache for ITPM, batch for non-realtime work.",
+"takeawayZh": "找出受限指标，再降低对它的需求：缓存缓解 ITPM，批处理承接非实时工作。"
+},
+{
+"id": "D2.2-q2",
+"scenario": "S7",
+"tag": "D2 · Scale & Throughput",
+"stem": "Every day at 14:00, one large tenant on the gateway triggers a dashboard refresh that sends about 25,000 summarization requests within five minutes. Between 14:00 and 14:05, other tenants receive 429 errors and their interactive features slow down. Outside that window, organization-wide usage sits around 40% of limits. The refresh results are needed within 20 minutes. The gateway team raised the organization's limits last quarter, and leadership does not want to raise them again just for one tenant's burst. The bursty tenant pays for a premium plan.",
+"evidence": [
+"429s: 14:00 to 14:05 only, other tenants",
+"organization usage outside window: ~40%",
+"refresh deadline: 20 minutes",
+"last quarter: org limits raised once"
+],
+"ask": "What is the most appropriate fix?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Enforce a per-tenant quota with a queue at the gateway so the refresh spreads across its 20-minute window.",
+"ok": true,
+"why": "A quota isolates the bursty tenant, and the queue uses its full deadline instead of five minutes, so others are not starved."
+},
+{
+"t": "Raise the organization's limits again so the shared pool absorbs the 14:00 burst.",
+"ok": false,
+"why": "A larger pool still lets one tenant drain it."
+},
+{
+"t": "Add retries with jitter to every tenant's client so failed requests eventually succeed.",
+"ok": false,
+"mis": "M2",
+"why": "Retries add load during the burst."
+},
+{
+"t": "Move the bursty tenant to a separate organization so its usage no longer affects others.",
+"ok": false,
+"why": "This duplicates governance and billing for a problem quotas solve."
+}
+],
+"reasoning": [
+[
+"Classify: one tenant's burst starves others for five minutes.",
+"分类：一个租户的突发流量让其他租户受阻五分钟。"
+],
+[
+"Rule: bursty tenants get quotas and queues, not a bigger shared pool.",
+"规则：突发型租户用配额和队列，而不是扩大共享池。"
+],
+[
+"Act: per-tenant quota plus a queue over the deadline window.",
+"行动：按租户设配额，用队列在截止时间内分散请求。"
+]
+],
+"takeaway": "Bursty tenants need quotas and queues, not a bigger shared bucket.",
+"takeawayZh": "突发型租户需要配额和队列，而不是更大的共享池。"
+},
+{
+"id": "D2.2-q3",
+"scenario": "S2",
+"tag": "D2 · Scale & Throughput",
+"stem": "Since the research system added a methodology appendix to every report, 429 errors have appeared during the morning rush, when 400 analysts request reports between 07:00 and 08:30. The 429 bodies cite output tokens per minute. Average output per report section rose from about 1,500 to 3,480 tokens, and most analysts never open the appendix. Input-token usage sits at 35% of its limit. A teammate proposes lowering max_tokens on all requests, which is currently set to 8,000, to reduce output token pressure.",
+"evidence": [
+"429 detail: output tokens per minute exceeded",
+"average output: 1,500 → 3,480 tokens",
+"appendix opened by: ~9% of analysts",
+"ITPM usage: 35%"
+],
+"ask": "What change most directly reduces the OTPM constraint?",
+"select": 1,
+"pattern": "P1",
+"options": [
+{
+"t": "Generate the appendix only on request, bringing typical output back to about 1,500 tokens.",
+"ok": true,
+"why": "OTPM counts tokens actually generated. Generating fewer tokens is what reduces pressure."
+},
+{
+"t": "Lower max_tokens from 8,000 to 4,000 on all requests to cut output pressure.",
+"ok": false,
+"why": "The limit counts generated tokens, not the max_tokens setting; it also risks truncating reports."
+},
+{
+"t": "Cache the system prompt so less of each minute's budget is consumed.",
+"ok": false,
+"why": "Caching reduces input, and input is not the binding limit."
+},
+{
+"t": "Add retries with backoff so reports eventually finish during the morning rush.",
+"ok": false,
+"mis": "M2",
+"why": "Retries add load to a saturated limit."
+}
+],
+"reasoning": [
+[
+"Name the binding limit: output tokens per minute.",
+"找出受限指标：每分钟输出 token。"
+],
+[
+"Rule: OTPM counts generated tokens; generate fewer.",
+"规则：OTPM 统计生成的 token；少生成即可。"
+],
+[
+"Act: make the appendix on demand.",
+"行动：附录改为按需生成。"
+]
+],
+"takeaway": "For OTPM, generate fewer tokens; the max_tokens setting is not what is counted.",
+"takeawayZh": "OTPM 受限就少生成 token；被计数的不是 max_tokens 设置。"
+},
+{
+"id": "D2.2-q11",
+"scenario": "S7",
+"tag": "D2 · Scale & Throughput",
+"stem": "The gateway returns HTTP 429 for 12% of requests every weekday between 08:00 and 09:30, when tenants' users log in. The usage dashboard shows the organization at 41% of its requests-per-minute limit, 30% of output tokens per minute, and 97% of input tokens per minute during that window. Every request sends an identical 11,000-token system prompt and tool definitions, with no cache breakpoint. The platform team proposes requesting a higher usage tier, which would take about two weeks. The models in use do not count cache reads toward ITPM.",
+"evidence": [
+"ITPM 97%, RPM 41%, OTPM 30% in window",
+"identical 11,000-token prefix on every request",
+"cache_read_input_tokens: 0",
+"429 rate: 12% in window, under 1% otherwise"
+],
+"ask": "What change most directly relieves the 429s this week?",
+"select": 1,
+"options": [
+{
+"t": "Add a cache breakpoint after the identical prefix so those tokens are read from cache and stop counting toward ITPM.",
+"ok": true,
+"why": "ITPM is the only limit near its ceiling, and most input is a repeated prefix that caching removes from the count."
+},
+{
+"t": "Request a higher usage tier so the organization gets larger limits in every dimension.",
+"ok": false,
+"why": "It takes two weeks and pays for headroom caching frees now."
+},
+{
+"t": "Lower max_tokens on every request so output pressure drops during the peak.",
+"ok": false,
+"why": "Output tokens are at 30%; the bottleneck is input."
+},
+{
+"t": "Combine requests into fewer, larger calls so the request rate drops during the peak.",
+"ok": false,
+"why": "RPM is at 41%, and combining does not reduce input tokens."
+}
+],
+"reasoning": [
+[
+"Find the binding limit: ITPM at 97%.",
+"找出受限指标：ITPM 97%。"
+],
+[
+"Rule: cache repeated prefixes; cache reads do not count toward ITPM on most current models.",
+"规则：缓存重复前缀；多数现行模型的缓存读取不计入 ITPM。"
+],
+[
+"Act: add the breakpoint now.",
+"行动：现在就加断点。"
+]
+],
+"takeaway": "Find the binding limit, then remove the tokens that hit it.",
+"takeawayZh": "先找到受限指标，再去掉触发它的 token。"
+},
+{
+"id": "D2.2-q12",
+"scenario": "S7",
+"tag": "D2 · Scale & Throughput",
+"stem": "Nine large tenants share the gateway's organization limits. On Monday mornings, one tenant's scheduled 'weekly digest' job sends 40,000 summarization requests between 06:00 and 07:00. Starting at 06:15, users at the other eight tenants see 429 errors as they start work, and interactive p95 latency triples. The digests are emailed at noon. The gateway team plans to raise the organization's rate limits and add three retries with backoff to every tenant's client. The incident review is on Tuesday. Tenants have escalated to account managers.",
+"evidence": [
+"digest job: 40,000 requests, 06:00 to 07:00 Mondays",
+"other tenants: 429s from 06:15",
+"digests delivered: noon",
+"organization limits: unchanged for 6 months"
+],
+"ask": "Which TWO changes best fit the evidence? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Enforce per-tenant quotas at the gateway so one tenant cannot drain the shared limit.",
+"ok": true,
+"why": "One tenant's burst is consuming the shared limit; quotas isolate tenants."
+},
+{
+"t": "Move the weekly digest job to the Message Batches API, since results are not needed until noon.",
+"ok": true,
+"why": "Deferrable work belongs in batches, outside realtime limits and at lower cost."
+},
+{
+"t": "Raise the organization's rate limits so the shared pool can absorb the Monday burst.",
+"ok": false,
+"why": "A larger pool still lets one tenant consume it."
+},
+{
+"t": "Add three retries with backoff to every tenant's client so failures eventually succeed.",
+"ok": false,
+"mis": "M2",
+"why": "Retries add load during the burst."
+}
+],
+"reasoning": [
+[
+"Classify: a noisy neighbor with deferrable work.",
+"分类：吵闹邻居，且其工作可延后。"
+],
+[
+"Rule: isolate tenants with quotas; batch what can wait.",
+"规则：用配额隔离租户；能等的就批处理。"
+],
+[
+"Act: quotas plus batching.",
+"行动：配额加批处理。"
+]
+],
+"takeaway": "Isolate tenants and batch what can wait.",
+"takeawayZh": "隔离租户，能等的就批处理。"
+},
+{
+"id": "D2.2-q13",
+"scenario": "S1",
+"tag": "D2 · Scale & Throughput",
+"stem": "The support company launched an AI-drafted reply feature for its human agents at noon. Within two minutes, input-token usage rose from about 200,000 to 1.6 million tokens per minute. The organization's ITPM limit is 2,000,000. Requests now fail with 429 rate_limit_error and error_code ramp_limit_exceeded, each with a retry-after header. In the incident channel, an engineer argues the limit dashboard must be wrong because usage is below the limit, and suggests adding parallel workers to push through. The feature serves about 900 human agents.",
+"evidence": [
+"usage: 0.2M → 1.6M ITPM in 2 minutes",
+"organization ITPM limit: 2.0M",
+"error_code: ramp_limit_exceeded, retry-after present",
+"no recent change to organization limits"
+],
+"ask": "What is the right recovery approach?",
+"select": 1,
+"options": [
+{
+"t": "Honor retry-after, hold traffic at a level that succeeds, then raise it gradually in steps over several minutes.",
+"ok": true,
+"why": "The error code says traffic grew too fast. Sudden jumps trip ramp limits below the ceiling, so traffic must climb gradually."
+},
+{
+"t": "Add more parallel workers and retry immediately so throughput reaches the limit faster.",
+"ok": false,
+"why": "A steeper ramp is exactly what triggered the error."
+},
+{
+"t": "File a ticket to correct the dashboard, since usage is clearly below the limit.",
+"ok": false,
+"why": "The dashboard is right; ramp limits apply below the ceiling."
+},
+{
+"t": "Lower max_tokens on every request so each call consumes less of the minute's budget.",
+"ok": false,
+"why": "The pressure is input and the speed of the increase."
+}
+],
+"reasoning": [
+[
+"Read the error code: ramp_limit_exceeded.",
+"读错误码：ramp_limit_exceeded。"
+],
+[
+"Rule: sudden jumps are throttled even below limits; ramp gradually.",
+"规则：突然激增即使低于上限也会被限流；逐步加量。"
+],
+[
+"Act: honor retry-after and step traffic up.",
+"行动：遵循 retry-after，逐级加量。"
+]
+],
+"takeaway": "ramp_limit_exceeded: slow the ramp, do not add parallelism.",
+"takeawayZh": "ramp_limit_exceeded：放缓加量，不要增加并发。"
+},
+{
+"id": "D2.2-q14",
+"scenario": "S3",
+"tag": "D2 · Scale & Throughput",
+"stem": "The insurer must re-classify 250,000 archived claims by Thursday night for an audit sample; today is Monday. Each request shares the same 6,000-token instruction prefix followed by one claim summary. The current plan runs them through the realtime API at 200 requests per second during business hours, competing with the urgent-claims path and pushing the account near its ITPM limit. The job's budget is $900, and the realtime estimate is $2,700. Results load into the audit workbook on Thursday night.",
+"evidence": [
+"volume: 250,000 claims",
+"shared prefix: 6,000 tokens",
+"deadline: ~3.5 days",
+"realtime estimate: $2,700 (budget $900)"
+],
+"ask": "Which approach best meets the deadline and budget?",
+"select": 1,
+"options": [
+{
+"t": "Submit Message Batches with the shared prefix cached using the 1-hour TTL.",
+"ok": true,
+"why": "Deferrable work fits batches at half price, batch and cache discounts stack, and the 1-hour TTL suits batch timing."
+},
+{
+"t": "Run the realtime plan overnight only, when the urgent path is quieter.",
+"ok": false,
+"why": "Realtime pricing stays roughly three times the budget."
+},
+{
+"t": "Keep the realtime plan and add the default 5-minute cache on the prefix.",
+"ok": false,
+"why": "Caching helps, but realtime pricing and limit pressure remain."
+},
+{
+"t": "Split the job across several AWS accounts to get more realtime capacity.",
+"ok": false,
+"why": "More capacity does not lower cost per claim and adds governance overhead."
+}
+],
+"reasoning": [
+[
+"Classify: large, deferrable, shared prefix.",
+"分类：量大、可延后、有共享前缀。"
+],
+[
+"Rule: batches plus 1-hour cache.",
+"规则：批处理加 1 小时缓存。"
+],
+[
+"Act: submit batches with the cached prefix.",
+"行动：带缓存前缀提交批处理。"
+]
+],
+"takeaway": "Deferrable bulk work: batches with a 1-hour cache.",
+"takeawayZh": "可延后的大批量工作：批处理加 1 小时缓存。"
+},
+{
+"id": "D2.2-q15",
+"scenario": "S1",
+"tag": "D2 · Scale & Throughput",
+"stem": "At the end of each billing cycle, traffic to the support agent spikes to 3x normal for about 40 minutes. Clients retry 429s immediately without backoff, and retries now make up 60% of requests reaching the API. The platform has no queue: every request goes straight from the gateway to the API. About half the requests are live customer chats with a 2.5-second TTFT SLO; the other half are background ticket summaries for human agents that can wait up to an hour.",
+"evidence": [
+"traffic: 3x normal for ~40 min",
+"retries: 60% of API requests",
+"mix: ~50% live chats, ~50% deferrable summaries",
+"model latency per request: normal"
+],
+"ask": "Which change most directly stabilizes the system?",
+"select": 1,
+"options": [
+{
+"t": "Add a queue with admission control that serves live chats first and defers the summaries.",
+"ok": true,
+"why": "A queue absorbs the spike, priority protects the SLO, and deferring summaries removes half the peak load."
+},
+{
+"t": "Add jitter and more retries to every client so the spike is smoothed out over time.",
+"ok": false,
+"mis": "M2",
+"why": "Retries are already 60% of traffic."
+},
+{
+"t": "Turn off retries on every client for the full duration of the billing-cycle spike.",
+"ok": false,
+"why": "This drops failed chats instead of shaping load."
+},
+{
+"t": "Raise max_tokens so each request does more work and fewer requests are needed.",
+"ok": false,
+"why": "Request volume comes from users, not short outputs."
+}
+],
+"reasoning": [
+[
+"Classify: a spike amplified by retry storms, with mixed urgency.",
+"分类：被重试风暴放大的尖峰，紧急程度不一。"
+],
+[
+"Rule: shape load with queues, admission control, and priority.",
+"规则：用队列、准入控制和优先级整形负载。"
+],
+[
+"Act: priority queue; defer summaries.",
+"行动：优先级队列；延后摘要。"
+]
+],
+"takeaway": "Spikes are shaped with queues and priority, not more retries.",
+"takeawayZh": "流量尖峰用队列和优先级整形，而不是增加重试。"
+},
+{
+"id": "D2.2-q16",
+"scenario": "S7",
+"tag": "D2 · Scale & Throughput",
+"stem": "The gateway's organization has an input-tokens-per-minute limit of 400,000. To give two premium tenants 'their own capacity,' admins created separate workspaces with ITPM limits of 250,000 each. During a joint product launch, both workspaces receive 429s while each is running at about 210,000 ITPM. The admins open a ticket claiming the workspace limits are broken. Other workspaces are idle during the launch. Finance wants to know whether to raise the organization limit or change the workspace settings. The launch repeats next month.",
+"evidence": [
+"organization ITPM limit: 400,000",
+"workspace limits: 250,000 each",
+"usage at 429s: ~210,000 per workspace (~420,000 total)",
+"other workspaces: idle"
+],
+"ask": "What explains the 429s?",
+"select": 1,
+"options": [
+{
+"t": "The organization-wide limit always applies, even when workspace limits add up to more than it.",
+"ok": true,
+"why": "Workspace limits partition capacity inside the organization limit; they do not add capacity. Combined usage of 420,000 exceeds 400,000."
+},
+{
+"t": "Workspace limits are enforced per minute while organization limits are enforced per hour.",
+"ok": false,
+"why": "Both are per-minute limits."
+},
+{
+"t": "Workspace limits apply only to Claude Code usage, not to API traffic.",
+"ok": false,
+"why": "Workspace limits apply to API usage in the workspace."
+},
+{
+"t": "The token bucket resets at each minute boundary, so early bursts in the minute fail.",
+"ok": false,
+"why": "Limits replenish continuously, and the numbers explain the 429s directly."
+}
+],
+"reasoning": [
+[
+"Do the arithmetic: 210,000 + 210,000 = 420,000 > 400,000.",
+"算一下：210,000 + 210,000 = 420,000，大于 400,000。"
+],
+[
+"Rule: workspace limits sit inside the organization limit.",
+"规则：工作区上限在组织上限之内。"
+],
+[
+"Act: size workspace limits to the organization limit, or raise the organization limit.",
+"行动：按组织上限配置工作区上限，或提高组织上限。"
+]
+],
+"takeaway": "Workspace limits sit inside the organization limit.",
+"takeawayZh": "工作区上限在组织上限之内。"
+},
+{
+"id": "D2.2-q17",
+"scenario": "S8",
+"tag": "D2 · Scale & Throughput",
+"stem": "A team rewrote one step of the close so the model drafts journal entries inside Message Batches, and a small script then posts each drafted entry to the ERP API. The team believed batches would make the job safe to rerun. One night the posting script crashed after posting 400 of 1,100 entries. An operator resubmitted the whole job in the morning, and the first 400 entries were posted a second time. The ERP API accepts an optional idempotency key, which the script does not send.",
+"evidence": [
+"crash after 400 of 1,100 posts",
+"resubmission duplicated 400 entries",
+"idempotency key: supported, not sent",
+"batch results: all 1,100 succeeded"
+],
+"ask": "Which TWO changes prevent this? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Record a checkpoint after each confirmed post and resume posting from the last checkpoint after a crash.",
+"ok": true,
+"why": "The batch succeeded; the side-effect step failed. Checkpoints let a rerun continue where it stopped."
+},
+{
+"t": "Send an idempotency key derived from each entry's business identifier on every post.",
+"ok": true,
+"why": "A stable key makes the ERP reject a repeat of the same entry."
+},
+{
+"t": "Rely on Message Batches retries so a resubmitted job never posts an entry twice.",
+"ok": false,
+"why": "Batches know nothing about your ERP posts."
+},
+{
+"t": "Generate a new random UUID for each posting attempt and send it as the idempotency key.",
+"ok": false,
+"why": "A fresh key per attempt defeats idempotency."
+}
+],
+"reasoning": [
+[
+"Locate: the batch succeeded; the posting script repeated side effects.",
+"定位：批处理成功；发布脚本重复了副作用。"
+],
+[
+"Rule: side effects need checkpoints and stable keys; batches provide neither.",
+"规则：副作用需要检查点和稳定的键；批处理两者都不提供。"
+],
+[
+"Act: checkpoint plus business-derived keys.",
+"行动：检查点加基于业务标识的键。"
+]
+],
+"takeaway": "Batches do not make your side effects idempotent; you do.",
+"takeawayZh": "批处理不会让你的副作用变幂等，要你自己实现。"
+},
+{
+"id": "D2.2-q18",
+"scenario": "S1",
+"tag": "D2 · Scale & Throughput",
+"stem": "The support company plans for the holiday season, when ticket volume historically reaches 2.6x the October average for three weeks. Each conversation averages 7 model calls, 9,000 input tokens per call of which 7,000 are cached reads, and 400 output tokens per call. At October's average traffic, usage is 55% of the organization's ITPM limit, 40% of OTPM, and 30% of RPM. Raising limits requires about two weeks' notice. The capacity owner must decide what to request, and by when. The request form closes soon.",
+"evidence": [
+"seasonal peak: 2.6x October average for 3 weeks",
+"per call: 9,000 input (7,000 cached), 400 output",
+"October average usage: ITPM 55%, OTPM 40%, RPM 30%",
+"limit changes: ~2 weeks' notice"
+],
+"ask": "What is the best capacity-planning conclusion?",
+"select": 1,
+"options": [
+{
+"t": "Scale each limit by 2.6x: ITPM ~143% and OTPM ~104% exceed limits, so request both two weeks ahead.",
+"ok": true,
+"why": "Planning scales each limit separately. Cached reads already fall outside ITPM, so the 55% figure reflects uncached input; at 2.6x, both input and output limits would be crossed, while RPM stays near 78%."
+},
+{
+"t": "Request only an RPM increase, since the number of requests grows fastest during the season.",
+"ok": false,
+"why": "RPM projects to about 78%, still under its limit; it is not the binding constraint."
+},
+{
+"t": "Plan from total tokens per minute, counting cached and uncached input together.",
+"ok": false,
+"why": "Cached reads do not count toward ITPM on most current models, so totals overstate input pressure."
+},
+{
+"t": "Wait until 429s appear during the season, then request increases using real traffic data.",
+"ok": false,
+"why": "The two-week lead time means customers would see failures for most of the peak."
+}
+],
+"reasoning": [
+[
+"Scale each limit separately: ITPM 55%×2.6, OTPM 40%×2.6, RPM 30%×2.6.",
+"分别按比例放大：ITPM 55%×2.6，OTPM 40%×2.6，RPM 30%×2.6。"
+],
+[
+"Rule: plan against the limits that will bind, counting tokens the way the limits count them.",
+"规则：按会成为瓶颈的限额来规划，并按限额的计数方式计算 token。"
+],
+[
+"Act: request ITPM and OTPM increases ahead of the lead time.",
+"行动：在提前期之前申请提高 ITPM 和 OTPM。"
+]
+],
+"takeaway": "Capacity planning projects each limit separately, as the limits count tokens, ahead of lead time.",
+"takeawayZh": "容量规划要按限额的计数方式分别推算每项限额，并提前申请。"
+}
+]

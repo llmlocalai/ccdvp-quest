@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Item } from '@/lib/types';
 import { useGame, type Conf } from '@/lib/store';
 import { MISCONCEPTIONS } from '@/content/domains';
+import ScenarioChip from './ScenarioChip';
 import { sfx } from '@/lib/sfx';
 import { Rich } from './Rich';
 
@@ -94,7 +95,7 @@ function ItemCard({ item, n, total, onNext, mode }: { item: Item; n: number; tot
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="panel corners">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
-        <span className="kicker">[{item.tag}]</span>
+        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="kicker">[{item.tag}]</span><ScenarioChip id={item.scenario} /></span>
         <span className="mono dimmer" style={{ fontSize: 12 }}>ITEM {n + 1}/{total} · SELECT {item.select}</span>
       </div>
       <div style={{ fontSize: 16.5, lineHeight: 1.7, color: '#e6f1fb' }}><Rich text={item.stem} /></div>

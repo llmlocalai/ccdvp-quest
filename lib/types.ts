@@ -66,6 +66,14 @@ export interface Item {
   takeaway: string;
   takeawayZh?: string;
   reasoning?: [string, string][]; // step-by-step: classify, rule, act (EN, ZH)
+  scenario?: string; // scenario id from content/scenarios.json, e.g. S1
+}
+
+export interface Scenario {
+  id: string; name: string; zh: string; industry: string; icon: string;
+  summary: string; summaryZh: string; platform: string; scale: string;
+  components: string[]; slo: string; constraints: string; risks: string;
+  domains: string[]; origin: string;
 }
 
 export interface IncidentChoice { t: string; tag: 'classify' | 'mitigate' | 'measure' | 'rollback' | 'learn' | 'redesign' | 'wrong'; pts: number; fb: string }

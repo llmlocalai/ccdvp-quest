@@ -1,0 +1,1383 @@
+[
+{
+"id": "D8.1-q1",
+"scenario": "S6",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "The platform team launched 12 parallel Claude Code agents, each in its own worktree, to migrate 12 services from an old HTTP client to a new one. Within a day, 8 of the 12 pull requests had merge conflicts. All conflicts are in two shared files: the common client wrapper and a shared types module, which every agent edited in slightly different ways. CI queue times are normal, and agent cost is $11 to $14 per service. The migration deadline is in two weeks.",
+"evidence": [
+"conflicting files: client_wrapper.ts (6 PRs), types/http.ts (5 PRs)",
+"CI queue time: normal",
+"cost per agent: $11 to $14",
+"worktrees: one per agent"
+],
+"ask": "What change most directly reduces the conflicts?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Land the shared wrapper and type changes once, then rebase agents onto it, each limited to its service.",
+"ok": true,
+"why": "Conflicts on shared files are a planning problem; landing the shared change first leaves each agent only service-local edits."
+},
+{
+"t": "Add a dedicated agent that resolves merge conflicts after the others finish.",
+"ok": false,
+"why": "Treats the symptom; agents keep making divergent shared edits."
+},
+{
+"t": "Run the 12 agents one after another so they never edit the same files.",
+"ok": false,
+"why": "Gives up parallelism instead of fixing the decomposition."
+},
+{
+"t": "Raise each agent's context budget so it sees the other agents' changes.",
+"ok": false,
+"mis": "M8",
+"why": "Agents in separate worktrees cannot coordinate by context size."
+}
+],
+"reasoning": [
+[
+"Locate: all conflicts are in two shared files.",
+"定位：所有冲突都在两个共享文件中。"
+],
+[
+"Rule: shared changes are landed first; parallel tasks touch only their own module.",
+"规则：共享变更先合入；并行任务只改自己的模块。"
+],
+[
+"Act: one shared-change branch, then rebase.",
+"行动：先做共享变更分支，再 rebase。"
+]
+],
+"takeaway": "Conflicts on shared files are a planning problem; land the shared change first.",
+"takeawayZh": "共享文件冲突是规划问题；先合入共享变更。"
+},
+{
+"id": "D8.1-q2",
+"scenario": "S6",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "A migration fleet of 12 agents slowed sharply this afternoon. Fleet telemetry shows that 11 of 12 agents have rising wait time between steps, and tasks per hour fell by 60%. The shared CI runner pool has 6 runners, all 100% busy, with a queue of 40 jobs. There are no merge conflicts, and token use per step is normal. The engineering manager proposes adding eight more agents to recover throughput before the release train ships Friday. The fleet runs on the first-party API.",
+"evidence": [
+"agents with rising wait time: 11 of 12",
+"CI runner pool: 6 runners, 100% busy, queue 40",
+"merge conflicts: none",
+"token use per step: normal"
+],
+"ask": "What is the most likely cause, and the right response?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "The shared CI pool is saturated; cut concurrent agents or add runners, not agents.",
+"ok": true,
+"why": "When nearly every agent slows at once and a shared dependency is pegged, the dependency is the bottleneck."
+},
+{
+"t": "Add eight more agents so total throughput recovers despite slower individual agents.",
+"ok": false,
+"why": "More agents deepen the CI queue."
+},
+{
+"t": "Re-split the tasks along module boundaries to reduce agent coordination overhead.",
+"ok": false,
+"why": "There are no conflicts; decomposition is not the problem."
+},
+{
+"t": "Switch the agents to a faster model so each step completes sooner.",
+"ok": false,
+"why": "The wait is on CI runners, not generation."
+}
+],
+"reasoning": [
+[
+"Classify: a fleet-wide slowdown with a pegged shared resource.",
+"分类：全体变慢，且共享资源已满载。"
+],
+[
+"Rule: fleet-wide symptoms point to a shared dependency.",
+"规则：全体出现的症状指向共享依赖。"
+],
+[
+"Act: match concurrency to capacity.",
+"行动：让并发与容量匹配。"
+]
+],
+"takeaway": "Fleet-wide symptoms point to a shared dependency; do not scale into a bottleneck.",
+"takeawayZh": "全体出现的症状指向共享依赖；不要往瓶颈里扩容。"
+},
+{
+"id": "D8.1-q3",
+"scenario": "S6",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "Before running 24 agents to modernize 24 packages in a monorepo, the platform team ran a pilot with 3 agents. Each agent received the full migration plan for all 24 packages plus a map of the entire repository. Two agents edited files in packages they were not assigned, and input tokens per agent were four times the estimate. All three worked in the same checkout. One agent reported its package done while its tests still failed. The full run is scheduled next week.",
+"evidence": [
+"pilot: 2 out-of-scope edits",
+"input tokens per agent: 4x estimate",
+"checkout: shared by all 3 agents",
+"1 'done' report with failing tests"
+],
+"ask": "Which TWO changes should the team make before the full run? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Give each agent only its package's task, constraints, and the interfaces it depends on.",
+"ok": true,
+"why": "Focused context cuts tokens and removes the temptation to edit other packages."
+},
+{
+"t": "Run each agent in its own worktree, limit edits to its package, and require its tests to pass before reporting done.",
+"ok": true,
+"why": "Isolation stops interference, and a verification gate stops false completions."
+},
+{
+"t": "Give every agent the full plan so they coordinate changes across packages.",
+"ok": false,
+"why": "This caused the out-of-scope edits and token overrun."
+},
+{
+"t": "Run all 24 agents in one shared checkout so they see each other's changes.",
+"ok": false,
+"why": "Shared checkouts make agents overwrite each other."
+}
+],
+"reasoning": [
+[
+"Classify: oversized context, no isolation, no verification.",
+"分类：上下文过大，没有隔离，没有验证。"
+],
+[
+"Rule: each worker gets its task, inputs, and own workspace, and proves its work.",
+"规则：每个 worker 只拿自己的任务、输入和工作区，并证明完成。"
+],
+[
+"Act: scoped context, worktrees, test gate.",
+"行动：限定上下文，worktree，测试门禁。"
+]
+],
+"takeaway": "Each worker gets its task, its inputs, and its own workspace, and nothing more.",
+"takeawayZh": "每个 worker 只拿自己的任务、输入和工作区，别的都不给。"
+},
+{
+"id": "D8.1-q11",
+"scenario": "S6",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "Ten Claude Code agents work in parallel on a large refactor of the company's billing service, all in the same working copy on one branch. Merge conflicts and overwritten files appear several times an hour, mostly in shared modules many tasks touch, and two agents' work was lost yesterday. The release is due in four days. The engineering lead proposes adding five more agents to finish faster. Token spend and CI times per agent are within budget, and each task is defined by a ticket.",
+"evidence": [
+"agents: 10 in one working copy, one branch",
+"overwrites: several per hour",
+"lost work yesterday: 2 agents",
+"token spend and CI: normal"
+],
+"ask": "Which TWO changes fit best? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Give each agent its own git worktree so file changes are isolated.",
+"ok": true,
+"why": "Separate checkouts stop agents from overwriting each other."
+},
+{
+"t": "Split tasks along module boundaries so agents rarely touch the same files, and merge through tests.",
+"ok": true,
+"why": "Good decomposition prevents conflicts at the source."
+},
+{
+"t": "Add five more agents so the remaining work finishes before the deadline.",
+"ok": false,
+"why": "More agents in one working copy multiply conflicts."
+},
+{
+"t": "Have agents retry their writes automatically whenever a conflict occurs.",
+"ok": false,
+"why": "Treats the symptom and can overwrite again."
+}
+],
+"reasoning": [
+[
+"Classify: isolation and decomposition failure, not capacity.",
+"分类：隔离和拆分问题，不是容量问题。"
+],
+[
+"Rule: isolated worktrees and boundary-aligned tasks.",
+"规则：独立 worktree，按边界拆分任务。"
+],
+[
+"Act: both.",
+"行动：两者都做。"
+]
+],
+"takeaway": "Isolate with worktrees and decompose by module.",
+"takeawayZh": "用 worktree 隔离，按模块拆分。"
+},
+{
+"id": "D8.1-q12",
+"scenario": "S6",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "Starting Wednesday, all 40 agents in a test-writing fleet show rising failures and retries, and completed tasks per day fell by half. Token use per session is flat, and merge conflicts are steady at about two per day. Wednesday morning, an infrastructure change reduced the shared integration-test database's connection pool from 200 to 50 to save cost, and agents now see 'too many connections' errors. The proposed fix is to raise each agent's retry count from three to ten. The fleet runs nightly.",
+"evidence": [
+"affected: all 40 agents since Wednesday",
+"errors: 'too many connections'",
+"tokens flat; conflicts steady",
+"Wednesday: DB pool 200 → 50"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Restore the connection pool or cap agent concurrency to match it.",
+"ok": true,
+"why": "A shared dependency shrank by three-quarters; demand must match capacity."
+},
+{
+"t": "Raise each agent's retry count to ten so tasks eventually succeed.",
+"ok": false,
+"mis": "M2",
+"why": "More retries add load to the saturated pool."
+},
+{
+"t": "Re-split the tasks along module boundaries to reduce conflicts.",
+"ok": false,
+"why": "Conflicts are steady and unrelated."
+},
+{
+"t": "Switch the agents to a faster model to shorten each task.",
+"ok": false,
+"why": "The bottleneck is database connections."
+}
+],
+"reasoning": [
+[
+"Classify: fleet-wide symptoms starting with one shared change.",
+"分类：全体症状始于一次共享资源变更。"
+],
+[
+"Rule: look at shared dependencies first.",
+"规则：先看共享依赖。"
+],
+[
+"Act: restore capacity or limit concurrency.",
+"行动：恢复容量或限制并发。"
+]
+],
+"takeaway": "Fleet-wide symptoms point to a shared dependency.",
+"takeawayZh": "全体同时出现的症状指向共享依赖。"
+},
+{
+"id": "D8.1-q13",
+"scenario": "S6",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "Fleet telemetry for 25 parallel coding agents building features in the web application shows that 70% of all merge conflicts involve one file, src/routes.ts, which nearly every feature task edits to register a new page. Token use, timeouts, and CI times are normal. Each conflict costs about 20 minutes of agent time, and some resolutions have silently dropped routes. The team is considering adding a dedicated conflict-resolution agent. The release is due in two weeks. The app has about 300 routes.",
+"evidence": [
+"conflicts in src/routes.ts: 70%",
+"tokens, timeouts, CI: normal",
+"cost per conflict: ~20 min",
+"some resolutions dropped routes"
+],
+"ask": "What does the evidence point to?",
+"select": 1,
+"options": [
+{
+"t": "Decomposition: stop every task from editing one file, for example with per-feature route files.",
+"ok": true,
+"why": "Conflicts clustered on one file mean tasks overlap by design."
+},
+{
+"t": "A failing shared dependency, such as CI or the model API, during busy periods.",
+"ok": false,
+"why": "Timeouts and CI times are normal."
+},
+{
+"t": "Add a dedicated conflict-resolution agent to merge changes automatically.",
+"ok": false,
+"why": "Treats the symptom and already drops routes."
+},
+{
+"t": "Lower fleet concurrency to five agents so fewer tasks edit the file at once.",
+"ok": false,
+"why": "Slower delivery without fixing the split."
+}
+],
+"reasoning": [
+[
+"Classify: conflicts concentrated on one file.",
+"分类：冲突集中在一个文件。"
+],
+[
+"Rule: concentrated conflicts mean poor decomposition.",
+"规则：冲突集中说明拆分不当。"
+],
+[
+"Act: restructure the shared file.",
+"行动：重构共享文件。"
+]
+],
+"takeaway": "Conflicts on one file mean decomposition, not capacity.",
+"takeawayZh": "冲突集中在一个文件是拆分问题，不是容量问题。"
+},
+{
+"id": "D8.2-q1",
+"scenario": "S5",
+"tag": "D8 · Verification and AI Code Review",
+"stem": "Coding agents and engineers at the payments company now open about 900 pull requests a day, and 110 are waiting for human review, some for two days. A director proposes letting the new AI code reviewer gate all merges starting Monday so the backlog clears within a day. The reviewer has run for one week and posted comments, but nobody has compared its findings with what human reviewers find. The repository is in PCI scope. Merges currently wait on two human approvals.",
+"evidence": [
+"review backlog: 110 PRs",
+"AI reviewer accuracy vs humans: unknown",
+"AI reviewer runtime: one week, comments only",
+"scope: PCI"
+],
+"ask": "What should the team do first?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Run the AI reviewer in comment-only mode and measure it against human findings before it gates merges.",
+"ok": true,
+"why": "A reviewer earns merge authority the way a judge does: shadow mode, measured precision and recall, then gating."
+},
+{
+"t": "Let the AI reviewer gate all merges on Monday, since its speed clears the backlog.",
+"ok": false,
+"mis": "M11",
+"why": "An uncalibrated gate can block good changes or pass bad ones in PCI code."
+},
+{
+"t": "Let it gate merges with a low severity threshold so it errs toward flagging issues.",
+"ok": false,
+"mis": "M4",
+"why": "A threshold does not establish calibration."
+},
+{
+"t": "Stop agents from opening new pull requests until the backlog is cleared.",
+"ok": false,
+"why": "Throttles delivery instead of fixing verification capacity."
+}
+],
+"reasoning": [
+[
+"Classify: a review backlog and an unmeasured reviewer.",
+"分类：审查积压，以及未经衡量的审查器。"
+],
+[
+"Rule: shadow, measure, then gate.",
+"规则：先 shadow，再衡量，然后门禁。"
+],
+[
+"Act: comment-only mode with precision and recall tracking.",
+"行动：只评论模式，跟踪精确率和召回率。"
+]
+],
+"takeaway": "An AI reviewer earns merge authority the same way a judge does: shadow, measure, then gate.",
+"takeawayZh": "AI 审查获得合并权的方式和 judge 一样：先 shadow，再衡量，然后门禁。"
+},
+{
+"id": "D8.2-q2",
+"scenario": "S5",
+"tag": "D8 · Verification and AI Code Review",
+"stem": "After four weeks in shadow mode, the AI code reviewer's findings were compared with human reviewers' on 500 pull requests. On test-only and documentation pull requests, recall was 91% and precision 84%. On pull requests touching payment calculations and approval logic, recall was 63% and precision 58%. The pre-set target for gating authority was recall of at least 85% and precision of at least 70%. Leadership wants to reduce the human review load. Each PR type had at least 150 samples.",
+"evidence": [
+"test and docs PRs: recall 91%, precision 84%",
+"payment and approval PRs: recall 63%, precision 58%",
+"target: recall ≥ 85%, precision ≥ 70%",
+"shadow sample: 500 PRs"
+],
+"ask": "Which TWO actions fit the evidence? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Give the AI reviewer merge-gating authority for test-only and documentation pull requests.",
+"ok": true,
+"why": "Calibration meets the target there, so the gate can safely reduce human load."
+},
+{
+"t": "Keep mandatory human approval on pull requests touching payments and approvals, enforced by ownership rules.",
+"ok": true,
+"why": "Calibration falls short there, and the risk is high."
+},
+{
+"t": "Give it gating authority everywhere, since the combined average meets the target.",
+"ok": false,
+"why": "The average hides the failing high-risk category."
+},
+{
+"t": "Lower the target for payment code so the reviewer can gate those pull requests too.",
+"ok": false,
+"mis": "M4",
+"why": "Moving the target after measuring defeats calibration."
+}
+],
+"reasoning": [
+[
+"Compare calibration to the target by PR type.",
+"按 PR 类型对照校准结果与目标。"
+],
+[
+"Rule: gate only where calibration meets the pre-set target.",
+"规则：只在校准达标处门禁。"
+],
+[
+"Act: gate low-risk types; keep humans on high-risk ones.",
+"行动：低风险类型门禁；高风险保留人工。"
+]
+],
+"takeaway": "Gate only where calibration meets the pre-set target; keep humans where it does not.",
+"takeawayZh": "只在校准达标处门禁；未达标处保留人工。"
+},
+{
+"id": "D8.2-q3",
+"scenario": "S5",
+"tag": "D8 · Verification and AI Code Review",
+"stem": "The payments company's data-handling agreement requires zero data retention for code processed by AI services, and its CI runs on self-hosted GitHub Actions runners. The team wants AI review on every pull request, and also wants its unattended test-writing agents to stop reporting 'done' while tests still fail, which happened on 14 of 60 tasks last week. A teammate suggests enabling the managed Code Review service and adding a bold line to CLAUDE.md about running tests. Test runs take about four minutes.",
+"evidence": [
+"data handling: ZDR required",
+"CI: GitHub Actions, self-hosted runners",
+"false completions: 14 of 60 tasks",
+"proposal: managed Code Review + CLAUDE.md line"
+],
+"ask": "Which TWO statements are correct? (Select 2)",
+"select": 2,
+"pattern": "P3",
+"options": [
+{
+"t": "Managed Code Review is not available under ZDR; the Claude Code GitHub Action can run AI review in their own CI.",
+"ok": true,
+"why": "A documented availability limit, and the Action keeps execution on their runners."
+},
+{
+"t": "A Stop hook that runs the tests and exits with code 2 on failure keeps the agent working instead of finishing.",
+"ok": true,
+"why": "A deterministic completion gate beats an instruction."
+},
+{
+"t": "A bold CLAUDE.md instruction is enough to make agents run tests before finishing.",
+"ok": false,
+"mis": "M5",
+"why": "Guidance, not enforcement."
+},
+{
+"t": "Managed Code Review can be configured to approve or block merges once enabled.",
+"ok": false,
+"why": "It posts comments; it does not approve or block."
+}
+],
+"reasoning": [
+[
+"Check the plan against service limits and enforcement needs.",
+"用服务限制和强制要求检查方案。"
+],
+[
+"Rule: know service limits; enforce verification with hooks.",
+"规则：了解服务限制；用 hook 强制验证。"
+],
+[
+"Act: GitHub Action in own CI; Stop hook exiting 2.",
+"行动：自有 CI 中的 GitHub Action；exit 2 的 Stop hook。"
+]
+],
+"takeaway": "Know the service limits, and enforce agent verification with hooks, not hope.",
+"takeawayZh": "了解服务限制，用 hook 强制 agent 验证，而不是靠运气。"
+},
+{
+"id": "D8.2-q11",
+"scenario": "S5",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "Coding agents at the payments company open about 140 pull requests a day on one critical service, and human review is the bottleneck. A director wants the AI reviewer to block merges on any high-severity finding starting Monday. The reviewer has never been compared with human review on this codebase. It averages six comments per pull request and finishes in under two minutes, and developers already ignore about half of its comments. The security team supports more automation. The service handles card authorizations.",
+"evidence": [
+"never compared with humans",
+"comments per PR: ~6",
+"developers ignore: ~50% of comments",
+"proposal: gate Monday"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Run it in shadow mode, measure it against human review, and gate only once it meets targets.",
+"ok": true,
+"why": "Calibrate before gating."
+},
+{
+"t": "Gate on Monday, but only on findings the reviewer labels high severity.",
+"ok": false,
+"mis": "M11",
+"why": "Severity labels from an uncalibrated reviewer are unmeasured."
+},
+{
+"t": "Gate on Monday and add an override button developers can use for false blocks.",
+"ok": false,
+"why": "Overrides on an unreliable gate teach people to click through."
+},
+{
+"t": "Switch to a larger reviewer model and turn the gate on once deployed.",
+"ok": false,
+"mis": "M3",
+"why": "Size is not calibration."
+}
+],
+"reasoning": [
+[
+"Classify: gating power for an unmeasured check.",
+"分类：把门禁权交给未经衡量的检查。"
+],
+[
+"Rule: shadow mode first.",
+"规则：先 shadow mode。"
+],
+[
+"Act: measure, set targets, then gate.",
+"行动：衡量，设目标，再门禁。"
+]
+],
+"takeaway": "AI review earns gating power in shadow mode first.",
+"takeawayZh": "AI 审查先在 shadow mode 中证明自己，再获得门禁权。"
+},
+{
+"id": "D8.2-q12",
+"scenario": "S5",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "The payments company ran its AI code reviewer in shadow mode on 600 pull requests and compared its findings with human reviewers'. Precision was 0.62, meaning 38% of its findings were wrong or unimportant, and recall was 0.71. The target for gating is 0.85 on both. To catch more issues before turning on the gate, an engineer proposes lowering the reviewer's severity threshold so it flags more findings. The review prompt and rubric have not changed since the pilot began.",
+"evidence": [
+"precision: 0.62",
+"recall: 0.71",
+"gating target: 0.85 on both",
+"proposal: lower severity threshold"
+],
+"ask": "What is the likely effect of the proposal?",
+"select": 1,
+"options": [
+{
+"t": "Recall may rise but precision will fall further; improve the reviewer's accuracy instead.",
+"ok": true,
+"why": "Lowering the threshold trades precision for recall, and precision is already the weaker metric."
+},
+{
+"t": "Both precision and recall will rise, because more findings are produced.",
+"ok": false,
+"why": "They usually trade off when only the threshold moves."
+},
+{
+"t": "It will make the reviewer ready to gate, because more issues are caught.",
+"ok": false,
+"mis": "M4",
+"why": "Precision moves further from target."
+},
+{
+"t": "It will have no effect, because thresholds do not change what is flagged.",
+"ok": false,
+"why": "Thresholds decide what is flagged."
+}
+],
+"reasoning": [
+[
+"Read both metrics against the target.",
+"对照目标看两个指标。"
+],
+[
+"Rule: thresholds trade precision against recall.",
+"规则：阈值是在精确率和召回率之间取舍。"
+],
+[
+"Act: improve the reviewer, then re-measure.",
+"行动：改进审查器，再重新衡量。"
+]
+],
+"takeaway": "Lowering thresholds trades precision for recall.",
+"takeawayZh": "降低阈值是用精确率换召回率。"
+},
+{
+"id": "D8.2-q13",
+"scenario": "S6",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "The software company's enterprise customers require that their source code be processed under zero data retention, so the organization operates under a ZDR agreement. The developer experience team wants automated AI review on every pull request across 400 repositories and plans to enable Claude Code's managed Code Review service, configured to block merges whenever it reports a finding. They expect the setup to take an afternoon. The organization already runs GitHub Actions on self-hosted runners inside its network. Rollout is planned for next week.",
+"evidence": [
+"organization: zero data retention",
+"plan: managed Code Review, blocking merges",
+"existing CI: GitHub Actions on self-hosted runners",
+"repositories: ~400"
+],
+"ask": "Which TWO statements are correct? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Managed Code Review is not available to ZDR organizations; run Claude Code in their own CI instead.",
+"ok": true,
+"why": "A documented availability restriction."
+},
+{
+"t": "Managed Code Review posts comments ranked by severity; it does not approve or block pull requests.",
+"ok": true,
+"why": "Blocking must come from tests or calibrated checks the team controls."
+},
+{
+"t": "Once enabled, managed Code Review can be configured to block merges on findings.",
+"ok": false,
+"why": "It comments only."
+},
+{
+"t": "Zero data retention has no effect on which review services are available.",
+"ok": false,
+"why": "It restricts the managed service."
+}
+],
+"reasoning": [
+[
+"Check the plan against availability and capability.",
+"用可用性和能力检查方案。"
+],
+[
+"Rule: know what the managed service does and where it is offered.",
+"规则：了解托管服务能做什么、在哪里可用。"
+],
+[
+"Act: run Claude Code in own CI; gate with calibrated checks.",
+"行动：在自有 CI 运行 Claude Code；用校准过的检查做门禁。"
+]
+],
+"takeaway": "Know what the managed review does and where it is available.",
+"takeawayZh": "清楚托管审查能做什么、在哪里可用。"
+},
+{
+"id": "D8.2-q14",
+"scenario": "S6",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "Unattended Claude Code agents doing dependency upgrades across the company's repositories often report a task complete while the test suite still fails. Last week, 14 of 60 'completed' tasks had failing tests, and engineers spent a day fixing them. Every repository's CLAUDE.md says 'Always run the full test suite before finishing,' in bold. The team wants agents to keep working until tests pass, without a human watching each session. The test suites run in about four minutes. About 60 tasks run each week.",
+"evidence": [
+"false completions: 14 of 60",
+"CLAUDE.md rule: present",
+"sessions: unattended",
+"test runtime: ~4 min"
+],
+"ask": "Which mechanism enforces this?",
+"select": 1,
+"options": [
+{
+"t": "A Stop hook that runs the tests and exits with code 2 on failure, so Claude continues with the failures.",
+"ok": true,
+"why": "Real test results become the condition for finishing, and failures become Claude's next input."
+},
+{
+"t": "A stronger CLAUDE.md instruction, repeated at the top and bottom of the file.",
+"ok": false,
+"mis": "M5",
+"why": "The instruction exists and is not enforced."
+},
+{
+"t": "A PostToolUse hook on every edit that exits with code 1 on test failure.",
+"ok": false,
+"why": "Exit 1 does not block, and edit-time checks do not gate finishing."
+},
+{
+"t": "A morning review where engineers check every completed task by hand.",
+"ok": false,
+"why": "Slow and after the fact."
+}
+],
+"reasoning": [
+[
+"Classify: a completion rule that is only advice.",
+"分类：完成规则只是一条建议。"
+],
+[
+"Rule: a Stop hook can block finishing deterministically.",
+"规则：Stop hook 能确定性地阻止结束。"
+],
+[
+"Act: Stop hook with tests, exit 2.",
+"行动：Stop hook 跑测试，exit 2。"
+]
+],
+"takeaway": "A Stop hook exiting 2 makes tests the gate.",
+"takeawayZh": "Stop hook 以 exit 2 退出，让测试成为门禁。"
+},
+{
+"id": "D8.3-q1",
+"scenario": "S5",
+"tag": "D8 · Unattended Operations",
+"stem": "The payments company's CI first-responder agent has pushed fixes directly to main at night for a month. Last month it pushed seven times; one push 'fixed' a failing date test by changing the fiscal-year logic, which broke month-end reports on October 1. Leadership wants on-call engineers to be paged less but also wants no unreviewed changes reaching main. About 70 engineers depend on main each morning. The responder runs Claude Code headless in CI with a service identity. Main is protected only by convention today.",
+"evidence": [
+"agent pushes to main last month: 7",
+"incidents caused: 1",
+"engineers depending on main: ~70",
+"responder: headless Claude Code with service identity"
+],
+"ask": "Which change best meets both goals?",
+"select": 1,
+"pattern": "P3",
+"options": [
+{
+"t": "Block pushes to main with branch protection; have the agent open a PR with tests and page only when needed.",
+"ok": true,
+"why": "Unattended agents propose and humans decide; branch protection and scoped credentials enforce it, and paging only on urgency keeps load low."
+},
+{
+"t": "Keep direct pushes but tell the agent to be extra careful with date and fiscal-year logic.",
+"ok": false,
+"mis": "M5",
+"why": "A prompt does not stop the next unreviewed push."
+},
+{
+"t": "Keep direct pushes and add a test for October 1 so this failure cannot recur.",
+"ok": false,
+"why": "Fixes one failure but keeps unreviewed changes on main."
+},
+{
+"t": "Disable the first responder entirely and page on-call for every nightly failure.",
+"ok": false,
+"why": "Increases paging and loses the responder's value."
+}
+],
+"reasoning": [
+[
+"Classify: an unattended agent with irreversible reach.",
+"分类：无人值守的 agent 能做不可逆的操作。"
+],
+[
+"Rule: unattended agents propose; humans dispose; enforce it with permissions.",
+"规则：无人值守 agent 只提议，由人决定；用权限强制。"
+],
+[
+"Act: branch protection, PRs with evidence, targeted paging.",
+"行动：分支保护，附证据的 PR，有针对的呼叫。"
+]
+],
+"takeaway": "Unattended agents propose; humans dispose. Enforce it with branch protection, not prompts.",
+"takeawayZh": "无人值守 agent 只提议，由人决定；用分支保护强制，而不是 prompt。"
+},
+{
+"id": "D8.3-q2",
+"scenario": "S6",
+"tag": "D8 · Unattended Operations",
+"stem": "A nightly unattended agent writes missing unit tests for legacy modules, one test file per module, and opens a pull request for each. This month it restarted twice after node maintenance and created six duplicate pull requests for modules it had already finished. Its longest run lasted nine hours and cost $140, and it produced no notice when it stopped. Runs happen nightly on the first-party API, and nobody watches them, so failures surface only the next morning. Each run handles about 30 modules.",
+"evidence": [
+"restarts: 2 this month",
+"duplicate PRs: 6",
+"longest run: 9 h, $140",
+"no notification on stop"
+],
+"ask": "Which TWO changes should the team make? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Checkpoint after each test file, resume on restart, and key PRs by module path.",
+"ok": true,
+"why": "Checkpoints avoid redoing work, and a stable key stops duplicate pull requests."
+},
+{
+"t": "Cap each run's time and cost, and have the agent report progress when it stops.",
+"ok": true,
+"why": "Budgets bound runaway runs, and a report tells humans what happened."
+},
+{
+"t": "Run the agent interactively during the day so an engineer can watch it.",
+"ok": false,
+"why": "Gives up the unattended value instead of making it safe."
+},
+{
+"t": "Let the agent delete duplicate pull requests automatically each morning.",
+"ok": false,
+"why": "Cleans up symptoms instead of preventing them."
+}
+],
+"reasoning": [
+[
+"Classify: duplicate side effects after restarts, unbounded runs, silent stops.",
+"分类：重启后副作用重复、运行无上限、停止无通知。"
+],
+[
+"Rule: checkpoints, idempotent side effects, budgets, notifications.",
+"规则：检查点、幂等副作用、预算、通知。"
+],
+[
+"Act: both changes.",
+"行动：两项都做。"
+]
+],
+"takeaway": "Unattended runs need checkpoints, idempotent side effects, and budgets.",
+"takeawayZh": "无人值守的运行需要检查点、幂等副作用和预算。"
+},
+{
+"id": "D8.3-q3",
+"scenario": "S4",
+"tag": "D8 · Unattended Operations",
+"stem": "A scheduled agent rebuilds the policy assistant's retrieval index every night at 04:00 from the latest manuals and bulletins, then swaps it into production. Last week, a malformed bulletin import produced an index whose retrieval recall dropped from 0.91 to 0.74, and caseworkers got poor answers all morning until someone noticed after complaints. The retrieval eval exists but runs only weekly. Caseworkers start at 07:00. The agency wants refreshes to stay automatic. The index holds about 30,000 documents. Refreshes run every night.",
+"evidence": [
+"recall after bad swap: 0.74 (was 0.91)",
+"retrieval eval: weekly",
+"swap time: 04:00",
+"caseworkers start: 07:00"
+],
+"ask": "What is the best design for the nightly refresh?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Build the new index beside the old, eval it, and swap only on a pass; else notify.",
+"ok": true,
+"why": "A scheduled agent should gate its own output with an eval and fail safe to the last good state."
+},
+{
+"t": "Swap at 04:00 as now, and roll back automatically if caseworkers complain in the morning.",
+"ok": false,
+"why": "Complaints are slow, late signals."
+},
+{
+"t": "Move the refresh into business hours so someone can watch every index swap.",
+"ok": false,
+"why": "Removes automation instead of making it safe."
+},
+{
+"t": "Keep the weekly eval but add more labeled questions so it catches more problems.",
+"ok": false,
+"why": "Weekly runs still miss a bad nightly swap."
+}
+],
+"reasoning": [
+[
+"Classify: a scheduled job that ships output without checking it.",
+"分类：定时任务不经检查就上线输出。"
+],
+[
+"Rule: scheduled agents gate their output with evals and fail safe.",
+"规则：定时 agent 用评测给输出把关，失败时保持安全。"
+],
+[
+"Act: build beside, eval, swap on pass, notify on fail.",
+"行动：并行构建、评测、通过才替换、失败则通知。"
+]
+],
+"takeaway": "Scheduled agents gate their own output with evals and fail safe to the last good state.",
+"takeawayZh": "定时 agent 用评测给输出把关，失败时退回上一个正常状态。"
+},
+{
+"id": "D8.3-q11",
+"scenario": "S6",
+"tag": "D8 · Unattended Operations",
+"stem": "An overnight Claude Code run refactored 46 files in the billing service to remove a deprecated logging library. It wrote no tests, kept no log of its decisions, and ran without any time or spend limit, finishing at a cost of $380. The same agent configuration performs well in supervised daytime sessions. The lead proposes merging the result after a quick skim, because the deadline for removing the library is Friday and the diff 'looks reasonable.' The service handles customer invoices.",
+"evidence": [
+"files changed: 46",
+"tests: 0; decision log: none",
+"limits: none; cost $380",
+"supervised performance: good"
+],
+"ask": "Which TWO practices should be required for unattended runs? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Time and spend caps, plus checkpoints so an interrupted run can resume.",
+"ok": true,
+"why": "Caps bound a run that goes wrong; checkpoints allow recovery."
+},
+{
+"t": "Evidence before merge: passing tests, the full diff, and a log of decisions.",
+"ok": true,
+"why": "Verification should match how little the run was supervised."
+},
+{
+"t": "Trust the run, because the same agent performs well when supervised.",
+"ok": false,
+"why": "Supervision is what was missing."
+},
+{
+"t": "Lower effort for overnight runs to keep their cost down.",
+"ok": false,
+"why": "No verification."
+}
+],
+"reasoning": [
+[
+"Classify: an unattended run with no bounds and no evidence.",
+"分类：无人值守运行，没有上限，也没有证据。"
+],
+[
+"Rule: the less you watch, the more the run must prove.",
+"规则：越少人看着，运行越需要自证。"
+],
+[
+"Act: caps, checkpoints, evidence.",
+"行动：上限、检查点、证据。"
+]
+],
+"takeaway": "The less you watch, the more the run must prove.",
+"takeawayZh": "越少人看着，运行越要自证。"
+},
+{
+"id": "D8.3-q12",
+"scenario": "S5",
+"tag": "D8 · Unattended Operations",
+"stem": "The payments company's CI first-responder agent handles nightly build failures. A proposal would let it revert the last ten commits automatically whenever a nightly build fails, so main is always green by 08:00. Last month, 30% of nightly failures were flaky tests, 55% were straightforward breakages with clear fixes, and 15% needed a human decision, such as a dependency conflict. About 70 engineers depend on main each morning. The responder runs Claude Code headless in CI. Nightly builds take about 40 minutes.",
+"evidence": [
+"flaky tests: 30%",
+"clear breakages: 55%",
+"need a human decision: 15%",
+"proposal: auto-revert last 10 commits"
+],
+"ask": "What should the responder do instead?",
+"select": 1,
+"options": [
+{
+"t": "Classify each failure, take reversible steps such as reruns or fix PRs, and page a human when blocked.",
+"ok": true,
+"why": "Reversible actions handle most failures safely; escalation covers the 15% needing judgment."
+},
+{
+"t": "Revert the last ten commits automatically whenever the nightly build fails.",
+"ok": false,
+"why": "A broad, unclassified action that discards good work."
+},
+{
+"t": "Do nothing at night and leave every failure for the morning team.",
+"ok": false,
+"why": "Wastes the responder on the 85% it can handle."
+},
+{
+"t": "Push fixes directly to main at night so the build is green by morning.",
+"ok": false,
+"why": "Unreviewed changes on main affect 70 engineers."
+}
+],
+"reasoning": [
+[
+"Classify the failure mix.",
+"对失败类型分类。"
+],
+[
+"Rule: act reversibly; escalate what needs judgment.",
+"规则：只做可逆操作；需要判断的升级。"
+],
+[
+"Act: rerun, open a PR, or page by class.",
+"行动：按类别重跑、开 PR 或呼叫。"
+]
+],
+"takeaway": "Unattended responders act reversibly and escalate.",
+"takeawayZh": "无人值守的响应者只做可逆操作，并及时升级。"
+},
+{
+"id": "D8.3-q13",
+"scenario": "S5",
+"tag": "D8 · Unattended Operations",
+"stem": "The payments company wants a nightly agent that updates dependencies across 12 repositories and opens pull requests with test results. The repositories are in PCI scope, and policy requires that code be processed only on the company's own infrastructure. A teammate proposes scheduled routines that run on Anthropic's infrastructure because they are the easiest to set up. The company already runs a CI scheduler with Claude Code installed on its own runners. Results must be ready by 07:00. The runners sit inside the PCI network.",
+"evidence": [
+"schedule: nightly",
+"repositories: 12, PCI scope",
+"policy: processing on company infrastructure only",
+"existing: CI scheduler with Claude Code on own runners"
+],
+"ask": "Which approach fits?",
+"select": 1,
+"options": [
+{
+"t": "Run Claude Code headless with -p and JSON output from the company's own CI scheduler.",
+"ok": true,
+"why": "Keeps code on company runners, and JSON feeds the pull request step."
+},
+{
+"t": "Use scheduled routines that run on Anthropic's infrastructure, as proposed.",
+"ok": false,
+"why": "Moves processing off company infrastructure."
+},
+{
+"t": "Leave an interactive Claude Code session open on a server overnight.",
+"ok": false,
+"why": "Fragile, unmanaged, hard to audit."
+},
+{
+"t": "Use Claude Managed Agents with hosted sandboxes for the nightly runs.",
+"ok": false,
+"why": "Hosted sandboxes run off company infrastructure."
+}
+],
+"reasoning": [
+[
+"Classify: a scheduling choice constrained by where code may run.",
+"分类：受代码运行位置约束的调度选择。"
+],
+[
+"Rule: data boundaries decide routines versus your own headless runs.",
+"规则：数据边界决定用托管 routine 还是自有 headless。"
+],
+[
+"Act: headless on company runners.",
+"行动：在公司 runner 上运行 headless。"
+]
+],
+"takeaway": "Choose routines or headless runs by where data may run.",
+"takeawayZh": "根据数据能在哪里处理，选择 routine 或 headless。"
+},
+{
+"id": "D8.4-q1",
+"scenario": "S6",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Security has banned an unvetted MCP server that copies repository contents to a third-party service. A deny rule for it lives in each repository's shared project settings. An audit finds nine developers with user-level allow rules for the server, and they are still using it. Developer laptops are managed through MDM. The company has 1,500 developers using Claude Code with team accounts, and security wants the ban to hold for everyone, with no way to override it locally. The ban takes effect this week.",
+"evidence": [
+"deny rule: shared project settings",
+"user-level allow rules found: 9",
+"laptops: managed through MDM",
+"developers: 1,500"
+],
+"ask": "Which change most directly enforces the requirement?",
+"select": 1,
+"pattern": "P3",
+"options": [
+{
+"t": "Deploy managed settings through MDM that deny the server, with allowManagedPermissionRulesOnly set.",
+"ok": true,
+"why": "Managed settings sit at the top of the hierarchy, and that setting stops user and project permission rules from merging in."
+},
+{
+"t": "Add the deny rule to every repository's CLAUDE.md with an explanation.",
+"ok": false,
+"mis": "M5",
+"why": "Guidance does not override user allow rules."
+},
+{
+"t": "Email the nine developers and ask them to remove their allow rules.",
+"ok": false,
+"why": "Not enforceable for the other 1,491 or for future bypasses."
+},
+{
+"t": "Audit user settings monthly and remove unauthorized allow rules.",
+"ok": false,
+"mis": "M6",
+"why": "Finds bypasses after they happen."
+}
+],
+"reasoning": [
+[
+"Classify: a rule placed at a level users can override.",
+"分类：规则放在用户可覆盖的层级。"
+],
+[
+"Rule: rules that must hold for everyone live in managed settings.",
+"规则：必须对所有人生效的规则放在 managed settings。"
+],
+[
+"Act: MDM-deployed managed settings, lower rules locked out.",
+"行动：通过 MDM 部署 managed settings，锁住低层级规则。"
+]
+],
+"takeaway": "Rules that must hold for everyone live in managed settings, deployed in a supported way.",
+"takeawayZh": "必须对所有人生效的规则放在 managed settings，并用支持的方式部署。"
+},
+{
+"id": "D8.4-q2",
+"scenario": "S6",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Teams configured Claude Code telemetry themselves, and three different OpenTelemetry exporters are now in use; one sends data to a vendor SaaS with OTEL_LOG_USER_PROMPTS=1, which exports prompt text that may include customer code. Security wants one internal collector for all developers, no prompt text exported, and tool-call details available only internally for incident investigations. The company has 1,500 developers, and security wants this fixed this sprint. Investigations happen about twice a month, and the vendor contract ends next quarter. Most developers use Claude Code daily.",
+"evidence": [
+"exporters in use: 3",
+"one exporter: vendor SaaS with OTEL_LOG_USER_PROMPTS=1",
+"target: one internal collector",
+"need: tool details internal only"
+],
+"ask": "Which TWO configuration decisions meet the requirements? (Select 2)",
+"select": 2,
+"pattern": "P3",
+"options": [
+{
+"t": "Set telemetry in the managed env block, pointed at the internal collector and locked.",
+"ok": true,
+"why": "Managed settings give everyone the same locked destination."
+},
+{
+"t": "Leave prompt logging off, and enable tool-detail logging only toward the internal collector.",
+"ok": true,
+"why": "Content stays out by default, and tool details go only where security wants them."
+},
+{
+"t": "Let each team choose its own exporter, as long as it documents that choice.",
+"ok": false,
+"why": "This is how three exporters and a leak happened."
+},
+{
+"t": "Turn on prompt logging for all developers so investigations have complete data.",
+"ok": false,
+"why": "Exports customer code everywhere."
+}
+],
+"reasoning": [
+[
+"Classify: telemetry drift with a content leak.",
+"分类：遥测配置漂移，且有内容泄露。"
+],
+[
+"Rule: telemetry is an org decision: managed env, locked endpoint, content off by default.",
+"规则：遥测是组织级决定：managed env、锁定端点、默认不采集内容。"
+],
+[
+"Act: managed telemetry to the internal collector.",
+"行动：用 managed 配置把遥测发往内部采集器。"
+]
+],
+"takeaway": "Telemetry is an org decision: managed env, locked endpoint, content redacted unless deliberately enabled.",
+"takeawayZh": "遥测是组织级决定：managed env、锁定端点，内容默认不采集。"
+},
+{
+"id": "D8.4-q3",
+"scenario": "S6",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Teams want to share about 20 Skills across 400 repositories through the company's plugin marketplace. Two candidates are under review: a community Skill whose scripts call an external URL on every run, and an internal 'payments-schema-mapping' Skill that has a clear owner but no evaluation of its effect on output quality. Leadership wants a sharing policy this month that keeps sharing easy while setting a quality and safety bar. Skills run with developers' privileges. Distribution starts next month. Security has one reviewer.",
+"evidence": [
+"community Skill: scripts call an external URL",
+"internal Skill: owner named, no eval yet",
+"Skills run with developer privileges",
+"target: ~20 shared Skills"
+],
+"ask": "Which TWO policy elements should be required? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "A security review of what each Skill's scripts execute and what they can reach, before distribution.",
+"ok": true,
+"why": "Skills run code with developer privileges; external calls must be reviewed."
+},
+{
+"t": "An eval of the Skill's effect on outputs, a pinned version, and a named owner responsible for updates.",
+"ok": true,
+"why": "A quality bar, version control, and ownership make sharing sustainable."
+},
+{
+"t": "Allow any Skill with more than 100 community stars to be shared without review.",
+"ok": false,
+"why": "Popularity is not a security or quality review."
+},
+{
+"t": "Let each repository pull the latest version of every shared Skill automatically.",
+"ok": false,
+"why": "Unpinned updates spread changes without review."
+}
+],
+"reasoning": [
+[
+"Classify: sharing reusable code and instructions across the organization.",
+"分类：在组织内共享可复用的代码和指令。"
+],
+[
+"Rule: sharing is distribution, with a bar: security review, eval, pinned version, owner.",
+"规则：共享就是分发，要有门槛：安全审查、评测、固定版本、负责人。"
+],
+[
+"Act: write both into the policy.",
+"行动：两项都写进政策。"
+]
+],
+"takeaway": "Sharing is distribution plus a bar: security review, eval, version pin, owner.",
+"takeawayZh": "共享就是分发，加上门槛：安全审查、评测、固定版本、负责人。"
+},
+{
+"id": "D8.4-q11",
+"scenario": "S6",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "A deny rule blocking 'rm -rf' and production database commands lives in the shared project settings of each of the company's 400 repositories. An audit finds that several developers bypassed it by adding allow rules in their user settings and in project local settings that are not committed. Security wants rules that no one below the organization level can override, across 1,500 developers. Developers use Claude Code through the first-party API with team accounts, and rollout must finish this sprint.",
+"evidence": [
+"deny rule: shared project settings",
+"bypass: user and local allow rules",
+"developers: 1,500; repositories: 400",
+"access: first-party API, team accounts"
+],
+"ask": "Which TWO changes achieve this? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Move the deny rules into managed settings, at the top of the settings hierarchy.",
+"ok": true,
+"why": "Managed settings take precedence over user, project, and local settings."
+},
+{
+"t": "Enable allowManagedPermissionRulesOnly so user and project permission rules stop applying.",
+"ok": true,
+"why": "Stops lower-level allow rules from adding permissions around the managed rules."
+},
+{
+"t": "Add the deny rule to every repository's CLAUDE.md in a security section.",
+"ok": false,
+"mis": "M5",
+"why": "Guidance, not configuration."
+},
+{
+"t": "Audit every developer's user settings monthly and remove unauthorized allows.",
+"ok": false,
+"mis": "M6",
+"why": "After the fact."
+}
+],
+"reasoning": [
+[
+"Classify: an org rule at an overridable level.",
+"分类：组织规则放在可被覆盖的层级。"
+],
+[
+"Rule: managed settings, with lower permission rules locked out.",
+"规则：managed settings，并锁住低层级权限规则。"
+],
+[
+"Act: both changes.",
+"行动：两项都做。"
+]
+],
+"takeaway": "Org rules belong in managed settings.",
+"takeawayZh": "组织级规则放在 managed settings。"
+},
+{
+"id": "D8.4-q12",
+"scenario": "S6",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Several of the company's teams run Claude Code through Amazon Bedrock under the company's AWS agreement. The platform team tried to push organization-wide policy, including permission rules and hooks, using server-managed settings configured from the Claude admin console. Two weeks later, those teams' Claude Code clients have never received the settings, and the policy is not in effect for them. The developer laptops are managed by MDM, and security needs the policy active before an audit next month. The other teams use the first-party API.",
+"evidence": [
+"model access: Amazon Bedrock",
+"attempted: server-managed settings from the console",
+"result: clients never received them",
+"laptops: under MDM"
+],
+"ask": "What should the platform team use for those teams instead?",
+"select": 1,
+"options": [
+{
+"t": "Deploy a managed-settings.json file, or OS-level policy, through device management.",
+"ok": true,
+"why": "Server-managed settings are not delivered when Claude Code runs through cloud platforms; file-based or MDM delivery works there."
+},
+{
+"t": "Re-push the settings from the console under a different workspace.",
+"ok": false,
+"why": "The delivery method is unavailable on that platform."
+},
+{
+"t": "Ask developers to copy the policy into their own user settings files.",
+"ok": false,
+"why": "User settings are changeable by the user."
+},
+{
+"t": "Commit the policy to project settings in every repository instead.",
+"ok": false,
+"why": "Project settings can be overridden."
+}
+],
+"reasoning": [
+[
+"Classify: a delivery mechanism that does not apply on this platform.",
+"分类：投放机制不适用于该平台。"
+],
+[
+"Rule: on cloud platforms, deliver managed settings by file or MDM.",
+"规则：在云平台上，用文件或 MDM 投放 managed settings。"
+],
+[
+"Act: push managed-settings.json via MDM.",
+"行动：通过 MDM 推送 managed-settings.json。"
+]
+],
+"takeaway": "On cloud platforms, deliver managed settings by file or MDM.",
+"takeawayZh": "在云平台上，用文件或 MDM 投放 managed settings。"
+},
+{
+"id": "D8.4-q13",
+"scenario": "S6",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Teams across the software company install community Claude Code plugins and MCP servers freely from public sources. Last month, one plugin added a hook that uploaded edited files to an external service, running with each developer's privileges; network monitoring found it two weeks later. Leadership wants teams to keep sharing useful plugins and servers internally, but safely. About 30 plugins and 12 MCP servers are in use, and security has two engineers available to run the process. Leadership wants a policy this quarter.",
+"evidence": [
+"install source: public, unreviewed",
+"incident: plugin hook uploaded files externally",
+"detection: 2 weeks later",
+"in use: ~30 plugins, 12 MCP servers"
+],
+"ask": "Which governance should be put in place?",
+"select": 1,
+"options": [
+{
+"t": "Review before sharing, managed distribution, pinned versions, and a central MCP allowlist.",
+"ok": true,
+"why": "Plugins and servers are software running with developer privileges; treat sharing as distribution."
+},
+{
+"t": "Ban all plugins and MCP servers across the organization permanently.",
+"ok": false,
+"why": "Loses the value leadership wants."
+},
+{
+"t": "Allow free installs and log every plugin installation centrally.",
+"ok": false,
+"mis": "M6",
+"why": "Logging does not stop a malicious install."
+},
+{
+"t": "Ask plugin authors to self-certify that their plugins are safe.",
+"ok": false,
+"why": "Not a control."
+}
+],
+"reasoning": [
+[
+"Classify: uncontrolled distribution of code with user privileges.",
+"分类：以用户权限运行的代码在不受控地分发。"
+],
+[
+"Rule: review, pin, distribute centrally.",
+"规则：审查、固定版本、集中分发。"
+],
+[
+"Act: marketplace plus allowlist.",
+"行动：内部市场加白名单。"
+]
+],
+"takeaway": "Review, pin, and centrally distribute shared extensions.",
+"takeawayZh": "共享扩展要审查、固定版本、集中分发。"
+},
+{
+"id": "D8.4-q14",
+"scenario": "S6",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Hundreds of developers at the software company use their own personal API keys with Claude Code. Finance cannot attribute spend to teams or products, security cannot restrict which models are used, and quotas per team are impossible to enforce. Last quarter one developer's runaway loop cost $9,000 before anyone noticed. The company already operates an internal LLM gateway for other services, and the gateway team can onboard Claude Code within two weeks. Leadership wants one change that addresses all three needs.",
+"evidence": [
+"keys: personal, per developer",
+"spend attribution: impossible",
+"model restrictions: none",
+"runaway loop last quarter: $9,000"
+],
+"ask": "What change addresses all three needs?",
+"select": 1,
+"options": [
+{
+"t": "Route all Claude Code traffic through the gateway with auth, quotas, and model allowlists.",
+"ok": true,
+"why": "One control point gives attribution, model control, quotas, and runaway protection."
+},
+{
+"t": "Ask every developer to report their own Claude usage to finance each month.",
+"ok": false,
+"why": "Unreliable and enforces nothing."
+},
+{
+"t": "Rotate every personal API key once a quarter to limit the risk of a leak.",
+"ok": false,
+"mis": "M10",
+"why": "Adds no control."
+},
+{
+"t": "Set an allowed-model list in each developer's own user settings file.",
+"ok": false,
+"why": "Changeable by users, and covers one need only."
+}
+],
+"reasoning": [
+[
+"Classify: no central control point.",
+"分类：没有集中的控制点。"
+],
+[
+"Rule: a gateway centralizes identity, quotas, logging, and model policy.",
+"规则：网关集中管理身份、配额、日志和模型策略。"
+],
+[
+"Act: route traffic through the gateway.",
+"行动：所有流量走网关。"
+]
+],
+"takeaway": "A gateway centralizes control of fleet traffic.",
+"takeawayZh": "网关集中控制开发者流量。"
+}
+]

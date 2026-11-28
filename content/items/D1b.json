@@ -1,0 +1,955 @@
+[
+{
+"id": "D1.3-q1",
+"scenario": "S3",
+"tag": "D1 · Architecture Selection",
+"stem": "The insurer's claims intake step runs as an agent that decides which tools to call for each incoming document. Six months of traces, about 40,000 runs, show that 97% follow the same sequence: classify the document, call the extraction tool once, validate, and stop. The other 3% are unusual documents, such as multi-claim bundles and appeal letters, whose paths vary widely. Cost is $0.11 per document, 1.5% of runs loop until the budget cap, and 2% skip validation. An architect proposes a new design with a planner agent and three specialist agents.",
+"evidence": [
+"path analysis: 97% identical 4-step sequence",
+"loops to budget cap: 1.5%",
+"skipped validation: 2%",
+"unusual documents: 3%, agent succeeds on 91%"
+],
+"ask": "Which change does the trace data best support?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Route standard documents through a fixed workflow and send only unusual ones to the agent, validated by a canary.",
+"ok": true,
+"why": "A path that is identical 97% of the time is a workflow. Coding it removes the loops and skipped validation, and the agent keeps the 3% where judgment pays."
+},
+{
+"t": "Adopt the planner and specialist design so every document gets dedicated handling.",
+"ok": false,
+"mis": "M13",
+"why": "This adds more model decisions to a fixed process. It is the redesign reflex."
+},
+{
+"t": "Keep the agent but move it to the SDK tool runner to cut cost and latency per run.",
+"ok": false,
+"why": "The tool runner changes loop plumbing, not the fact that the model chooses a fixed path."
+},
+{
+"t": "Keep the agent design and lower its effort level across every incoming document type.",
+"ok": false,
+"why": "Cheaper tokens, but the loops and skipped validation remain."
+}
+],
+"reasoning": [
+[
+"Read the traces: one path dominates.",
+"看 trace：一条路径占绝大多数。"
+],
+[
+"Rule: fixed paths become workflows; agents handle genuine variety; validate with a canary.",
+"规则：固定路径做成 workflow；agent 处理真正的多变情况；用 canary 验证。"
+],
+[
+"Act: hybrid routing. The multi-agent planner is the redesign trap.",
+"行动：混合路由。多 agent 规划器是重新设计的陷阱。"
+]
+],
+"takeaway": "When traces show one path, make it a workflow; keep agents for genuine variety.",
+"takeawayZh": "trace 显示只有一条路径时做成 workflow；agent 留给真正的多样性。"
+},
+{
+"id": "D1.3-q2",
+"scenario": "S6",
+"tag": "D1 · Architecture Selection",
+"stem": "Three teams at the software company are each building agents and ask the platform group which harness to use. Team A processes confidential customer source code under a zero data retention agreement, must keep everything in its own environment, and needs hooks, subagents, and permission rules. Team B wants to run Claude Code's agent loop from an existing Java batch service and parse the results. Team C works only with public documentation, wants hosted sandboxes and server-side sessions that persist across long pauses, and does not want to run infrastructure.",
+"evidence": [
+"A: ZDR, own environment, hooks and subagents",
+"B: Java caller, needs parseable output",
+"C: public data, hosted, long pauses",
+"platform group: one recommendation per team"
+],
+"ask": "Which TWO harness assignments are appropriate? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Team A: the Agent SDK in its own process; Team B: Claude Code headless with -p and JSON output.",
+"ok": true,
+"why": "The SDK keeps execution in A's environment with hooks and subagents. Headless Claude Code gives B the full loop with output any language can parse."
+},
+{
+"t": "Team C: Claude Managed Agents, since its sessions keep history and sandbox state server-side.",
+"ok": true,
+"why": "C has no data-boundary constraint and wants hosting and persistence, which is what Managed Agents provides."
+},
+{
+"t": "Team A: Claude Managed Agents with self-hosted sandboxes, keeping tool execution in its network.",
+"ok": false,
+"why": "Session state would still be kept server-side, which A's agreement forbids."
+},
+{
+"t": "Team B: the client SDK tool runner, because it lowers token cost for batch services.",
+"ok": false,
+"why": "The tool runner does not include Claude Code's built-in tools, and it does not lower token cost."
+}
+],
+"reasoning": [
+[
+"List each team's binding constraint: data boundary, caller language, hosting.",
+"列出各团队的硬约束：数据边界、调用语言、托管方式。"
+],
+[
+"Rule: pick the harness by constraint, not by preference.",
+"规则：按约束选 harness，而不是按偏好。"
+],
+[
+"Act: SDK for A, headless for B, Managed Agents for C.",
+"行动：A 用 SDK，B 用 headless，C 用 Managed Agents。"
+]
+],
+"takeaway": "Pick the harness by constraint: data boundary, caller language, hosting needs.",
+"takeawayZh": "按约束选 harness：数据边界、调用语言、托管需求。"
+},
+{
+"id": "D1.3-q3",
+"scenario": "S6",
+"tag": "D1 · Architecture Selection",
+"stem": "Several teams at the software company wrote their own instructions for how agents should classify and route security vulnerabilities, and their agents disagree on 8% of shared findings. The platform group proposes a single shared Skill that contains the routing procedure plus the full text of the company's 600-page secure coding standard, so every agent has everything in one place. The standard is revised several times a year, and auditors require that routing decisions cite the standard's version. About 40 repositories would use the Skill.",
+"evidence": [
+"disagreement across teams: 8% of findings",
+"standard: 600 pages, revised several times a year",
+"audit: decisions must cite the standard's version",
+"consumers: ~40 repositories"
+],
+"ask": "What is the best way to standardize?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Ship the procedure as a reviewed, versioned Skill, and keep the standard in an index that returns version-cited passages.",
+"ok": true,
+"why": "Procedures are reusable instructions, which is what Skills are for. A large, changing reference belongs in retrieval that can cite the version used."
+},
+{
+"t": "Put the procedure and the full standard in one Skill, since unused files stay out of context.",
+"ok": false,
+"why": "It bundles a changing corpus into a procedure and gives no version-cited retrieval."
+},
+{
+"t": "Let each team keep its own instructions and add a judge to resolve disagreements at run time.",
+"ok": false,
+"why": "This keeps the drift and adds a cost to every decision."
+},
+{
+"t": "Let each team's agent edit the shared Skill when it finds a better routing rule.",
+"ok": false,
+"why": "Unreviewed edits spread errors to all 40 repositories."
+}
+],
+"reasoning": [
+[
+"Separate a procedure (how to route) from a corpus (the standard).",
+"区分流程（如何路由）和语料（编码标准）。"
+],
+[
+"Rule: procedures become reviewed, versioned Skills; changing corpora live in cited indexes.",
+"规则：流程做成审查过、有版本的 Skill；会变的语料放在可引用的索引里。"
+],
+[
+"Act: Skill plus a version-cited index.",
+"行动：Skill 加可引用版本的索引。"
+]
+],
+"takeaway": "Standardize procedures as versioned Skills; keep corpora in cited indexes.",
+"takeawayZh": "流程标准化为有版本的 Skill；语料放在可引用的索引里。"
+},
+{
+"id": "D1.3-q11",
+"scenario": "S1",
+"tag": "D1 · Architecture Selection at Scale",
+"stem": "Besides the main support agent, the company runs a 'billing address change' agent that verifies the customer, updates the address, and confirms by email. It handles about 9,000 requests a month. Traces from 30 days show the same four tool calls in the same order on 97% of runs. Cost per request is 4x a comparable scripted flow in another product, and 2% of runs take odd paths, such as confirming before updating or calling the CRM twice, which then fail downstream checks. The remaining 1% are genuinely unusual cases where agent judgment helps.",
+"evidence": [
+"path analysis: 97% identical 4-step sequence",
+"odd paths: 2%, all fail downstream checks",
+"unusual cases: 1%, agent succeeds on 92%",
+"p95 latency: 6.1 s (no SLO breach)"
+],
+"ask": "What change does the data most strongly support?",
+"select": 1,
+"options": [
+{
+"t": "Convert the fixed path into a workflow of chained calls and route only the unusual cases to the agent.",
+"ok": true,
+"why": "A fixed sequence is a workflow. Coding it removes the cost of model-chosen steps and the odd-path failures, while the agent keeps the 1% where it helps."
+},
+{
+"t": "Give the agent more tools so it has additional flexibility on unusual requests.",
+"ok": false,
+"why": "More tools add choices to a process that rarely needs them."
+},
+{
+"t": "Rebuild the flow as a multi-agent system with a planner and separate step specialists.",
+"ok": false,
+"mis": "M13",
+"why": "More model decisions for a fixed process: higher cost and more failure points."
+},
+{
+"t": "Keep the agent design and lower its effort level to reduce cost per request.",
+"ok": false,
+"why": "Cheaper tokens, but the model still chooses a fixed sequence and the odd paths remain."
+}
+],
+"reasoning": [
+[
+"Classify from traces: almost no path variety.",
+"根据 trace 分类：路径几乎没有变化。"
+],
+[
+"Rule: fixed paths become workflows.",
+"规则：固定路径做成 workflow。"
+],
+[
+"Act: hybrid. Latency is a distractor.",
+"行动：混合方案。延迟是干扰信息。"
+]
+],
+"takeaway": "Let trace data pick the architecture: fixed paths are workflows.",
+"takeawayZh": "让 trace 数据决定架构：固定路径就是 workflow。"
+},
+{
+"id": "D1.3-q12",
+"scenario": "S5",
+"tag": "D1 · Architecture Selection at Scale",
+"stem": "The payments company needs an agent step inside its existing CI pipeline, which is written in Go and runs on self-hosted runners in its PCI environment. The step must use Claude Code's built-in file tools, permission rules, and hooks against the checked-out repository, and return a machine-readable result the pipeline parses to decide whether to open a ticket. Code must not leave the company's runners. A teammate suggests adopting the tool runner from the Python client SDK because it reduces the amount of loop code to write.",
+"evidence": [
+"pipeline language: Go",
+"needs: Claude Code tools, permissions, hooks",
+"output: parsed by the pipeline",
+"code must stay on company runners"
+],
+"ask": "Which harness fits these requirements best?",
+"select": 1,
+"options": [
+{
+"t": "Run the Claude Code CLI headless with -p and JSON output from the Go pipeline.",
+"ok": true,
+"why": "Headless Claude Code brings its tools, permissions, and hooks, runs on the company runners, and returns JSON any language can parse."
+},
+{
+"t": "Adopt the Python SDK tool runner to reduce the amount of agent loop code.",
+"ok": false,
+"why": "It lacks Claude Code's built-in tools and hooks, and adds Python to a Go pipeline."
+},
+{
+"t": "Use Claude Managed Agents with a hosted sandbox to run the step.",
+"ok": false,
+"why": "Hosted execution moves code off the company's runners."
+},
+{
+"t": "Write a custom Go loop on the Messages API and reimplement the hooks and tools.",
+"ok": false,
+"why": "This rebuilds what headless Claude Code already provides."
+}
+],
+"reasoning": [
+[
+"List the hard requirements: Claude Code features, parseable output, code stays on the runners.",
+"列出硬性要求：Claude Code 功能、可解析的输出、代码不离开 runner。"
+],
+[
+"Rule: need Claude Code's capabilities from another program, so call it headless.",
+"规则：需要从其他程序使用 Claude Code 的能力，就用 headless 调用。"
+],
+[
+"Act: claude -p with JSON output on the company runners.",
+"行动：在公司 runner 上运行 claude -p，输出 JSON。"
+]
+],
+"takeaway": "Need Claude Code's tools from another program: run it headless with JSON output.",
+"takeawayZh": "要从其他程序使用 Claude Code 的工具：用 headless 模式，输出 JSON。"
+},
+{
+"id": "D1.3-q13",
+"scenario": "S6",
+"tag": "D1 · Architecture Selection at Scale",
+"stem": "Forty engineers each paste a 3,000-token procedure for writing database migrations into their Claude Code sessions. The procedure has drifted into six versions, and a production incident was traced to an old version that skipped a lock-timeout setting. Engineering leadership wants one reviewed version, loaded only when a task needs it, shared across the 12 repositories that run migrations, with changes approved before release. One engineer proposes letting the agent update the procedure itself whenever it discovers a better approach, so the shared version improves automatically.",
+"evidence": [
+"versions in use: 6",
+"incident traced to an outdated version: 1",
+"repositories: 12",
+"tokens per pasted copy: ~3,000"
+],
+"ask": "Which approach meets leadership's requirements?",
+"select": 1,
+"options": [
+{
+"t": "Package the procedure as a versioned, reviewed Skill and distribute it through a plugin or managed settings.",
+"ok": true,
+"why": "A Skill loads when relevant, a version gives one reviewed source, and central distribution puts the same release in all 12 repositories."
+},
+{
+"t": "Put the procedure into every repository's CLAUDE.md so it is always in context.",
+"ok": false,
+"mis": "M8",
+"why": "It loads in every session whether needed or not, and 12 copies can drift again."
+},
+{
+"t": "Let the agent edit the shared Skill in production when it learns a better approach.",
+"ok": false,
+"why": "Unreviewed self-edits break the approval requirement and can spread an error everywhere."
+},
+{
+"t": "Store the procedure with the memory tool so each agent can recall it when needed.",
+"ok": false,
+"why": "Memory files are agent-written and local; they are not a reviewed, centrally distributed procedure."
+}
+],
+"reasoning": [
+[
+"Classify: knowledge distribution with drift and governance needs.",
+"分类：知识分发问题，存在漂移和治理需求。"
+],
+[
+"Rule: reusable procedures become versioned Skills with review and central distribution.",
+"规则：可复用流程做成有版本的 Skill，并经过审查和集中分发。"
+],
+[
+"Act: Skill via plugin or managed settings; no self-editing in production.",
+"行动：通过 plugin 或 managed settings 分发 Skill；生产环境不允许自行修改。"
+]
+],
+"takeaway": "Shared procedures: a reviewed, versioned Skill distributed centrally.",
+"takeawayZh": "共享流程：审查过、有版本、集中分发的 Skill。"
+},
+{
+"id": "D1.3-q14",
+"scenario": "S7",
+"tag": "D1 · Architecture Selection at Scale",
+"stem": "A new enterprise customer requires that its tenant's traffic run only on Google Vertex AI in a specific region, so the gateway team must add that route for the customer's summarization and search-answer features. The feature services call the vendor SDK directly in 40 places and parse provider-specific response fields. The CI eval gate blocks releases below a judge pass rate of 0.82, a threshold tuned over six months on the first-party route. The route must ship in three weeks without lowering the quality bar.",
+"evidence": [
+"direct SDK calls: 40",
+"gate threshold 0.82 tuned on first-party route",
+"features used: prompt caching, tool use, batch jobs",
+"target: Vertex AI in one region for one tenant"
+],
+"ask": "Which TWO actions are most important? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Route model calls through one gateway client with a small response adapter so services do not depend on a provider.",
+"ok": true,
+"why": "One adapter isolates provider differences in a single place instead of 40."
+},
+{
+"t": "Run the evals on the new route and recalibrate the gate before it decides releases for that tenant.",
+"ok": true,
+"why": "A threshold tuned on one route may not hold on another; the gate must be recalibrated."
+},
+{
+"t": "Keep the 0.82 threshold unchanged so results stay comparable with the past six months.",
+"ok": false,
+"why": "Comparability is false if the score distribution changed."
+},
+{
+"t": "Assume the new route supports the same features, including batch jobs, and ship as is.",
+"ok": false,
+"mis": "M9",
+"why": "Feature support differs by platform and must be checked feature by feature."
+}
+],
+"reasoning": [
+[
+"Separate two risks: code coupled to one provider, and a gate calibrated on another route.",
+"区分两个风险：代码与供应商耦合，门禁按另一条路由校准。"
+],
+[
+"Rule: isolate provider differences behind an adapter; recalibrate any gate after a model or route change.",
+"规则：用适配层隔离供应商差异；换模型或路由后重新校准门禁。"
+],
+[
+"Act: adapter, recalibration, and an explicit feature-parity check.",
+"行动：适配层、重新校准，并明确核对功能是否一致。"
+]
+],
+"takeaway": "Change routes behind an adapter and recalibrate the gate; never assume parity.",
+"takeawayZh": "在适配层后切换路由并重新校准门禁；不要假设功能一致。"
+},
+{
+"id": "D1.3-q15",
+"scenario": "S1",
+"tag": "D1 · Architecture Selection at Scale",
+"stem": "A year ago, the support team built returns handling as a fixed workflow: classify the request, look up the order, apply a return rule, and email a label. Since the company added marketplace sellers and bundles, 34% of returns now fail the workflow and go to human agents, up from 6%. Failure traces show the needed steps vary by seller policy and bundle type: some need two order lookups, some need a seller-policy check, some need a partial refund. Human handling costs $7 per case, and the team must cut the backlog.",
+"evidence": [
+"workflow failures: 6% → 34% in a year",
+"failure causes: variable steps by seller and bundle",
+"human handling: $7 per case",
+"standard returns through workflow: still 99% successful"
+],
+"ask": "Which change does the data support?",
+"select": 1,
+"options": [
+{
+"t": "Keep the workflow for standard returns; route marketplace and bundle cases to an agent behind a canary.",
+"ok": true,
+"why": "Variety in the needed steps is what agents are for, and it is concentrated in a known segment. A hybrid keeps the reliable path and adds judgment only where the data shows it is needed."
+},
+{
+"t": "Replace the whole workflow with an agent so every return benefits from model judgment.",
+"ok": false,
+"why": "Standard returns still succeed 99% of the time; converting them adds cost and risk."
+},
+{
+"t": "Add more branches to the workflow for each seller policy and bundle type as they appear.",
+"ok": false,
+"why": "Branch count grows with every seller, and the failure rate shows the variety is open-ended."
+},
+{
+"t": "Send all marketplace returns to human agents permanently to protect quality.",
+"ok": false,
+"why": "This keeps the $7 cost and the backlog the team must reduce."
+}
+],
+"reasoning": [
+[
+"Read the data: failures concentrate where required steps vary.",
+"看数据：失败集中在步骤多变的场景。"
+],
+[
+"Rule: evolve toward agents where variety is real; keep workflows where paths are fixed.",
+"规则：在确实多变的地方转向 agent；路径固定的地方保持 workflow。"
+],
+[
+"Act: hybrid with a canary.",
+"行动：混合方案加 canary。"
+]
+],
+"takeaway": "Architecture evolves both ways: agents where steps vary, workflows where they do not.",
+"takeawayZh": "架构可以双向演进：步骤多变用 agent，步骤固定用 workflow。"
+},
+{
+"id": "D1.4-q1",
+"scenario": "S8",
+"tag": "D1 · Context and Memory Architecture",
+"stem": "The close agent's reconciliation phase runs as one conversation for about four hours on the first-party API. By hour three, each turn sends about 160,000 input tokens, and inspection shows 78% are results from ledger-query and document-search tool calls on accounts already finished. The team tried summarizing the whole conversation every 20 turns, but the agent then lost an exact exclusion decision made in hour one. The final report must list every excluded account balance with its reason, word for word as approved.",
+"evidence": [
+"context composition: 78% stale tool results",
+"after periodic summary: hour-1 exclusion missing",
+"cost per turn: rising",
+"approved exclusions must be reported verbatim"
+],
+"ask": "Which TWO changes best fit this run? (Select 2)",
+"select": 2,
+"pattern": "P1",
+"options": [
+{
+"t": "Enable context editing to clear old tool results once input passes a threshold, keeping the most recent ones.",
+"ok": true,
+"why": "The bulk is stale tool output, which context editing removes while leaving the conversation's decisions in place."
+},
+{
+"t": "Have the agent record each exclusion and its reason in memory files, and build the report from them.",
+"ok": true,
+"why": "Exact facts that must survive verbatim belong in durable memory, not in a summary."
+},
+{
+"t": "Keep the periodic whole-conversation summary but run it every 10 turns instead of 20.",
+"ok": false,
+"why": "More frequent summaries lose exact details more often."
+},
+{
+"t": "Move to a model with a larger context window so nothing needs to be removed.",
+"ok": false,
+"mis": "M8",
+"why": "Cost keeps rising with stale tokens regardless of capacity."
+}
+],
+"reasoning": [
+[
+"Classify: stale tool output is the bulk, and exact facts were lost by summarizing.",
+"分类：大部分是过期的工具输出，而摘要丢掉了精确事实。"
+],
+[
+"Rule: clear stale tool results with context editing; keep exact facts in memory.",
+"规则：用 context editing 清除过期工具结果；精确事实存进 memory。"
+],
+[
+"Act: both.",
+"行动：两者都做。"
+]
+],
+"takeaway": "Clear the stale bulk, and keep exact facts in memory.",
+"takeawayZh": "清掉过期的大块内容，精确事实存进 memory。"
+},
+{
+"id": "D1.4-q2",
+"scenario": "S10",
+"tag": "D1 · Context and Memory Architecture",
+"stem": "The bank's operations copilot connects to seven MCP servers, internal and third-party, that together expose 230 tools: HR, vendor, ticketing, calendar, document, messaging, and reporting. Every request sends all tool definitions, about 41,000 tokens. The copilot now picks a wrong but similar tool in about 7% of steps, for example archive_ticket_search instead of ticket_search. It runs on the first-party Messages API in the bank's own harness. A developer proposes rewriting every tool description to be more distinctive. The bank's security team wants fewer tools exposed per request.",
+"evidence": [
+"tools per request: 230",
+"tool-definition tokens: ~41k",
+"wrong-tool selection: 7% of steps",
+"tools used on most requests: 4"
+],
+"ask": "What change most directly addresses both the cost and the wrong selections?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Use tool search with defer_loading on most tools, keeping the few core tools always loaded.",
+"ok": true,
+"why": "Only the relevant definitions load per request, which cuts tokens and narrows the choice set that causes wrong picks."
+},
+{
+"t": "Rewrite all 230 tool descriptions so that each one is clearly distinct from the others.",
+"ok": false,
+"why": "All 230 definitions still load on every request."
+},
+{
+"t": "Cache the 41,000-token tool block so that it costs much less on every repeated call.",
+"ok": false,
+"why": "Caching cuts price but not the confusion from 230 choices."
+},
+{
+"t": "Split the copilot into seven subagents, one per MCP server, with a router in front.",
+"ok": false,
+"mis": "M13",
+"why": "A redesign adds routing errors for a problem tool search solves directly."
+}
+],
+"reasoning": [
+[
+"Classify: a large tool catalog causes both cost and confusion.",
+"分类：工具目录过大，同时造成成本和混淆。"
+],
+[
+"Rule: large catalogs go behind tool search with deferred loading.",
+"规则：大型工具目录放在 tool search 后面，延迟加载。"
+],
+[
+"Act: defer most, keep core tools loaded.",
+"行动：大部分延迟加载，核心工具常驻。"
+]
+],
+"takeaway": "Large tool catalogs belong behind tool search.",
+"takeawayZh": "大型工具目录放在 tool search 后面。"
+},
+{
+"id": "D1.4-q3",
+"scenario": "S8",
+"tag": "D1 · Context and Memory Architecture",
+"stem": "Midway through a long close session, the controller adds a new rule: 'treat intercompany balances under $1,000 as immaterial and skip them.' The session uses prompt caching on a 9,000-token prefix of tools, system prompt, and a Skill. A developer edits the system prompt to add the rule and continues the session. The next request's cache_read_input_tokens drops to zero and cache_creation_input_tokens spikes to the full conversation size, then reads recover on later turns. About 40 such sessions run each day of the close.",
+"evidence": [
+"edit location: system prompt",
+"next turn: cache_read 0, cache_creation ~120k",
+"later turns: reads recover",
+"sessions per close day: ~40"
+],
+"ask": "How should the rule have been added?",
+"select": 1,
+"pattern": "P5",
+"options": [
+{
+"t": "Append the rule as a new message later in the conversation, leaving the cached prefix unchanged.",
+"ok": true,
+"why": "Any change inside the cached prefix invalidates the cache from that point onward. Adding the rule after it keeps the prefix valid."
+},
+{
+"t": "Add the rule to the tool descriptions, since tools are cached separately from the system prompt.",
+"ok": false,
+"why": "Tools come first in the cache order; editing them invalidates everything after."
+},
+{
+"t": "Raise the top-level effort setting so the model applies the new rule more carefully.",
+"ok": false,
+"why": "Changing top-level settings also changes the request prefix and does not place the rule."
+},
+{
+"t": "Disable caching for the rest of the session to avoid any further cost surprises.",
+"ok": false,
+"why": "This gives up the savings for the whole session."
+}
+],
+"reasoning": [
+[
+"Classify: an edit inside the cached prefix.",
+"分类：在缓存前缀内部做了修改。"
+],
+[
+"Rule: cache-safe changes go after the cached prefix.",
+"规则：对缓存安全的修改放在缓存前缀之后。"
+],
+[
+"Act: append the rule as a new message.",
+"行动：把规则作为新消息追加。"
+]
+],
+"takeaway": "Cache-safe changes go after the cached prefix, never inside it.",
+"takeawayZh": "对缓存安全的修改放在缓存前缀之后，绝不放在里面。"
+},
+{
+"id": "D1.4-q11",
+"scenario": "S2",
+"tag": "D1 · Context & Memory Architecture",
+"stem": "A coordinator session in the research system reaches 140,000 input tokens per turn by turn 60 on complex multi-company reports. Analysis shows 78% of each request is old search results from the first 30 turns that the coordinator no longer references. Cost per turn is rising steadily. The session uses prompt caching on a 9,000-token prefix. The final report must cite every judgment the coordinator made, and those judgments are recorded in the coordinator's own turns, not in the tool results. The team is considering compaction every 20 turns.",
+"evidence": [
+"input per turn: 140k at turn 60",
+"stale search results: 78% of tokens",
+"judgments recorded in assistant turns",
+"cache hit on 9k prefix: 96%"
+],
+"ask": "Which feature most directly cuts the stale tokens while keeping the judgments intact?",
+"select": 1,
+"options": [
+{
+"t": "Context editing that clears old tool results, with clear_at_least set so each clearing is worth the cache rewrite.",
+"ok": true,
+"why": "The bloat is old tool results, and the judgments live in the coordinator's own turns. Clearing tool results removes the bloat and leaves the judgments, and clear_at_least keeps each clearing large enough to justify breaking the cache."
+},
+{
+"t": "Compaction every 20 turns, so the conversation is summarized before it grows large.",
+"ok": false,
+"why": "Compaction summarizes everything, including judgments the report must cite."
+},
+{
+"t": "Move the session to a model with a larger context window so nothing needs clearing.",
+"ok": false,
+"mis": "M8",
+"why": "Cost keeps climbing with stale results."
+},
+{
+"t": "Enable the tool search tool so search definitions load only when they are needed.",
+"ok": false,
+"why": "Tool search shrinks definitions, not results."
+}
+],
+"reasoning": [
+[
+"Classify the bloat: tool results, not definitions or dialogue.",
+"判断膨胀来源：工具结果，不是定义或对话。"
+],
+[
+"Rule: stale tool results go through context editing; compaction is for whole conversations.",
+"规则：过期工具结果用 context editing；compaction 用于整段对话。"
+],
+[
+"Act: clear tool uses with clear_at_least.",
+"行动：用 clear_tool_uses 加 clear_at_least。"
+]
+],
+"takeaway": "Old tool results: context editing. Whole-conversation overflow: compaction.",
+"takeawayZh": "过期工具结果用 context editing；整段对话溢出用 compaction。"
+},
+{
+"id": "D1.4-q12",
+"scenario": "S8",
+"tag": "D1 · Context & Memory Architecture",
+"stem": "The close team enabled server-side compaction on multi-day close sessions so they would stop hitting context limits. Since then, the agent has re-asked controllers for account mappings they confirmed on day one, sometimes three times. The confirmations were stated only in conversation turns. The compaction summaries say 'several mappings were confirmed by the controller' without listing the values. Controllers are losing an hour a day re-confirming. Context-limit errors have stopped, and cost per day fell 30%. The sessions run on the first-party API.",
+"evidence": [
+"re-asked mappings per day: 11",
+"summary: 'several mappings were confirmed'",
+"context-limit errors since compaction: 0",
+"cost per day: -30%"
+],
+"ask": "What should the team add?",
+"select": 1,
+"options": [
+{
+"t": "Have the agent save each confirmed mapping to memory files and read them in later turns and sessions.",
+"ok": true,
+"why": "Exact facts that must survive summarization belong in durable storage outside the conversation."
+},
+{
+"t": "Turn off compaction so the controllers' confirmations stay in the conversation.",
+"ok": false,
+"why": "This brings back the context-limit failures and higher cost."
+},
+{
+"t": "Ask the summarizer to be more detailed and keep every important controller decision.",
+"ok": false,
+"why": "Summaries are lossy by design; values may still drop."
+},
+{
+"t": "Raise the compaction trigger so summaries happen less often during the session.",
+"ok": false,
+"why": "The values are still lost when compaction does run."
+}
+],
+"reasoning": [
+[
+"Classify: exact facts lost in summarization while compaction itself works.",
+"分类：精确事实在摘要中丢失，而 compaction 本身正常。"
+],
+[
+"Rule: facts that must survive verbatim go to durable memory.",
+"规则：必须原样保留的事实写进持久记忆。"
+],
+[
+"Act: memory for confirmations; keep compaction.",
+"行动：确认结果存进 memory；保留 compaction。"
+]
+],
+"takeaway": "Compaction for volume, memory files for exact facts.",
+"takeawayZh": "compaction 处理体量，memory 文件保存精确事实。"
+},
+{
+"id": "D1.4-q13",
+"scenario": "S10",
+"tag": "D1 · Context & Memory Architecture",
+"stem": "The bank implemented the client-side handler for the memory tool so the operations copilot can remember user preferences. Memory files are stored under /srv/memories on a bank server. During a red-team exercise, the copilot read a crafted email and then issued a memory 'view' command for '../../config/secrets.env'. The handler returned the file, which contained a database connection string. The handler joins the requested path to the memory root without further checks. The system prompt tells the agent to use memory only for user preferences.",
+"evidence": [
+"requested path: ../../config/secrets.env",
+"handler: path join with no validation",
+"system prompt restricts memory use",
+"model followed the injected email"
+],
+"ask": "What is the required fix?",
+"select": 1,
+"options": [
+{
+"t": "Canonicalize and validate every path in the handler so no request can resolve outside the memory root.",
+"ok": true,
+"why": "The memory tool runs your handler on your server, so path safety is your code's job and must hold whatever the model is told."
+},
+{
+"t": "Add a system prompt rule forbidding parent-directory paths in memory commands.",
+"ok": false,
+"mis": "M5",
+"why": "The model already followed injected text over the prompt."
+},
+{
+"t": "Log every memory command and review the log daily for suspicious path patterns.",
+"ok": false,
+"mis": "M6",
+"why": "The secret was already returned."
+},
+{
+"t": "Rely on Anthropic's platform to sandbox the memory tool's access to server files.",
+"ok": false,
+"why": "The memory tool is client-side; your handler decides file access."
+}
+],
+"reasoning": [
+[
+"Locate: your handler returned a file outside the root.",
+"定位：你的处理程序返回了根目录之外的文件。"
+],
+[
+"Rule: client-side tools enforce security in code.",
+"规则：客户端工具在代码中强制安全。"
+],
+[
+"Act: canonicalize and confine paths.",
+"行动：规范化路径并限制在根目录内。"
+]
+],
+"takeaway": "The memory tool is your code: enforce path safety in the handler.",
+"takeawayZh": "memory 工具是你的代码：在处理程序里强制路径安全。"
+},
+{
+"id": "D1.4-q14",
+"scenario": "S2",
+"tag": "D1 · Context & Memory Architecture",
+"stem": "The research system's coordinator connects through the firm's gateway to six MCP servers that expose 240 tools: market data, filings, news, internal notes, charting, and document export. Tool definitions consume about 38,000 tokens on every request. Evals show the coordinator picks a wrong but similar tool on 11% of tasks, such as a delayed-quote tool instead of the real-time one. The system runs on the first-party Messages API. A typical task uses four to six tools, and three tools are used on nearly every task.",
+"evidence": [
+"tools exposed: 240",
+"definition tokens per request: ~38k",
+"wrong-tool selection: 11%",
+"tools used on >90% of tasks: 3"
+],
+"ask": "What change most directly addresses both the token cost and the wrong selections?",
+"select": 1,
+"options": [
+{
+"t": "Defer most tools behind the tool search tool and keep the three core tools always loaded.",
+"ok": true,
+"why": "Tool search loads only relevant definitions, cutting tokens and narrowing choices; the core tools stay because nearly every task needs them."
+},
+{
+"t": "Add a sentence to every tool description that explains exactly when not to use it.",
+"ok": false,
+"why": "More tokens on all 240 definitions, all still loaded."
+},
+{
+"t": "Split the coordinator into six agents, one per MCP server, with a router in front.",
+"ok": false,
+"mis": "M13",
+"why": "A redesign adds routing errors."
+},
+{
+"t": "Mark every tool as deferred, including the core ones, so only searched tools load.",
+"ok": false,
+"why": "At least one tool must stay loaded, and deferring always-used tools adds a search step to every task."
+}
+],
+"reasoning": [
+[
+"Classify: too many tool definitions per request.",
+"分类：每次请求的工具定义太多。"
+],
+[
+"Rule: tool search with deferred loading; frequent tools stay loaded.",
+"规则：tool search 延迟加载；常用工具保持加载。"
+],
+[
+"Act: defer most, keep three core tools.",
+"行动：大部分延迟加载，保留三个核心工具。"
+]
+],
+"takeaway": "Hundreds of tools: tool search with deferred loading, core tools kept loaded.",
+"takeawayZh": "工具上百个：tool search 延迟加载，核心工具常驻。"
+},
+{
+"id": "D1.4-q15",
+"scenario": "S1",
+"tag": "D1 · Context & Memory Architecture",
+"stem": "A new policy takes effect mid-day: 'Do not offer refunds on annual plans after 30 days; offer account credit instead.' Hundreds of support conversations are in progress, each with a cached 9,000-token prefix of tools, system prompt, and a Skill, and conversations run 10 to 60 turns. A developer edits the system prompt to add the policy for all active conversations. On the next turn of every long conversation, cache reads drop to zero and that turn costs about 9x the usual amount. Finance asks how to add rules mid-conversation without these spikes.",
+"evidence": [
+"edit location: system prompt",
+"next turn: cache_read 0, large cache_creation",
+"later turns: reads recover",
+"conversations affected: ~640"
+],
+"ask": "What is the cache-safe way to add the policy?",
+"select": 1,
+"options": [
+{
+"t": "Leave the cached prefix unchanged and add the policy later in the conversation as a new message.",
+"ok": true,
+"why": "Editing the prefix invalidates the cache from that point; adding after it keeps the cache valid."
+},
+{
+"t": "Move the policy into the tool definitions, because tools are cached separately.",
+"ok": false,
+"why": "Tools are first in the cache order; editing them invalidates everything after."
+},
+{
+"t": "Switch the cache to the 1-hour TTL so that rewrites after edits happen less often.",
+"ok": false,
+"why": "TTL controls expiry over time, not invalidation from an edit."
+},
+{
+"t": "Raise the top-level effort setting so the model applies the new policy more carefully.",
+"ok": false,
+"why": "It also changes the request prefix and does not place the rule."
+}
+],
+"reasoning": [
+[
+"Classify: a cache spike from editing the prefix.",
+"分类：修改前缀导致的缓存峰值。"
+],
+[
+"Rule: cache order is tools, system, messages; editing earlier content invalidates later content.",
+"规则：缓存顺序是 tools、system、messages；改前面会让后面失效。"
+],
+[
+"Act: append new instructions after the cached content.",
+"行动：新指令追加在缓存内容之后。"
+]
+],
+"takeaway": "Add mid-conversation rules after the cached prefix, never inside it.",
+"takeawayZh": "会话中途新增规则放在缓存前缀之后，不要改前缀。"
+},
+{
+"id": "D1.4-q16",
+"scenario": "S1",
+"tag": "D1 · Context & Memory Architecture",
+"stem": "The support agent runs long cached conversations. Product wants simple turns, such as 'what is my order status?', to run at low effort and complex billing disputes at high effort, inside the same conversation. A developer implemented this by changing the top-level output_config.effort value on each request. Cache read rates fell from 91% to 12%, and cost per conversation rose 2.4x. The model in use supports setting effort per message. Latency on simple turns improved as intended, and finance wants the cost back.",
+"evidence": [
+"cache reads: 91% → 12%",
+"cost per conversation: 2.4x",
+"model supports per-message effort",
+"simple-turn latency: -35%"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Keep top-level effort constant and set effort per message so it varies inside the conversation.",
+"ok": true,
+"why": "Changing top-level effort changes the request prefix and breaks the cache; per-message effort varies behavior while keeping the prefix stable."
+},
+{
+"t": "Keep changing top-level effort per request and accept the cache loss as the price of speed.",
+"ok": false,
+"why": "The cost increase is avoidable when per-message effort is supported."
+},
+{
+"t": "Set effort to max on every turn so the cache stays stable and quality is highest.",
+"ok": false,
+"why": "This wastes tokens and latency on simple turns."
+},
+{
+"t": "Split simple and complex turns into two separate conversations with their own caches.",
+"ok": false,
+"why": "It loses shared context and adds complexity."
+}
+],
+"reasoning": [
+[
+"Classify: a cache break from a per-request top-level change.",
+"分类：每次请求改顶层设置导致缓存失效。"
+],
+[
+"Rule: keep the cached prefix stable; vary behavior per message when supported.",
+"规则：缓存前缀保持稳定；在支持时按消息调整行为。"
+],
+[
+"Act: constant top-level effort plus per-message effort.",
+"行动：顶层 effort 固定，按消息设置 effort。"
+]
+],
+"takeaway": "Vary effort per message, not at the top level, inside cached conversations.",
+"takeawayZh": "在有缓存的对话里按消息调 effort，而不是改顶层设置。"
+},
+{
+"id": "D1.4-q17",
+"scenario": "S2",
+"tag": "D1 · Context & Memory Architecture",
+"stem": "The research system's market-data tool returns the full price history for a ticker, often 5,000 rows of daily open, high, low, close, and volume, even when the subagent asked a narrow question such as 'what was the 52-week high?'. A single call can add 60,000 tokens to the subagent's context, several calls push it near the limit, and analysts see answers that ignore data from early in the session. The tool is owned by the firm's data platform team and can be changed. Reports must still cite the underlying data.",
+"evidence": [
+"typical tool result: ~5,000 rows, ~60k tokens",
+"question scope: usually one metric or window",
+"near-limit sessions: 18% of subagent runs",
+"citations required to underlying data"
+],
+"ask": "Which change most directly keeps large tool results out of context?",
+"select": 1,
+"options": [
+{
+"t": "Let the tool take a date range and fields, return only those, and include a reference ID for the full data.",
+"ok": true,
+"why": "Tools should return what the task needs. Filtered results shrink context directly, and the reference ID keeps the citation path to the full data."
+},
+{
+"t": "Move the subagents to a model with a larger context window so full histories fit.",
+"ok": false,
+"mis": "M8",
+"why": "The window fills more slowly but cost and noise stay."
+},
+{
+"t": "Compact the subagent's conversation after each market-data call to summarize the rows.",
+"ok": false,
+"why": "Summarizing raw rows loses exact figures the report must cite."
+},
+{
+"t": "Defer the market-data tool behind tool search so that it only loads when it is needed.",
+"ok": false,
+"why": "Tool search affects definitions, not the size of results."
+}
+],
+"reasoning": [
+[
+"Classify: oversized tool results, not too many tools.",
+"分类：工具结果过大，而不是工具太多。"
+],
+[
+"Rule: design tools to return task-scoped results with references to full data.",
+"规则：工具设计成只返回任务所需的结果，并附完整数据的引用。"
+],
+[
+"Act: add filters and a reference ID to the tool.",
+"行动：给工具加过滤参数和引用 ID。"
+]
+],
+"takeaway": "Shape tool outputs to the task; reference full data instead of dumping it.",
+"takeawayZh": "按任务裁剪工具输出；引用完整数据，而不是整份倒进上下文。"
+}
+]

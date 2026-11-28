@@ -1,0 +1,896 @@
+[
+{
+"id": "D6.1-q1",
+"scenario": "S3",
+"tag": "D6 · Cost Architecture",
+"stem": "The insurer's AI spend is 3.1x its forecast this quarter. The cost breakdown shows three drivers: 41% from the nightly bulk extraction, run as realtime calls from 22:00 with results needed by 06:00; 23% from input on a 9,000-token system prompt and field-definition block that is identical on every call and has no cache breakpoint; and 9% from document classification on the largest model. A manager proposes moving all traffic to the smallest model and disabling extended thinking. Finance wants a 30% cut this quarter without lowering accuracy.",
+"evidence": [
+"nightly job: no user waiting",
+"prefix: identical, uncached",
+"cache_read_input_tokens: 0 across platform",
+"accuracy target: no regression on critical fields"
+],
+"ask": "Which TWO changes reduce cost most without changing output quality? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Run the nightly bulk extraction through the Message Batches API instead of realtime.",
+"ok": true,
+"why": "Nobody waits on it and the deadline is hours away; batches cost half with the same model and outputs."
+},
+{
+"t": "Add a cache breakpoint after the identical prefix so calls read it at the cache price.",
+"ok": true,
+"why": "The prefix is identical and uncached; caching cuts its cost sharply without changing outputs."
+},
+{
+"t": "Move all traffic to the smallest model and disable extended thinking everywhere.",
+"ok": false,
+"why": "This changes accuracy across the board, while most spend sits in batchable and cacheable work."
+},
+{
+"t": "Raise max_tokens limits to reduce the number of truncated retries.",
+"ok": false,
+"why": "Nothing in the breakdown points to truncation."
+}
+],
+"reasoning": [
+[
+"Find the free levers: deferrable realtime work and an uncached repeated prefix.",
+"找出无代价的手段：可延后却走实时的工作，以及未缓存的重复前缀。"
+],
+[
+"Rule: batch what nobody waits for; cache what repeats; neither changes outputs.",
+"规则：没人等的批处理；重复的缓存；两者都不改变输出。"
+],
+[
+"Act: batch and cache first.",
+"行动：先批处理和缓存。"
+]
+],
+"takeaway": "Free levers first: batch what nobody waits for, cache what repeats.",
+"takeawayZh": "先用无代价的手段：没人等的批处理，重复的缓存。"
+},
+{
+"id": "D6.1-q2",
+"scenario": "S1",
+"tag": "D6 · Cost Architecture",
+"stem": "The support company ran its eval suite for each request type on a smaller model at low effort, compared with the current setup of the largest model at high effort everywhere. Order lookups and routing questions showed no measurable change; billing-dispute resolution dropped 9 points; refund-policy interpretation dropped 14 points. Lookups and routing make up 68% of model calls. Finance wants savings, and the quality bar says no request type may drop more than 2 points. The agent runs on the first-party API.",
+"evidence": [
+"smaller model, low effort: lookups ±0, routing ±0",
+"billing disputes: -9",
+"refund policy: -14",
+"lookups + routing: 68% of calls"
+],
+"ask": "Which routing policy best fits the evidence?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Route lookups and routing to the smaller model at low effort; keep the other two types.",
+"ok": true,
+"why": "Types that hold accuracy move to the cheaper route, capturing most savings because they are most of the volume."
+},
+{
+"t": "Move all four types to the smaller model, since the average drop across types is small.",
+"ok": false,
+"why": "The average hides 9- and 14-point drops."
+},
+{
+"t": "Keep all types on the larger model but lower effort to low everywhere.",
+"ok": false,
+"why": "A uniform effort cut was not measured this way and risks the hard types."
+},
+{
+"t": "Keep everything as it is today, since any routing change risks some quality loss.",
+"ok": false,
+"why": "This leaves measured, safe savings unused."
+}
+],
+"reasoning": [
+[
+"Read per-type results against the 2-point bar.",
+"按类型结果对照 2 分的质量线。"
+],
+[
+"Rule: route by type using measured accuracy.",
+"规则：按实测准确率分类型路由。"
+],
+[
+"Act: move passing types; keep failing ones.",
+"行动：迁走达标类型；保留不达标的。"
+]
+],
+"takeaway": "Route by type, using measured accuracy per type.",
+"takeawayZh": "按类型路由，依据每类的实测准确率。"
+},
+{
+"id": "D6.1-q3",
+"scenario": "S7",
+"tag": "D6 · Cost Architecture",
+"stem": "The gateway's spend rose 40% last month, and the invoice was the first sign of trouble. Investigation shows that one tenant's analytics dashboard has a widget that regenerates 'account health' summaries for every open dashboard every 10 minutes, all day. The summaries' input data is loaded once each morning and does not change during the day. The gateway has no per-tenant budgets or spend alerts. The tenant's plan includes a usage allowance that it has now exceeded by 3x. The tenant has not been notified.",
+"evidence": [
+"widget calls per day: 4,320 per dashboard",
+"input changes per day: 1 (morning load)",
+"per-tenant budgets: none",
+"tenant usage: 3x plan allowance"
+],
+"ask": "Which TWO actions should the team take? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Regenerate summaries only when their input data changes, and serve the stored summary otherwise.",
+"ok": true,
+"why": "Identical inputs produce the same summary; regenerating once a day removes most of the calls."
+},
+{
+"t": "Enforce per-tenant budgets at the gateway, with anomaly alerts on tenant spend.",
+"ok": true,
+"why": "Budgets bound waste from any tenant, and alerts catch it in minutes."
+},
+{
+"t": "Raise the organization's monthly spend limit to cover the new usage level.",
+"ok": false,
+"why": "This funds the waste."
+},
+{
+"t": "Move the widget to the smallest model to cut each regeneration's cost.",
+"ok": false,
+"why": "Cheaper waste is still waste."
+}
+],
+"reasoning": [
+[
+"Classify: a regeneration loop plus unbounded tenant spend.",
+"分类：重复生成循环，加无上限的租户消费。"
+],
+[
+"Rule: regenerate only on input change; bound every tenant's spend.",
+"规则：输入变化才重新生成；给每个租户的消费设上限。"
+],
+[
+"Act: cache summaries by input; add budgets and alerts.",
+"行动：按输入复用摘要；加预算和告警。"
+]
+],
+"takeaway": "Kill regeneration loops and bound every tenant's spend.",
+"takeawayZh": "消除重复生成，给每个租户的消费设上限。"
+},
+{
+"id": "D6.1-q11",
+"scenario": "S2",
+"tag": "D6 · Cost Architecture",
+"stem": "The research system's bill doubled this quarter, and finance asks for a 40% cut without lowering report quality. The breakdown shows an overnight portfolio-refresh job running through the realtime API at 01:00 with results needed by 07:00, making up 44% of spend; a 7,500-token system prompt and tool block identical across calls and uncached, 21% of spend; and coordinator calls on the largest model, 12%. Finance proposes moving all traffic to the smallest model to get the savings quickly. Reports go out daily.",
+"evidence": [
+"overnight realtime job: 44% of spend",
+"uncached identical prefix: 21% of spend",
+"coordinator on largest model: 12% of spend",
+"quality target: no regression on evals"
+],
+"ask": "Which TWO changes cut cost most without changing output quality? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Move the overnight refresh job to the Message Batches API.",
+"ok": true,
+"why": "No user is waiting; batching halves that 44% with the same outputs."
+},
+{
+"t": "Cache the identical prefix with a breakpoint after the tools and system prompt.",
+"ok": true,
+"why": "Cache reads cost a fraction of normal input and do not change outputs."
+},
+{
+"t": "Move all traffic, including the coordinator, to the smallest model.",
+"ok": false,
+"why": "This changes quality while the biggest savings change nothing."
+},
+{
+"t": "Lower effort to the minimum level on every request type.",
+"ok": false,
+"why": "Effort changes behavior unless measured per type."
+}
+],
+"reasoning": [
+[
+"Rank drivers: deferrable realtime work and an uncached prefix.",
+"排序成本来源：可延后的实时工作和未缓存前缀。"
+],
+[
+"Rule: batch and cache first.",
+"规则：先批处理和缓存。"
+],
+[
+"Act: do both.",
+"行动：两者都做。"
+]
+],
+"takeaway": "Batch and cache first; they change no outputs.",
+"takeawayZh": "先批处理和缓存；它们不改变输出。"
+},
+{
+"id": "D6.1-q12",
+"scenario": "S4",
+"tag": "D6 · Cost Architecture",
+"stem": "After the agency team added cache breakpoints to the policy assistant's 9,000-token system prompt and tools, cost per request rose 18% instead of falling. The engineer who made the change is confused, because the cache configuration matches the documentation. Usage fields from 500 sampled requests show the same pattern on nearly every call. Reviewing the template, the team sees that the first line of the system prompt includes the caseworker's name and the current time, added months ago for personalization.",
+"evidence": [
+"cost per request: +18% after caching",
+"cache_creation_input_tokens: ~9,000 on nearly every call",
+"cache_read_input_tokens: ~0",
+"system prompt line 1: caseworker name and time"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Move the name and time after the last cache breakpoint so the cached prefix is identical across calls.",
+"ok": true,
+"why": "A prefix that changes per request is written every time and never read; writes cost more than plain input."
+},
+{
+"t": "Switch to the 1-hour cache TTL so entries survive longer between requests.",
+"ok": false,
+"why": "The prefix never matches, so lifetime does not matter."
+},
+{
+"t": "Remove caching entirely, since it raised the cost of every request.",
+"ok": false,
+"why": "Fixing the prefix turns caching into a large saving."
+},
+{
+"t": "Add more breakpoints through the system prompt to catch partial matches.",
+"ok": false,
+"why": "The first line changes, so every later breakpoint misses too."
+}
+],
+"reasoning": [
+[
+"Read usage: writes every call, almost no reads.",
+"读 usage：每次都写，几乎不读。"
+],
+[
+"Rule: writes without reads cost more than no cache.",
+"规则：只写不读比不缓存更贵。"
+],
+[
+"Act: move volatile content after the breakpoint.",
+"行动：把易变内容移到断点之后。"
+]
+],
+"takeaway": "Writes without reads cost more than no cache.",
+"takeawayZh": "只写不读的缓存比不缓存更贵。"
+},
+{
+"id": "D6.1-q13",
+"scenario": "S2",
+"tag": "D6 · Cost Architecture",
+"stem": "The research firm ran its eval suite for each subagent type on a smaller model at low effort, compared with the current largest model at high effort everywhere. Filings search and news triage showed no measurable change; summarization dropped 1 point; valuation reasoning dropped 9 points; regulatory interpretation dropped 14. Search and triage are 68% of calls. Finance wants the largest safe saving, and the quality bar says no subagent type may drop more than 2 points. Reports cost $4.10 on average against a $3 target.",
+"evidence": [
+"search, triage: ±0 (68% of calls)",
+"summarization: -1",
+"valuation reasoning: -9",
+"regulatory interpretation: -14"
+],
+"ask": "Which routing policy fits best?",
+"select": 1,
+"options": [
+{
+"t": "Route the three types within 2 points to the smaller model; keep the other two on the larger one.",
+"ok": true,
+"why": "Every type within the bar moves, capturing most savings because they are most of the volume."
+},
+{
+"t": "Move every subagent to the smaller model, since the average drop is small.",
+"ok": false,
+"why": "The average hides 9- and 14-point drops."
+},
+{
+"t": "Keep the largest model everywhere but lower effort on all subagent types.",
+"ok": false,
+"why": "Uniform cuts were not measured and risk the hard types."
+},
+{
+"t": "Keep the current setup, because some types lost quality in the test.",
+"ok": false,
+"why": "This leaves safe savings unused."
+}
+],
+"reasoning": [
+[
+"Read per-type results against the bar.",
+"按类型结果对照质量线。"
+],
+[
+"Rule: route by type using measured accuracy.",
+"规则：按实测准确率分类型路由。"
+],
+[
+"Act: move the passing three; keep the failing two.",
+"行动：迁走三个达标的；保留两个不达标的。"
+]
+],
+"takeaway": "Route by type using measured accuracy.",
+"takeawayZh": "按实测准确率分类型路由。"
+},
+{
+"id": "D6.1-q14",
+"scenario": "S7",
+"tag": "D6 · Cost Architecture",
+"stem": "The gateway's monthly spend rose 40% in one month. Three of 300 tenants account for 61% of spend. In the largest one, a 'weekly trends' widget regenerates 30 summaries every 10 minutes, all day, for every user with the page open. The summaries' source data loads once each morning at 06:00 and does not change during the day. There are no per-tenant budgets or spend alerts, and the overrun was noticed only when the invoice arrived. Finance wants this fixed before the next billing cycle.",
+"evidence": [
+"3 tenants: 61% of spend",
+"widget: 30 summaries every 10 min per open page",
+"source data: changes once daily at 06:00",
+"no per-tenant budgets or alerts"
+],
+"ask": "Which TWO actions should the team take? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Regenerate summaries only when input data changes, and serve stored results otherwise.",
+"ok": true,
+"why": "Removes thousands of identical regenerations."
+},
+{
+"t": "Enforce per-tenant budgets with spend anomaly alerts evaluated within minutes.",
+"ok": true,
+"why": "Bounds future waste from any tenant and catches it fast."
+},
+{
+"t": "Raise the organization's monthly spend limit to cover the new usage.",
+"ok": false,
+"why": "Funds the waste."
+},
+{
+"t": "Move the widget's summaries to the smallest model to cut each one's cost.",
+"ok": false,
+"why": "Cheaper waste is still waste."
+}
+],
+"reasoning": [
+[
+"Classify: wasteful regeneration plus missing spend controls.",
+"分类：浪费性重复生成，加缺少消费控制。"
+],
+[
+"Rule: never recompute unchanged inputs; bound spend per tenant.",
+"规则：输入不变就不要重算；按租户限制消费。"
+],
+[
+"Act: regenerate on change; add budgets and alerts.",
+"行动：变化时才重新生成；加预算和告警。"
+]
+],
+"takeaway": "Kill regeneration loops; budget per tenant.",
+"takeawayZh": "消除重复生成；按租户设预算。"
+},
+{
+"id": "D6.1-q15",
+"scenario": "S3",
+"tag": "D6 · Cost Architecture",
+"stem": "The insurer's nightly job sends about 60,000 extraction requests through the Message Batches API. Every request shares the same 10,000-token prefix of instructions and field definitions, followed by one document. The team enabled prompt caching with the default 5-minute TTL, expecting most requests to read the cached prefix. Usage reports show cache reads on only about 20% of requests. The batch completes in about an hour, and requests within a batch are processed in no particular order. Finance wants the job's cost down.",
+"evidence": [
+"batch size: ~60,000 requests",
+"shared prefix: 10,000 tokens",
+"cache TTL: 5 minutes (default)",
+"cache reads: ~20% of requests"
+],
+"ask": "What should the team change?",
+"select": 1,
+"options": [
+{
+"t": "Use the 1-hour cache TTL for the shared prefix; batch and cache discounts stack.",
+"ok": true,
+"why": "Batch requests may run far apart, so 5-minute entries expire before reuse; the 1-hour TTL is the documented pairing."
+},
+{
+"t": "Move the job back to the realtime API so requests arrive close together.",
+"ok": false,
+"why": "Loses the 50% batch discount and competes with the urgent path."
+},
+{
+"t": "Remove caching from batch requests, since batches are already discounted.",
+"ok": false,
+"why": "The discounts stack; fixing the TTL saves much more."
+},
+{
+"t": "Pre-warm the cache inside the batch with a max_tokens 0 request.",
+"ok": false,
+"why": "max_tokens 0 pre-warming is not allowed inside batches."
+}
+],
+"reasoning": [
+[
+"Classify: cache entries expire before reuse in batches.",
+"分类：批处理中缓存条目在复用前过期。"
+],
+[
+"Rule: pair batches with the 1-hour TTL.",
+"规则：批处理搭配 1 小时 TTL。"
+],
+[
+"Act: switch the TTL.",
+"行动：切换 TTL。"
+]
+],
+"takeaway": "Use the 1-hour cache with batches.",
+"takeawayZh": "批处理使用 1 小时缓存。"
+},
+{
+"id": "D6.1-q16",
+"scenario": "S7",
+"tag": "D6 · Cost Architecture",
+"stem": "Finance asks the gateway team for next quarter's spend forecast, to be included in the company's budget. The current forecast multiplies last quarter's total spend by expected tenant growth of 25%. Last quarter included a one-time backfill job that cost about 30% of the quarter's total. Also, a caching change made mid-quarter cut input costs by 40% from that point on. The team has request logs by feature, route, tenant, and plan tier, and tenant growth is expected mostly in the lowest plan tier.",
+"evidence": [
+"method: last quarter total × 1.25",
+"one-time backfill: ~30% of last quarter",
+"mid-quarter caching change: input cost -40%",
+"growth: mostly lowest plan tier"
+],
+"ask": "Which forecasting method is better?",
+"select": 1,
+"options": [
+{
+"t": "Model cost per request by feature and route from current usage, times volume per tier.",
+"ok": true,
+"why": "Current unit costs exclude the one-time job and include the caching savings; volumes by tier reflect where growth comes from."
+},
+{
+"t": "Keep the total-times-growth method but add a 10% buffer for uncertainty.",
+"ok": false,
+"why": "It still includes the one-time cost and the old input price."
+},
+{
+"t": "Use the most expensive single month of last quarter as the base.",
+"ok": false,
+"why": "Arbitrary and inflated by the backfill."
+},
+{
+"t": "Forecast from tenant count alone, using last quarter's cost per tenant.",
+"ok": false,
+"why": "Ignores tier mix, features, and the caching change."
+}
+],
+"reasoning": [
+[
+"Classify: a forecast distorted by one-time costs and a price change.",
+"分类：被一次性成本和价格变化扭曲的预测。"
+],
+[
+"Rule: forecast from per-route unit costs and volumes.",
+"规则：用单位成本和用量做预测。"
+],
+[
+"Act: build from current logs; exclude one-time work.",
+"行动：用当前日志建模；排除一次性工作。"
+]
+],
+"takeaway": "Forecast from per-route unit costs and volumes.",
+"takeawayZh": "用每条路由的单位成本和用量做预测。"
+},
+{
+"id": "D6.1-q17",
+"scenario": "S1",
+"tag": "D6 · Cost Architecture",
+"stem": "The support agent's first step classifies each incoming message into one of 30 intents on the largest model, costing about $0.004 per message across 38,000 conversations a day. An experiment shows a small model gets the intent right 94% of the time, and when it reports low confidence, which happens on 9% of messages, its accuracy on those drops to 61%. The large model is 97% accurate overall. Misrouted intents cost about $1.20 each in agent rework. Finance asks whether a cheaper design is safe.",
+"evidence": [
+"large model: 97% accurate, ~$0.004/message",
+"small model: 94% overall; 61% on its low-confidence 9%",
+"misroute cost: ~$1.20 each",
+"volume: ~38,000 conversations/day"
+],
+"ask": "Which design best balances cost and accuracy?",
+"select": 1,
+"options": [
+{
+"t": "A cascade: the small model classifies first, and low-confidence messages escalate to the large model.",
+"ok": true,
+"why": "Most messages are handled cheaply, and the cases where the small model is weak go to the large model, so accuracy stays near the large model's."
+},
+{
+"t": "Move all classification to the small model to capture the full saving.",
+"ok": false,
+"why": "The extra misroutes on low-confidence cases cost more in rework than the saving."
+},
+{
+"t": "Keep the large model for every message, since its accuracy is highest.",
+"ok": false,
+"why": "It pays large-model prices on the 91% the small model handles well."
+},
+{
+"t": "Run both models on every message and take the large model's answer when they disagree.",
+"ok": false,
+"why": "This pays for both models on every message."
+}
+],
+"reasoning": [
+[
+"Classify: a routing decision with a confidence signal available.",
+"分类：一个可利用置信信号的路由决策。"
+],
+[
+"Rule: cascades send easy cases to cheap models and escalate uncertain ones.",
+"规则：级联把简单情况交给便宜模型，不确定的升级处理。"
+],
+[
+"Act: small model first, escalate low confidence.",
+"行动：小模型先处理，低置信度升级。"
+]
+],
+"takeaway": "Cascades: cheap model first, escalate when it is unsure.",
+"takeawayZh": "级联：先用便宜模型，不确定时再升级。"
+},
+{
+"id": "D6.2-q1",
+"scenario": "S8",
+"tag": "D6 · Latency Engineering",
+"stem": "In the close agent, an intercompany-match check must finish within a p95 of 20 seconds because a downstream posting job waits on its verdict before continuing. It currently runs at 34 seconds. Traces show three independent tool calls, to two ERP entities and an FX-rate service, run one after another. The model then writes about 2,400 tokens of explanation, but the posting job reads only a verdict field and a difference amount. The check runs at high effort, and streaming is off because no person watches it.",
+"evidence": [
+"p95 total: 34 s (SLO 20 s)",
+"tool calls: 3 independent, sequential",
+"output: ~2,400 tokens; consumer reads 2 fields",
+"effort: high"
+],
+"ask": "Which TWO changes most directly bring total latency within the SLO? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Run the independent tool calls concurrently and return all their results in one user message.",
+"ok": true,
+"why": "Parallel execution removes most of the sequential waiting."
+},
+{
+"t": "Return a compact JSON verdict instead of prose, and test medium effort on the eval suite.",
+"ok": true,
+"why": "Fewer output tokens shorten generation; effort should be tested before changing."
+},
+{
+"t": "Turn on streaming so the posting job can start reading the response sooner.",
+"ok": false,
+"mis": "M14",
+"why": "The job needs the complete verdict; streaming changes perceived latency only."
+},
+{
+"t": "Cache the system prompt to cut time to first token on each check.",
+"ok": false,
+"why": "The problem is total latency from tools and output length."
+}
+],
+"reasoning": [
+[
+"Classify the latency: total time from sequential tools and unused output.",
+"判断延迟类型：串行工具和无用输出导致总时间过长。"
+],
+[
+"Rule: parallel tools and fewer output tokens cut total latency; tune effort with evals.",
+"规则：并行工具和减少输出降低总延迟；用评测调 effort。"
+],
+[
+"Act: parallelize and shorten.",
+"行动：并行并精简输出。"
+]
+],
+"takeaway": "Classify the latency, then pick the levers that act on it.",
+"takeawayZh": "先判断延迟类型，再选对它起作用的手段。"
+},
+{
+"id": "D6.2-q2",
+"scenario": "S9",
+"tag": "D6 · Latency Engineering",
+"stem": "Clinicians complain that after they end a visit and open the note panel, it stays blank for about 6 seconds, and some re-click 'generate,' creating duplicate drafts. Total time to a complete draft, about 14 seconds, is acceptable to them. Every request carries the same 9,000-token prefix of instructions and note templates, which is not cached, and the response is returned only when complete. Clinic sessions start at 08:00, and the first requests of the day are the slowest. The target is visible text within 2 seconds.",
+"evidence": [
+"TTFT p50: 6.1 s (target 2 s)",
+"total p50: 14 s (acceptable)",
+"prefix: identical, uncached",
+"responses: non-streaming"
+],
+"ask": "Which TWO changes most directly address the complaint? (Select 2)",
+"select": 2,
+"pattern": "P2",
+"options": [
+{
+"t": "Stream responses so the draft text appears on screen as it is generated.",
+"ok": true,
+"why": "Clinicians see the draft forming instead of a blank panel."
+},
+{
+"t": "Cache the identical prefix and pre-warm it before 08:00 with max_tokens 0.",
+"ok": true,
+"why": "Caching cuts processing before the first token, and pre-warming spares the first users the cache write."
+},
+{
+"t": "Run the note generator's tool calls in parallel to cut total time.",
+"ok": false,
+"why": "Total time is acceptable; the complaint is the blank wait."
+},
+{
+"t": "Switch to the largest model so the draft feels more responsive.",
+"ok": false,
+"why": "A larger model does not reduce time to first token."
+}
+],
+"reasoning": [
+[
+"Classify: a time-to-first-token complaint; total time is fine.",
+"分类：首字延迟投诉；总时间没问题。"
+],
+[
+"Rule: stream and cache to cut TTFT.",
+"规则：流式输出和缓存降低 TTFT。"
+],
+[
+"Act: stream, cache, pre-warm.",
+"行动：流式、缓存、预热。"
+]
+],
+"takeaway": "A blank-screen complaint is a TTFT problem: stream and cache.",
+"takeawayZh": "空白等待的投诉是 TTFT 问题：流式输出加缓存。"
+},
+{
+"id": "D6.2-q3",
+"scenario": "S7",
+"tag": "D6 · Latency Engineering",
+"stem": "To speed up the gateway's tagging feature, which labels incoming documents into 12 categories, a developer lowered effort from high to low for all request types on a shared endpoint and shipped the change the same afternoon. Latency on the endpoint dropped 35%. A week later, the online judge shows tagging accuracy unchanged, but the 'explain this anomaly' feature on the same endpoint fell 11 points. Explanations are about a quarter of the endpoint's traffic. The developer argues that effort only affects speed.",
+"evidence": [
+"effort: low on all request types",
+"latency: -35%",
+"tagging accuracy: unchanged",
+"anomaly explanations: -11 points"
+],
+"ask": "What should the team have done?",
+"select": 1,
+"pattern": "P2",
+"options": [
+{
+"t": "Swept effort per request type on evals, then lowered it only for tagging.",
+"ok": true,
+"why": "Effort can reduce reasoning on harder tasks; a per-type sweep finds where lower effort is safe."
+},
+{
+"t": "Kept low effort everywhere, since the latency gain outweighs one type's drop.",
+"ok": false,
+"why": "An 11-point drop was never agreed as acceptable."
+},
+{
+"t": "Raised max_tokens to compensate for lower effort on explanation requests.",
+"ok": false,
+"why": "The issue is less reasoning, not truncation."
+},
+{
+"t": "Turned on streaming for the endpoint instead of lowering effort at all.",
+"ok": false,
+"mis": "M14",
+"why": "Streaming changes perceived latency only."
+}
+],
+"reasoning": [
+[
+"Classify: a global setting change that hurt one task type.",
+"分类：一项全局设置修改伤害了一种任务。"
+],
+[
+"Rule: tune effort per request type with evals.",
+"规则：用评测按请求类型调 effort。"
+],
+[
+"Act: restore effort for explanations.",
+"行动：恢复解释类请求的 effort。"
+]
+],
+"takeaway": "Effort is a dial you tune per request type with evals.",
+"takeawayZh": "effort 是要用评测按请求类型调节的旋钮。"
+},
+{
+"id": "D6.2-q11",
+"scenario": "S8",
+"tag": "D6 · Latency Engineering",
+"stem": "The close agent's bank-reconciliation check has a p95 total latency SLO of 15 seconds, because a downstream posting job waits for its verdict. It runs at 27 seconds. Traces show three independent tool calls, to the bank feed, the ERP ledger, and an FX service, executed one after another, each taking about 4 seconds. The model then writes an 1,800-token explanation, but the downstream job reads only a verdict field and an amount. Streaming is already on for this endpoint, and time to first token is 1.1 seconds.",
+"evidence": [
+"p95 total: 27 s (SLO 15 s)",
+"3 independent tool calls, sequential, ~4 s each",
+"output: 1,800 tokens; consumer reads 2 fields",
+"TTFT: 1.1 s; streaming on"
+],
+"ask": "Which TWO changes most directly meet the SLO? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Run the three independent tool calls concurrently and return all results in one message.",
+"ok": true,
+"why": "Removes about 8 seconds of waiting."
+},
+{
+"t": "Return a compact structured verdict instead of the 1,800-token explanation.",
+"ok": true,
+"why": "Output tokens dominate generation time."
+},
+{
+"t": "Turn on streaming for the downstream posting job as well.",
+"ok": false,
+"mis": "M14",
+"why": "The job needs the complete verdict."
+},
+{
+"t": "Cache the system prompt to reduce time to first token further.",
+"ok": false,
+"why": "TTFT is already low; the SLO is total latency."
+}
+],
+"reasoning": [
+[
+"Classify: total latency, not TTFT.",
+"分类：总延迟，而不是首字延迟。"
+],
+[
+"Rule: parallel tools and fewer output tokens.",
+"规则：并行工具，减少输出 token。"
+],
+[
+"Act: both.",
+"行动：两者都做。"
+]
+],
+"takeaway": "Total latency: parallel tools and shorter output.",
+"takeawayZh": "总延迟：并行工具，缩短输出。"
+},
+{
+"id": "D6.2-q12",
+"scenario": "S1",
+"tag": "D6 · Latency Engineering",
+"stem": "Customers complain that the support chat shows a blank panel for about 6 seconds after they press send, and some assume it has frozen and resend, adding duplicate load. Total answer time, about 14 seconds, is acceptable once text starts appearing. Every request carries the same 9,000-token prefix of instructions and tools, which is not cached, and responses are returned only when complete. Traffic ramps up sharply at 08:00 local time. The team wants a fix this week. About 38,000 conversations run each day.",
+"evidence": [
+"time to first text: ~6 s",
+"total: ~14 s (acceptable)",
+"9,000-token prefix: uncached",
+"responses: non-streaming"
+],
+"ask": "Which TWO changes address the complaint? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Stream responses so text appears as soon as the model produces it.",
+"ok": true,
+"why": "Customers see progress at once."
+},
+{
+"t": "Cache the prefix and pre-warm it before 08:00 with a max_tokens 0 request.",
+"ok": true,
+"why": "Cached prefixes shorten time to first token, and pre-warming spares the first users the write."
+},
+{
+"t": "Run the agent's tool calls in parallel to shorten total answer time.",
+"ok": false,
+"why": "Total time is acceptable."
+},
+{
+"t": "Switch the agent to the largest model to make replies feel faster.",
+"ok": false,
+"why": "Does not reduce time to first token."
+}
+],
+"reasoning": [
+[
+"Classify: TTFT complaint.",
+"分类：首字延迟投诉。"
+],
+[
+"Rule: stream and cache.",
+"规则：流式加缓存。"
+],
+[
+"Act: both, plus pre-warm.",
+"行动：两者都做，再加预热。"
+]
+],
+"takeaway": "Blank-screen complaints: stream and cache.",
+"takeawayZh": "空白等待的投诉：流式输出加缓存。"
+},
+{
+"id": "D6.2-q13",
+"scenario": "S4",
+"tag": "D6 · Latency Engineering",
+"stem": "To speed up the policy assistant, a developer set effort to low for every request type on its endpoint and shipped the change the same day. Latency fell 30%. A week later, accuracy on simple lookup questions such as office hours and form names is unchanged, but accuracy on eligibility determinations, which share the endpoint, fell 11 points on the online judge. Eligibility questions are about 25% of traffic and drive benefit decisions. The developer argues effort only affects speed.",
+"evidence": [
+"effort: low on all request types",
+"latency: -30%",
+"lookup accuracy: unchanged",
+"eligibility accuracy: -11 points"
+],
+"ask": "What should the team have done?",
+"select": 1,
+"options": [
+{
+"t": "Swept effort per request type on evals, and lowered it only where accuracy held.",
+"ok": true,
+"why": "Effort can reduce reasoning on harder tasks; per-type sweeps find where it is safe."
+},
+{
+"t": "Kept low effort everywhere, since the latency gain outweighs one type's drop.",
+"ok": false,
+"why": "Eligibility drives benefit decisions; the trade was never agreed."
+},
+{
+"t": "Raised max_tokens to compensate for lower effort on eligibility questions.",
+"ok": false,
+"why": "Not a truncation problem."
+},
+{
+"t": "Turned on streaming instead of changing the effort setting.",
+"ok": false,
+"mis": "M14",
+"why": "Perceived latency only."
+}
+],
+"reasoning": [
+[
+"Classify: a global change hurting one type.",
+"分类：全局修改伤害了一种类型。"
+],
+[
+"Rule: tune effort per type with evals.",
+"规则：用评测按类型调 effort。"
+],
+[
+"Act: restore effort for eligibility.",
+"行动：恢复资格判断类的 effort。"
+]
+],
+"takeaway": "Tune effort per type with evals.",
+"takeawayZh": "用评测按类型调 effort。"
+},
+{
+"id": "D6.2-q14",
+"scenario": "S9",
+"tag": "D6 · Latency Engineering",
+"stem": "A team believes effort works like a token budget, so it set effort to low for a new 'visit summary' card in the clinician dashboard, intending to cap each summary at about 300 tokens to fit a fixed-height card. Most summaries are short, but on complex visits some run to 900 tokens, overflowing the card and pushing medication alerts off screen. The card serves about 600 clinicians. The team asks which setting actually limits output length. The service runs on the Messages API.",
+"evidence": [
+"effort: low",
+"target length: ~300 tokens",
+"some outputs: ~900 tokens",
+"layout: fixed-height card"
+],
+"ask": "What is the correct way to cap output length?",
+"select": 1,
+"options": [
+{
+"t": "Set max_tokens as the hard cap and ask for a short format; effort is a guide, not a budget.",
+"ok": true,
+"why": "max_tokens is the hard limit; asking for a short format keeps outputs complete within it."
+},
+{
+"t": "Set effort to an even lower level so the model writes less on complex visits.",
+"ok": false,
+"why": "Effort is not a cap."
+},
+{
+"t": "Turn off extended thinking so the model spends fewer tokens on the summary.",
+"ok": false,
+"why": "Thinking settings do not cap visible output."
+},
+{
+"t": "Stream the summary and cut it off in the interface after 300 tokens.",
+"ok": false,
+"why": "Wastes tokens and can cut mid-sentence."
+}
+],
+"reasoning": [
+[
+"Classify: a misconception that effort limits tokens.",
+"分类：误以为 effort 能限制 token。"
+],
+[
+"Rule: max_tokens caps output; effort guides spending.",
+"规则：max_tokens 限制输出；effort 指引投入。"
+],
+[
+"Act: set max_tokens and a short format.",
+"行动：设 max_tokens 并要求简短格式。"
+]
+],
+"takeaway": "max_tokens caps output; effort guides spending.",
+"takeawayZh": "max_tokens 限制输出；effort 指引投入。"
+}
+]

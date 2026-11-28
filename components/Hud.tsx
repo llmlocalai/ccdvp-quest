@@ -13,7 +13,7 @@ import { useState } from 'react';
 type Lnk = [string, string, string];
 const GROUPS: { label: string; zh: string; items: Lnk[] }[] = [
   { label: 'Learn', zh: '学习', items: [['/book/', 'Overview book', '概览全书'], ['/map/', 'Campaign', '战役地图'], ['/web/', 'Knowledge web', '知识网'], ['/listen/', 'Listen', '收听']] },
-  { label: 'Practice', zh: '练习', items: [['/bank/', 'Question bank', '题库'], ['/flashcards/', 'Flashcards', '闪卡'], ['/review/', 'Review due', '到期复习'], ['/mock/', 'Mock exam', '模拟考']] },
+  { label: 'Practice', zh: '练习', items: [['/bank/', 'Question bank', '题库'], ['/scenarios/', 'Scenarios', '场景清单'], ['/flashcards/', 'Flashcards', '闪卡'], ['/review/', 'Review due', '到期复习'], ['/mock/', 'Mock exam', '模拟考']] },
   { label: 'Play', zh: '游戏', items: [['/arcade/', 'Arcade', '街机'], ['/detective/', 'Detective', '侦探'], ['/incident/', 'Incidents', '事故演练'], ['/dex/', 'Trap Dex', '陷阱图鉴']] },
 ];
 
