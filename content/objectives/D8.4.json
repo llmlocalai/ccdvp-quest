@@ -474,7 +474,7 @@
     {
       "id": "D8.4-q1",
       "tag": "D8 · Organization-Wide Configuration",
-      "stem": "FM Insight has 60 developers using Claude Code. The CVN 79 repository's shared `.claude/settings.json` denies an external MCP server that indexes code in a public cloud. An audit finds 9 developers added allow rules for that server in their user settings and are using it on the CVN 79 repository. Security requires that no developer can enable that server on any repository. The organization uses a cloud platform deployment and MDM-managed laptops.",
+      "stem": "FM Insight has 60 developers using Claude Code. The CVN 79 repository's shared `.claude/settings.json` denies an external MCP server that indexes code in a public cloud. An audit finds 9 developers added allow rules for that server in their user settings and are using it on the CVN 79 repository. Security requires that no developer can enable that server on any repository. The organization uses a cloud platform deployment and MDM-managed laptops. About 180 developers use Claude Code on agency laptops managed through MDM, and the server must be blocked for everyone.",
       "evidence": [
         "deny rule location: shared project settings",
         "user-level allow rules found: 9"
@@ -506,12 +506,27 @@
           "why": "Server-managed settings are not available on the cloud platform deployments; MDM or a managed file is required."
         }
       ],
-      "takeaway": "Rules that must hold for everyone live in managed settings, deployed in a way the platform supports."
+      "takeaway": "Rules that must hold for everyone live in managed settings, deployed in a way the platform supports.",
+      "reasoning": [
+        [
+          "Classify: a deny rule at a level users can override, with user allows found.",
+          "分类：拒绝规则放在用户可覆盖的层级，且已发现用户的放行规则。"
+        ],
+        [
+          "Rule: rules that must hold for everyone live in managed settings.",
+          "规则：必须对所有人生效的规则放在 managed settings。"
+        ],
+        [
+          "Act: managed settings via MDM plus allowManagedPermissionRulesOnly.",
+          "行动：通过 MDM 投放 managed settings，加 allowManagedPermissionRulesOnly。"
+        ]
+      ],
+      "takeawayZh": "必须对所有人生效的规则放在 managed settings，并用平台支持的方式部署。"
     },
     {
       "id": "D8.4-q2",
       "tag": "D8 · Organization-Wide Configuration",
-      "stem": "Security at FM Insight wants usage, cost, and tool-activity telemetry from all Claude Code sessions sent to the internal OpenTelemetry collector, and requires that prompt text never leave the boundary. Today three repositories configure their own exporters, one pointing to a vendor SaaS endpoint with prompt logging enabled. Developers also want to see which MCP tools were called during sessions to debug failures.",
+      "stem": "Security at FM Insight wants usage, cost, and tool-activity telemetry from all Claude Code sessions sent to the internal OpenTelemetry collector, and requires that prompt text never leave the boundary. Today three repositories configure their own exporters, one pointing to a vendor SaaS endpoint with prompt logging enabled. Developers also want to see which MCP tools were called during sessions to debug failures. About 180 developers use Claude Code, the repositories contain CUI, and security wants telemetry fixed this sprint.",
       "evidence": [
         "repo exporters: 3",
         "one exporter: vendor SaaS, OTEL_LOG_USER_PROMPTS=1"
@@ -540,12 +555,27 @@
           "why": "Turning on prompt capture conflicts with the requirement, and usage telemetry does not need prompt text."
         }
       ],
-      "takeaway": "Telemetry is an org decision: managed env, locked endpoint, content redacted unless deliberately opted in."
+      "takeaway": "Telemetry is an org decision: managed env, locked endpoint, content redacted unless deliberately opted in.",
+      "reasoning": [
+        [
+          "Classify: three exporters, one sending prompts to a vendor.",
+          "分类：三个导出器，其中一个把 prompt 发给了外部供应商。"
+        ],
+        [
+          "Rule: telemetry is an org decision: managed env, locked endpoint, content off unless deliberately enabled.",
+          "规则：遥测是组织级决定：managed env、锁定端点，除非刻意开启否则不采集内容。"
+        ],
+        [
+          "Act: managed env to the internal collector, prompts off, tool details only internally.",
+          "行动：managed env 指向内部采集器，关闭 prompt 记录，工具细节只发内部。"
+        ]
+      ],
+      "takeawayZh": "遥测是组织级决定：managed env、锁定端点，内容默认脱敏。"
     },
     {
       "id": "D8.4-q3",
       "tag": "D8 · Organization-Wide Configuration",
-      "stem": "A developer built a Claude Code skill, `cvn-cost-mapping`, that many teams want. It includes a SKILL.md and two Python scripts that query cost tables. A popular community skill for 'code cleanup' is also spreading informally; 20 developers installed it from a public repository. The platform team wants a policy for sharing skills across FM Insight and asks what must happen before a skill is deployed organization-wide.",
+      "stem": "A developer built a Claude Code skill, `cvn-cost-mapping`, that many teams want. It includes a SKILL.md and two Python scripts that query cost tables. A popular community skill for 'code cleanup' is also spreading informally; 20 developers installed it from a public repository. The platform team wants a policy for sharing skills across FM Insight and asks what must happen before a skill is deployed organization-wide. Teams want to share about 20 skills across 40 repositories, and leadership wants a sharing policy this month.",
       "evidence": [
         "community skill: scripts call an external URL",
         "cvn-cost-mapping: owner identified, no eval yet"
@@ -574,7 +604,22 @@
           "why": "Skills can bundle and run scripts; that is an action surface."
         }
       ],
-      "takeaway": "Sharing is distribution plus a bar: security review, eval, version pin, owner."
+      "takeaway": "Sharing is distribution plus a bar: security review, eval, version pin, owner.",
+      "reasoning": [
+        [
+          "Classify: sharing skills, one calling an external URL and one without an eval.",
+          "分类：共享 skill，其中一个调用外部 URL，另一个没有评测。"
+        ],
+        [
+          "Rule: sharing is distribution, with a bar: security review, eval, pinned version, owner.",
+          "规则：共享就是分发，要有门槛：安全审查、评测、固定版本、负责人。"
+        ],
+        [
+          "Act: require review and eval before distribution, with a version pin and an owner.",
+          "行动：分发前要求审查和评测，固定版本并指定负责人。"
+        ]
+      ],
+      "takeawayZh": "共享就是分发，要有门槛：安全审查、评测、固定版本、负责人。"
     }
   ],
   "links": [

@@ -9,7 +9,8 @@
   "hook": "Offline evals tell you how a change does on cases you chose. Online measurement tells you how it does on the traffic you actually get. The hard part is picking a metric that fits the task, and not fooling yourself with the easy signals: thumbs, length, and whoever complains loudest.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "The thumbs that lied",
       "body": [
         "The CVN 79 team runs an A/B test: prompt v15 against v14, split 50/50 for a week. Their primary metric is thumbs-up rate from the analyst UI. v15 wins clearly: 81% thumbs-up versus 74%. They ship it.",
@@ -19,7 +20,8 @@
       "zh": "CVN 79 团队做 A/B 测试：v15 对 v14，五五分流一周，主指标是分析员界面的点赞率。v15 胜出（81% 对 74%），于是上线。两周后对账错误上升。回头看，只有 3% 的回答有点赞点踩，主要来自两个做快速查询的分析员，他们喜欢 v15 更短更友好的摘要；而没被设为指标的金额逐字段准确率从 97% 降到 93%。他们测量的是容易计数的东西，而不是匹配任务的东西。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: match the metric to the task type",
       "body": [
         "Different tasks have different definitions of \"good,\" so they need different metrics. The guide names four task types.",
@@ -30,19 +32,44 @@
         "**Logged human corrections are labels.** When an analyst edits a cost element the agent proposed, that edit is a ground-truth label you got for free. It is the most valuable online signal you have."
       ],
       "table": {
-        "head": ["Task type", "Primary online metric", "CVN 79 example"],
+        "head": [
+          "Task type",
+          "Primary online metric",
+          "CVN 79 example"
+        ],
         "rows": [
-          ["Extraction", "per-field accuracy / F1", "amount, contract number, appropriation from `get_cost_lines` docs"],
-          ["Generation", "calibrated rubric judge", "cost narrative for the weekly brief"],
-          ["Agentic", "task success (correct end state)", "line reconciled and draft accepted by approver"],
-          ["Retrieval-grounded", "groundedness + retrieval precision", "FMR policy answers with citations"],
-          ["Any", "logged human corrections as labels", "analyst edits to proposed cost elements"]
+          [
+            "Extraction",
+            "per-field accuracy / F1",
+            "amount, contract number, appropriation from `get_cost_lines` docs"
+          ],
+          [
+            "Generation",
+            "calibrated rubric judge",
+            "cost narrative for the weekly brief"
+          ],
+          [
+            "Agentic",
+            "task success (correct end state)",
+            "line reconciled and draft accepted by approver"
+          ],
+          [
+            "Retrieval-grounded",
+            "groundedness + retrieval precision",
+            "FMR policy answers with citations"
+          ],
+          [
+            "Any",
+            "logged human corrections as labels",
+            "analyst edits to proposed cost elements"
+          ]
         ]
       },
       "zh": "不同任务的\"好\"定义不同。抽取类用逐字段准确率或 F1；生成类用已校准的 rubric judge；agentic 类用任务成功率（是否达到正确的最终状态），并关注每次成功的步数、成本和时间；检索落地类用 groundedness，并单独度量检索质量。记录下来的人工更正就是免费的真值标签，是最有价值的线上信号。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to run online quality measurement",
       "body": [
         "**Live-traffic sampling.** Score a fixed share of real traffic (for example 5%) with the task-matched metric. Stratify the sample by task type and tenant so rare kinds of request still show up. Respect privacy limits: under CUI rules, scoring happens inside the boundary and only scores leave it (D3.1).",
@@ -53,7 +80,8 @@
       "zh": "线上流量采样：用匹配任务的指标对固定比例真实流量打分，按任务类型和租户分层，遵守隐私限制。A/B 测试：开始前写好主指标、护栏指标（成本、延迟、拒绝率、关键字段准确率）、样本量和时长；同一用户请求多时按用户或合同随机分组。反馈闭环：用户反馈有信息但有偏，只能作辅助证据和标注来源，失败和更正要回流到离线回归套件。行为不是质量：输出长度本身说明不了好坏。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why it is designed this way",
       "body": [
         "**Selection bias makes feedback unreliable as a primary metric.** The people who click are not a random sample, and they react to style as much as correctness. In the story, two quick-lookup users decided a release for everyone.",
@@ -63,7 +91,8 @@
       "zh": "选择偏差让反馈不能作为主指标：点击的人不是随机样本，对风格和正确性同样敏感。护栏指标能抓住无意中的取舍，事先写好让代价可见。匹配任务的指标衡量用户真正需要的东西：对账的分析员需要金额正确，金额错了的友好摘要就是失败。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 agent",
       "body": [
         "After the story, the CVN 79 A/B template requires: primary metric per task type (per-field accuracy for extracted amounts; task success for reconciliations; groundedness for FMR answers), guardrails (cost per line, p95 latency, refusal rate, accuracy of the appropriation field), and randomization by contract so one contract's lines all see the same variant.",
@@ -72,7 +101,8 @@
       "zh": "故事之后，CVN 79 的 A/B 模板要求：按任务类型设主指标（抽取金额用逐字段准确率、对账用任务成功率、FMR 回答用 groundedness），设护栏（每行成本、p95 延迟、拒绝率、拨款字段准确率），按合同随机分组。分析员对建议成本科目的每次修改都作为标签记录，形成不需要 judge 的每周准确率，修正过的行加入回归套件。点赞点踩留在看板上作参考，旁边显示样本量。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Metric-selection items describe a task and offer metrics. Match the type: extraction → per-field accuracy/F1; generation → calibrated rubric judge; agentic → task success; retrieval-grounded → groundedness. Distractors: thumbs rate as primary, output length, BLEU-style overlap for open-ended generation, latency as quality.",
@@ -82,50 +112,301 @@
     }
   ],
   "rules": [
-    { "en": "Extraction → per-field accuracy or F1. Generation → calibrated rubric judge. Agentic → task success. Retrieval-grounded → groundedness.", "zh": "抽取→逐字段准确率或 F1；生成→已校准 rubric judge；agentic→任务成功率；检索落地→groundedness。" },
-    { "en": "Logged human corrections are labels; use them as the primary online accuracy signal where they exist.", "zh": "记录的人工更正就是标签，有就用作主要的线上准确率信号。" },
-    { "en": "User feedback is sparse and selection-biased: secondary evidence and a source of cases, never the primary metric.", "zh": "用户反馈稀疏且有选择偏差：只作辅助证据和用例来源，不作主指标。" },
-    { "en": "Pre-register the A/B primary metric, guardrail metrics, sample size, and duration before starting.", "zh": "A/B 开始前登记主指标、护栏指标、样本量和时长。" },
-    { "en": "Randomize by user or contract when the same unit sends many requests.", "zh": "同一单位发很多请求时，按用户或合同随机分组。" },
-    { "en": "Stratify live-traffic samples by task type and tenant; score inside the privacy boundary.", "zh": "线上采样按任务类型和租户分层；在隐私边界内打分。" },
-    { "en": "Feed online failures and corrections back into the offline regression suite.", "zh": "把线上失败和更正回流到离线回归套件。" }
+    {
+      "en": "Extraction → per-field accuracy or F1. Generation → calibrated rubric judge. Agentic → task success. Retrieval-grounded → groundedness.",
+      "zh": "抽取→逐字段准确率或 F1；生成→已校准 rubric judge；agentic→任务成功率；检索落地→groundedness。"
+    },
+    {
+      "en": "Logged human corrections are labels; use them as the primary online accuracy signal where they exist.",
+      "zh": "记录的人工更正就是标签，有就用作主要的线上准确率信号。"
+    },
+    {
+      "en": "User feedback is sparse and selection-biased: secondary evidence and a source of cases, never the primary metric.",
+      "zh": "用户反馈稀疏且有选择偏差：只作辅助证据和用例来源，不作主指标。"
+    },
+    {
+      "en": "Pre-register the A/B primary metric, guardrail metrics, sample size, and duration before starting.",
+      "zh": "A/B 开始前登记主指标、护栏指标、样本量和时长。"
+    },
+    {
+      "en": "Randomize by user or contract when the same unit sends many requests.",
+      "zh": "同一单位发很多请求时，按用户或合同随机分组。"
+    },
+    {
+      "en": "Stratify live-traffic samples by task type and tenant; score inside the privacy boundary.",
+      "zh": "线上采样按任务类型和租户分层；在隐私边界内打分。"
+    },
+    {
+      "en": "Feed online failures and corrections back into the offline regression suite.",
+      "zh": "把线上失败和更正回流到离线回归套件。"
+    }
   ],
   "traps": [
-    { "trap": "Use thumbs-up rate as the primary A/B metric.", "move": "Use the task-matched metric; keep thumbs as secondary context.", "why": "Few users give feedback, and they are not representative." },
-    { "trap": "Treat shorter or longer answers as better quality.", "move": "Track length as behavior; measure quality with the task metric.", "why": "Length says nothing about correctness." },
-    { "trap": "Pick the metric after seeing A/B results.", "move": "Pre-register primary and guardrail metrics.", "why": "Post-hoc choice finds a winner in noise." },
-    { "trap": "Measure an agentic workflow by per-step judge scores only.", "move": "Measure task success: the correct end state.", "why": "Every step can look fine while the task fails." },
-    { "trap": "Score free-text narratives by exact match against a reference.", "move": "Use a calibrated rubric judge.", "why": "Generation has many correct answers." }
+    {
+      "trap": "Use thumbs-up rate as the primary A/B metric.",
+      "move": "Use the task-matched metric; keep thumbs as secondary context.",
+      "why": "Few users give feedback, and they are not representative."
+    },
+    {
+      "trap": "Treat shorter or longer answers as better quality.",
+      "move": "Track length as behavior; measure quality with the task metric.",
+      "why": "Length says nothing about correctness."
+    },
+    {
+      "trap": "Pick the metric after seeing A/B results.",
+      "move": "Pre-register primary and guardrail metrics.",
+      "why": "Post-hoc choice finds a winner in noise."
+    },
+    {
+      "trap": "Measure an agentic workflow by per-step judge scores only.",
+      "move": "Measure task success: the correct end state.",
+      "why": "Every step can look fine while the task fails."
+    },
+    {
+      "trap": "Score free-text narratives by exact match against a reference.",
+      "move": "Use a calibrated rubric judge.",
+      "why": "Generation has many correct answers."
+    }
   ],
-  "cues": ["thumbs-up rate", "only a few users give feedback", "A/B test", "extraction vs generation", "analysts correct the output", "task completed end to end"],
+  "cues": [
+    "thumbs-up rate",
+    "only a few users give feedback",
+    "A/B test",
+    "extraction vs generation",
+    "analysts correct the output",
+    "task completed end to end"
+  ],
   "scene": {
     "title": "Metric matched to task type",
     "nodes": [
-      { "id": "traffic", "x": 500, "y": 60, "w": 220, "label": "Live CVN 79 traffic", "sub": "5% stratified sample", "kind": "user" },
-      { "id": "ext", "x": 120, "y": 220, "w": 170, "label": "Extraction", "sub": "per-field accuracy", "kind": "tool" },
-      { "id": "gen", "x": 380, "y": 220, "w": 170, "label": "Generation", "sub": "calibrated judge", "kind": "model" },
-      { "id": "agt", "x": 640, "y": 220, "w": 170, "label": "Agentic", "sub": "task success", "kind": "gate" },
-      { "id": "rag", "x": 890, "y": 220, "w": 170, "label": "Retrieval-grounded", "sub": "groundedness", "kind": "store" },
-      { "id": "thumbs", "x": 260, "y": 400, "w": 170, "label": "Thumbs rate", "sub": "3% respond", "kind": "alert" },
-      { "id": "edits", "x": 560, "y": 400, "w": 200, "label": "Analyst corrections", "sub": "free labels", "kind": "user" },
-      { "id": "suite", "x": 830, "y": 470, "w": 190, "label": "Regression suite", "sub": "D5.1", "kind": "store" },
-      { "id": "ab", "x": 300, "y": 500, "w": 200, "label": "A/B plan", "sub": "primary + guardrails", "kind": "gate" }
+      {
+        "id": "traffic",
+        "x": 500,
+        "y": 60,
+        "w": 220,
+        "label": "Live CVN 79 traffic",
+        "sub": "5% stratified sample",
+        "kind": "user"
+      },
+      {
+        "id": "ext",
+        "x": 120,
+        "y": 220,
+        "w": 170,
+        "label": "Extraction",
+        "sub": "per-field accuracy",
+        "kind": "tool"
+      },
+      {
+        "id": "gen",
+        "x": 380,
+        "y": 220,
+        "w": 170,
+        "label": "Generation",
+        "sub": "calibrated judge",
+        "kind": "model"
+      },
+      {
+        "id": "agt",
+        "x": 640,
+        "y": 220,
+        "w": 170,
+        "label": "Agentic",
+        "sub": "task success",
+        "kind": "gate"
+      },
+      {
+        "id": "rag",
+        "x": 890,
+        "y": 220,
+        "w": 170,
+        "label": "Retrieval-grounded",
+        "sub": "groundedness",
+        "kind": "store"
+      },
+      {
+        "id": "thumbs",
+        "x": 260,
+        "y": 400,
+        "w": 170,
+        "label": "Thumbs rate",
+        "sub": "3% respond",
+        "kind": "alert"
+      },
+      {
+        "id": "edits",
+        "x": 560,
+        "y": 400,
+        "w": 200,
+        "label": "Analyst corrections",
+        "sub": "free labels",
+        "kind": "user"
+      },
+      {
+        "id": "suite",
+        "x": 830,
+        "y": 470,
+        "w": 190,
+        "label": "Regression suite",
+        "sub": "D5.1",
+        "kind": "store"
+      },
+      {
+        "id": "ab",
+        "x": 300,
+        "y": 500,
+        "w": 200,
+        "label": "A/B plan",
+        "sub": "primary + guardrails",
+        "kind": "gate"
+      }
     ],
     "edges": [
-      { "id": "e1", "from": "traffic", "to": "ext" }, { "id": "e2", "from": "traffic", "to": "gen" }, { "id": "e3", "from": "traffic", "to": "agt" }, { "id": "e4", "from": "traffic", "to": "rag" },
-      { "id": "e5", "from": "edits", "to": "ext", "label": "labels", "curve": -40 }, { "id": "e6", "from": "edits", "to": "suite", "label": "add cases" }, { "id": "e7", "from": "thumbs", "to": "ab", "dashed": true, "label": "secondary" }
+      {
+        "id": "e1",
+        "from": "traffic",
+        "to": "ext"
+      },
+      {
+        "id": "e2",
+        "from": "traffic",
+        "to": "gen"
+      },
+      {
+        "id": "e3",
+        "from": "traffic",
+        "to": "agt"
+      },
+      {
+        "id": "e4",
+        "from": "traffic",
+        "to": "rag"
+      },
+      {
+        "id": "e5",
+        "from": "edits",
+        "to": "ext",
+        "label": "labels",
+        "curve": -40
+      },
+      {
+        "id": "e6",
+        "from": "edits",
+        "to": "suite",
+        "label": "add cases"
+      },
+      {
+        "id": "e7",
+        "from": "thumbs",
+        "to": "ab",
+        "dashed": true,
+        "label": "secondary"
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["traffic"], "hi": ["traffic"] },
-      { "line": 1, "show": ["thumbs"], "warn": ["thumbs"], "caption": "Thumbs-up picked the winner" },
-      { "line": 3, "bad": ["thumbs"], "caption": "3% respond · biased" },
-      { "line": 5, "show": ["ext", "e1"], "hi": ["ext"], "caption": "Extraction: per-field accuracy" },
-      { "line": 6, "show": ["gen", "e2"], "hi": ["gen"], "caption": "Generation: calibrated judge" },
-      { "line": 7, "show": ["agt", "e3"], "hi": ["agt"], "caption": "Agentic: task success" },
-      { "line": 8, "show": ["rag", "e4"], "hi": ["rag"], "caption": "Retrieval: groundedness" },
-      { "line": 9, "show": ["edits", "e5"], "ok": ["edits"], "caption": "Corrections are labels" },
-      { "line": 11, "show": ["ab", "e7"], "hi": ["ab"], "caption": "Pre-register primary + guardrails" },
-      { "line": 13, "show": ["suite", "e6"], "ok": ["suite"], "caption": "Close the loop" }
+      {
+        "line": 0,
+        "show": [
+          "traffic"
+        ],
+        "hi": [
+          "traffic"
+        ]
+      },
+      {
+        "line": 1,
+        "show": [
+          "thumbs"
+        ],
+        "warn": [
+          "thumbs"
+        ],
+        "caption": "Thumbs-up picked the winner"
+      },
+      {
+        "line": 3,
+        "bad": [
+          "thumbs"
+        ],
+        "caption": "3% respond · biased"
+      },
+      {
+        "line": 5,
+        "show": [
+          "ext",
+          "e1"
+        ],
+        "hi": [
+          "ext"
+        ],
+        "caption": "Extraction: per-field accuracy"
+      },
+      {
+        "line": 6,
+        "show": [
+          "gen",
+          "e2"
+        ],
+        "hi": [
+          "gen"
+        ],
+        "caption": "Generation: calibrated judge"
+      },
+      {
+        "line": 7,
+        "show": [
+          "agt",
+          "e3"
+        ],
+        "hi": [
+          "agt"
+        ],
+        "caption": "Agentic: task success"
+      },
+      {
+        "line": 8,
+        "show": [
+          "rag",
+          "e4"
+        ],
+        "hi": [
+          "rag"
+        ],
+        "caption": "Retrieval: groundedness"
+      },
+      {
+        "line": 9,
+        "show": [
+          "edits",
+          "e5"
+        ],
+        "ok": [
+          "edits"
+        ],
+        "caption": "Corrections are labels"
+      },
+      {
+        "line": 11,
+        "show": [
+          "ab",
+          "e7"
+        ],
+        "hi": [
+          "ab"
+        ],
+        "caption": "Pre-register primary + guardrails"
+      },
+      {
+        "line": 13,
+        "show": [
+          "suite",
+          "e6"
+        ],
+        "ok": [
+          "suite"
+        ],
+        "caption": "Close the loop"
+      }
     ]
   },
   "narration": [
@@ -163,69 +444,234 @@
     "考试中，看到把点赞率或输出长度当质量指标的选项，就去找匹配任务的指标。"
   ],
   "cards": [
-    { "q": "Primary online metric for extraction tasks?", "a": "Per-field accuracy or F1 against known values.", "zh": "逐字段准确率或 F1。" },
-    { "q": "Primary online metric for agentic tasks?", "a": "Task success: did the task reach the correct end state.", "zh": "任务成功率。" },
-    { "q": "Why is thumbs-up rate a poor primary metric?", "a": "It is sparse and selection-biased; responders are not representative and react to style.", "zh": "稀疏且有选择偏差。" },
-    { "q": "What is the most valuable free online label?", "a": "Logged human corrections of the model's output.", "zh": "记录下来的人工更正。" },
-    { "q": "What must be decided before an A/B test starts?", "a": "Primary metric, guardrail metrics, sample size, duration, and randomization unit.", "zh": "主指标、护栏指标、样本量、时长、随机化单位。" }
+    {
+      "q": "Primary online metric for extraction tasks?",
+      "a": "Per-field accuracy or F1 against known values.",
+      "zh": "逐字段准确率或 F1。"
+    },
+    {
+      "q": "Primary online metric for agentic tasks?",
+      "a": "Task success: did the task reach the correct end state.",
+      "zh": "任务成功率。"
+    },
+    {
+      "q": "Why is thumbs-up rate a poor primary metric?",
+      "a": "It is sparse and selection-biased; responders are not representative and react to style.",
+      "zh": "稀疏且有选择偏差。"
+    },
+    {
+      "q": "What is the most valuable free online label?",
+      "a": "Logged human corrections of the model's output.",
+      "zh": "记录下来的人工更正。"
+    },
+    {
+      "q": "What must be decided before an A/B test starts?",
+      "a": "Primary metric, guardrail metrics, sample size, duration, and randomization unit.",
+      "zh": "主指标、护栏指标、样本量、时长、随机化单位。"
+    }
   ],
   "items": [
     {
-      "id": "D5.3-q1", "tag": "D5 · Online Quality Measurement",
-      "stem": "The CVN 79 team plans an A/B test of a new extraction prompt that pulls contract number, obligated amount, appropriation, and period of performance from award documents before mapping. Traffic is about 12,000 documents a week across 9 tenants, and analysts correct extracted fields in a review screen when they spot errors; corrections are logged. The UI also has thumbs buttons, used on about 4% of documents. The last A/B test used thumbs-up rate as its primary metric.",
-      "evidence": ["corrections logged per field with document hash", "thumbs coverage: 4%, two tenants account for 70% of clicks"],
+      "id": "D5.3-q1",
+      "tag": "D5 · Online Quality Measurement",
+      "stem": "The CVN 79 team plans an A/B test of a new extraction prompt that pulls contract number, obligated amount, appropriation, and period of performance from award documents before mapping. Traffic is about 12,000 documents a week across 9 tenants, and analysts correct extracted fields in a review screen when they spot errors; corrections are logged. The UI also has thumbs buttons, used on about 4% of documents. The last A/B test used thumbs-up rate as its primary metric. The service handles about 3,000 documents a week.",
+      "evidence": [
+        "corrections logged per field with document hash",
+        "thumbs coverage: 4%, two tenants account for 70% of clicks"
+      ],
       "ask": "Which primary metric best fits this test?",
       "select": 1,
       "options": [
-        { "t": "Per-field accuracy of the extracted values, computed from logged analyst corrections and a labeled sample.", "ok": true, "why": "This is an extraction task; corrections provide ground-truth labels per field across all tenants." },
-        { "t": "Thumbs-up rate per variant, since it reflects what analysts actually prefer.", "ok": false, "why": "Coverage is 4% and dominated by two tenants; it is biased secondary evidence." },
-        { "t": "A rubric-based LLM judge score of overall answer quality for each document.", "ok": false, "why": "A judge fits open-ended generation. Extraction has exact ground truth, which is cheaper and more reliable." },
-        { "t": "Mean output length and latency per document, as proxies for a more efficient prompt.", "ok": false, "why": "These are behavior and performance signals, not extraction quality." }
+        {
+          "t": "Per-field accuracy of the extracted values, computed from logged analyst corrections and a labeled sample.",
+          "ok": true,
+          "why": "This is an extraction task; corrections provide ground-truth labels per field across all tenants."
+        },
+        {
+          "t": "Thumbs-up rate per variant, since it reflects what analysts actually prefer.",
+          "ok": false,
+          "why": "Coverage is 4% and dominated by two tenants; it is biased secondary evidence."
+        },
+        {
+          "t": "A rubric-based LLM judge score of overall answer quality for each document.",
+          "ok": false,
+          "why": "A judge fits open-ended generation. Extraction has exact ground truth, which is cheaper and more reliable."
+        },
+        {
+          "t": "Mean output length and latency per document, as proxies for a more efficient prompt.",
+          "ok": false,
+          "why": "These are behavior and performance signals, not extraction quality."
+        }
       ],
-      "takeaway": "Extraction gets per-field accuracy. Corrections are your labels."
+      "takeaway": "Extraction gets per-field accuracy. Corrections are your labels.",
+      "reasoning": [
+        [
+          "Classify: an extraction task with sparse, skewed thumbs data.",
+          "分类：抽取任务，点赞数据稀少且分布偏斜。"
+        ],
+        [
+          "Rule: extraction gets per-field accuracy; corrections are the labels.",
+          "规则：抽取任务用逐字段准确率；人工修正就是标注。"
+        ],
+        [
+          "Act: compute per-field accuracy from corrections and a labeled sample.",
+          "行动：用修正记录和标注样本计算逐字段准确率。"
+        ]
+      ],
+      "takeawayZh": "抽取任务用逐字段准确率。人工修正就是你的标注。"
     },
     {
-      "id": "D5.3-q2", "tag": "D5 · Online Quality Measurement",
-      "stem": "The CVN 79 team is designing an A/B test of a new reconciliation prompt that is expected to raise the share of contract lines reconciled without analyst intervention. Each contract has 20 to 400 lines, and analysts work contract by contract. The prompt is longer than the current one, and the team worries it may increase refusals on lines with classified program references. Budget is tight this quarter.",
-      "evidence": ["current cost per line: $0.031", "current refusal rate: 0.6%"],
+      "id": "D5.3-q2",
+      "tag": "D5 · Online Quality Measurement",
+      "stem": "The CVN 79 team is designing an A/B test of a new reconciliation prompt that is expected to raise the share of contract lines reconciled without analyst intervention. Each contract has 20 to 400 lines, and analysts work contract by contract. The prompt is longer than the current one, and the team worries it may increase refusals on lines with classified program references. Budget is tight this quarter. The test will run for two weeks across about 40,000 lines on the first-party API, and analysts work contract by contract.",
+      "evidence": [
+        "current cost per line: $0.031",
+        "current refusal rate: 0.6%"
+      ],
       "ask": "Which TWO design decisions should be fixed before the test starts?",
       "select": 2,
       "options": [
-        { "t": "Primary metric: task success (line reconciled to the correct end state), with guardrails on cost per line and refusal rate.", "ok": true, "why": "Task success matches an agentic reconciliation task, and the two named risks become guardrails decided in advance." },
-        { "t": "Randomize assignment by contract, so all lines of a contract use the same variant.", "ok": true, "why": "Analysts work by contract; mixing variants within a contract contaminates both arms and their experience." },
-        { "t": "Randomize by individual line to maximize the number of independent units.", "ok": false, "why": "Lines in a contract are not independent, and analysts would see both variants in one workflow." },
-        { "t": "Choose the primary metric at the end of the week, based on which result is clearest.", "ok": false, "why": "Choosing after the fact finds a winner in noise." }
+        {
+          "t": "Primary metric: task success (line reconciled to the correct end state), with guardrails on cost per line and refusal rate.",
+          "ok": true,
+          "why": "Task success matches an agentic reconciliation task, and the two named risks become guardrails decided in advance."
+        },
+        {
+          "t": "Randomize assignment by contract, so all lines of a contract use the same variant.",
+          "ok": true,
+          "why": "Analysts work by contract; mixing variants within a contract contaminates both arms and their experience."
+        },
+        {
+          "t": "Randomize by individual line to maximize the number of independent units.",
+          "ok": false,
+          "why": "Lines in a contract are not independent, and analysts would see both variants in one workflow."
+        },
+        {
+          "t": "Choose the primary metric at the end of the week, based on which result is clearest.",
+          "ok": false,
+          "why": "Choosing after the fact finds a winner in noise."
+        }
       ],
-      "takeaway": "Pre-register task-matched primary and guardrail metrics, and randomize by the unit people work in."
+      "takeaway": "Pre-register task-matched primary and guardrail metrics, and randomize by the unit people work in.",
+      "reasoning": [
+        [
+          "Classify: an A/B test that needs its metrics and unit decided first.",
+          "分类：A/B 测试需要先确定指标和随机单位。"
+        ],
+        [
+          "Rule: pre-register task-matched primary and guardrail metrics; randomize by the unit people work in.",
+          "规则：预先确定与任务匹配的主要指标和护栏指标；按人们实际工作的单位随机分组。"
+        ],
+        [
+          "Act: task success with cost and refusal guardrails; randomize by contract.",
+          "行动：主要指标为任务成功，护栏为成本和拒绝率；按合同随机分组。"
+        ]
+      ],
+      "takeawayZh": "预先确定与任务匹配的主要指标和护栏指标，并按人们实际工作的单位随机分组。"
     },
     {
-      "id": "D5.3-q3", "tag": "D5 · Online Quality Measurement",
-      "stem": "Three weeks after shipping prompt v15 for CVN 79 FMR policy answers, the team reviews online data. Thumbs-up rose from 74% to 81%, average answer length fell 38%, and p95 latency improved 2 seconds. A calibrated groundedness judge on a 5% sample shows the share of answers whose claims are fully supported by retrieved passages fell from 92% to 85%. The product owner wants to declare v15 a success.",
-      "evidence": ["thumbs coverage: 3% of answers", "groundedness (calibrated, 5% sample): 92% → 85%"],
+      "id": "D5.3-q3",
+      "tag": "D5 · Online Quality Measurement",
+      "stem": "Three weeks after shipping prompt v15 for CVN 79 FMR policy answers, the team reviews online data. Thumbs-up rose from 74% to 81%, average answer length fell 38%, and p95 latency improved 2 seconds. A calibrated groundedness judge on a 5% sample shows the share of answers whose claims are fully supported by retrieved passages fell from 92% to 85%. The product owner wants to declare v15 a success. The assistant answers FMR questions for about 200 analysts, and v15 shortened answers by 30%.",
+      "evidence": [
+        "thumbs coverage: 3% of answers",
+        "groundedness (calibrated, 5% sample): 92% → 85%"
+      ],
       "ask": "How should the team interpret these results?",
       "select": 1,
       "options": [
-        { "t": "v15 is a quality regression for a retrieval-grounded task; groundedness fell, while thumbs, length, and latency are secondary or behavior signals.", "ok": true, "why": "For grounded answers, groundedness is the task-matched metric. Shorter, faster, better-liked answers that are less supported are worse at the job." },
-        { "t": "v15 is a success because three of four signals improved.", "ok": false, "why": "Counting signals ignores which one measures the task. Two of the three are not quality metrics at all." },
-        { "t": "The results conflict, so the team should run the A/B test again with thumbs as the primary metric.", "ok": false, "why": "Thumbs is the biased signal; making it primary repeats the mistake." },
-        { "t": "Shorter answers are inherently less grounded, so the groundedness metric is biased against v15 and should be ignored.", "ok": false, "why": "The judge is calibrated. Shorter answers can be fully grounded; v15's are not." }
+        {
+          "t": "v15 regressed: groundedness fell, and thumbs, length, and latency are secondary signals.",
+          "ok": true,
+          "why": "For grounded answers, groundedness is the task-matched metric. Shorter, faster, better-liked answers that are less supported are worse at the job."
+        },
+        {
+          "t": "v15 is a success, because three of the four measured signals improved during the test.",
+          "ok": false,
+          "why": "Counting signals ignores which one measures the task. Two of the three are not quality metrics at all."
+        },
+        {
+          "t": "The results conflict, so the team should run the A/B test again with thumbs as the primary metric.",
+          "ok": false,
+          "why": "Thumbs is the biased signal; making it primary repeats the mistake."
+        },
+        {
+          "t": "Shorter answers are inherently less grounded, so the groundedness metric is biased against v15 and should be ignored.",
+          "ok": false,
+          "why": "The judge is calibrated. Shorter answers can be fully grounded; v15's are not."
+        }
       ],
-      "takeaway": "Judge a change by the metric that matches the task, not by how many signals look good."
+      "takeaway": "Judge a change by the metric that matches the task, not by how many signals look good.",
+      "reasoning": [
+        [
+          "Classify: mixed signals on a retrieval-grounded task.",
+          "分类：基于检索的任务出现了相互矛盾的信号。"
+        ],
+        [
+          "Rule: judge a change by the metric that matches the task.",
+          "规则：用与任务匹配的指标来评判变更。"
+        ],
+        [
+          "Act: groundedness fell, so v15 is a regression; thumbs and length are secondary.",
+          "行动：groundedness 下降，所以 v15 是回归；点赞和长度是次要信号。"
+        ]
+      ],
+      "takeawayZh": "用与任务匹配的指标判断变更，而不是看有多少信号看起来不错。"
     },
     {
-      "id": "D5.3-q4", "tag": "D5 · Online Quality Measurement",
-      "stem": "The CVN 79 agent now runs a full workflow: fetch cost lines, map them, call recon_checker, and draft a valuation for approval. A per-step LLM judge scores each step's output, and the average step score is 4.6 out of 5. Yet approvers reject 18% of the valuation drafts, mostly because a mapping error in one line made the totals wrong. The team wants a metric that reflects whether the workflow does its job.",
-      "evidence": ["avg step score: 4.6/5", "approver rejections: 18%"],
+      "id": "D5.3-q4",
+      "tag": "D5 · Online Quality Measurement",
+      "stem": "The CVN 79 agent now runs a full workflow: fetch cost lines, map them, call recon_checker, and draft a valuation for approval. A per-step LLM judge scores each step's output, and the average step score is 4.6 out of 5. Yet approvers reject 18% of the valuation drafts, mostly because a mapping error in one line made the totals wrong. The team wants a metric that reflects whether the workflow does its job. The workflow runs about 900 valuations a month, and approvers are senior accountants who reject drafts with wrong totals.",
+      "evidence": [
+        "avg step score: 4.6/5",
+        "approver rejections: 18%"
+      ],
       "ask": "Which metric should become the primary online quality metric for this workflow?",
       "select": 1,
       "options": [
-        { "t": "Task success: the share of runs that reach an approved valuation draft with correct totals.", "ok": true, "why": "For an agentic workflow, what matters is the end state. Per-step scores can look fine while one bad step ruins the outcome." },
-        { "t": "The minimum step score per run instead of the average, so one weak step lowers the run's score.", "ok": false, "why": "Better than the average, but still a judge proxy for steps rather than whether the task succeeded." },
-        { "t": "The per-step judge average, re-calibrated against human labels per step.", "ok": false, "why": "Calibrating steps does not measure whether the whole task reaches the right end state." },
-        { "t": "Number of tool calls per run, since fewer calls means a more efficient agent.", "ok": false, "why": "Efficiency is a cost signal, not quality." }
+        {
+          "t": "Task success: the share of runs that reach an approved valuation draft with correct totals.",
+          "ok": true,
+          "why": "For an agentic workflow, what matters is the end state. Per-step scores can look fine while one bad step ruins the outcome."
+        },
+        {
+          "t": "The minimum step score per run instead of the average, so one weak step lowers the run's score.",
+          "ok": false,
+          "why": "Better than the average, but still a judge proxy for steps rather than whether the task succeeded."
+        },
+        {
+          "t": "The per-step judge average, re-calibrated against human labels per step.",
+          "ok": false,
+          "why": "Calibrating steps does not measure whether the whole task reaches the right end state."
+        },
+        {
+          "t": "Number of tool calls per run, since fewer calls means a more efficient agent.",
+          "ok": false,
+          "why": "Efficiency is a cost signal, not quality."
+        }
       ],
-      "takeaway": "Agentic tasks are measured by the end state."
+      "takeaway": "Agentic tasks are measured by the end state.",
+      "reasoning": [
+        [
+          "Classify: step scores look good while approvers reject 18%.",
+          "分类：步骤评分看着不错，但审批人拒绝了 18%。"
+        ],
+        [
+          "Rule: agentic tasks are measured by the end state.",
+          "规则：agent 任务按最终状态衡量。"
+        ],
+        [
+          "Act: make task success the primary metric.",
+          "行动：把任务成功作为主要指标。"
+        ]
+      ],
+      "takeawayZh": "agent 任务按最终状态衡量。"
     }
   ],
-  "links": ["D5.1", "D5.2", "D3.2", "D2.4"]
+  "links": [
+    "D5.1",
+    "D5.2",
+    "D3.2",
+    "D2.4"
+  ]
 }

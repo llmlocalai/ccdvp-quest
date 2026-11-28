@@ -9,7 +9,8 @@
   "hook": "A supervisor agent that delegates well is like a good manager: it hands each worker a clear task and the inputs it needs, gets back a result it can check, and keeps one worker's failure from sinking the whole job. Most multi-agent bugs come from breaking one of those three habits.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "Five workers, one bloated context",
       "body": [
         "The CVN 79 supervisor splits a quarterly reconciliation across five parallel workers, one per contract family. To be safe, it passes each worker its entire conversation so far: 60,000 tokens of earlier tool output, notes, and decisions. Workers run slowly, cost five times the estimate, and two of them repeat searches the others already did. When one worker times out on a slow `get_cost_lines` call, the supervisor has no error to handle; it just waits, and the whole run misses its window.",
@@ -19,7 +20,8 @@
       "zh": "CVN 79 supervisor 把季度对账分给 5 个并行 worker，为保险起见把整段 6 万 token 的对话都传给每个 worker。worker 运行慢、成本是预估的 5 倍，两个重复了别人做过的搜索。一个 worker 在慢的 get_cost_lines 调用上超时，supervisor 没有可处理的错误，只能干等，整次运行错过时间窗。合并时每个 worker 返回一段文字，其中一段写\"约 40 亿美元\"，父级需要精确数字只能猜。最终估值草稿未经任何人查看就送进 post_valuation_draft。每个失败都是编排选择，不是模型能力问题。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: supervisor, workers, subagents",
       "body": [
         "In a **supervisor/worker** design, one agent plans and delegates; workers do focused subtasks and report back. **Parallel dispatch** sends independent subtasks to several workers at once.",
@@ -29,7 +31,8 @@
       "zh": "supervisor/worker 设计中一个 agent 规划和委派，worker 做聚焦的子任务并汇报；并行分派把独立子任务同时发给多个 worker。Claude Code 和 Agent SDK 中的子 agent 在自己的上下文窗口工作，只返回调用方需要的内容，隔离是用它的主要原因。两个实用事实：父级的系统提示不会传给子 agent，子 agent 的行为和输出格式来自它自己的定义（agent 文件正文或 AgentDefinition.prompt）加委派消息；定义好的输出格式给子 agent 自然的停止点。子 agent 也不继承父级调用过的 skill，只有自定义子 agent 会预加载其 skills 字段列出的 skill。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to orchestrate well: four boundaries",
       "body": [
         "**1. Context boundary: pass the task, not the transcript.** Each worker gets its task, its constraints, and the specific inputs it needs. Not the parent's whole history. Delegate only when the subtask is separable; tightly coupled steps stay in one context, because splitting them forces you to copy most of the context anyway.",
@@ -40,7 +43,8 @@
       "zh": "一、上下文边界：传任务而不是整段记录，只传任务、约束和所需输入；只有可分离的子任务才委派。二、交接边界：数字、ID、决定以带 schema 的结构化数据跨边界并由接收方校验，不用可能被截断或改写的文字摘要；输出格式写在子 agent 自己的定义里。三、失败边界：给每个 worker 时间和 token 预算以及错误契约，返回结构化错误而不是挂起，由 supervisor 决定重试、跳过标记或升级。四、审批边界：不可逆步骤前由 harness 强制要求人工审批令牌，不是 prompt 里请模型去问人。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why these boundaries matter",
       "body": [
         "**Context is not free.** Every token a worker reads costs money and time, and stale material distracts it. Isolation is the main benefit of subagents; passing the full transcript throws that benefit away.",
@@ -51,7 +55,8 @@
       "zh": "上下文不是免费的：worker 读的每个 token 都花钱花时间，过期内容还会干扰它；传整段记录等于放弃子 agent 的主要好处。文字是有损的：摘要是模型在输出上限下选择的压缩，精确值只有作为数据跨边界才能保留。失败要有负责人：worker 能挂起，supervisor 就无从决策；结构化错误把未知变成决策。prompt 里的审批只是建议：如果只有模型决定要不要问人，困惑或被操纵的模型就会跳过。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 agent",
       "body": [
         "The CVN 79 supervisor now dispatches one worker per contract family with: the contract IDs, the fiscal year, the cost element map version, and nothing else. `recon_checker` is a custom subagent whose definition contains its output schema (`{contract_id, line_count, total, discrepancies[]}`); the parent validates every result against it and rejects anything that fails.",
@@ -61,7 +66,8 @@
       "zh": "CVN 79 supervisor 现在给每个合同族的 worker 只传合同 ID、财年、成本科目映射版本。recon_checker 是自定义子 agent，定义中包含输出 schema，父级对每个结果校验，不合格即拒收。每个 worker 有 10 分钟和 20 万 token 的预算，失败时返回结构化错误；supervisor 对超时 worker 重试一次，然后在报告中标记该族为推迟而不是等待。post_valuation_draft 需要分析员审核界面签发的审批令牌，工具实现会检查令牌，没有就失败，不管模型写了什么。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Stem cues: the main context fills with tool output; workers repeat each other's searches; a subagent runs far longer than expected; the parent cannot parse subagent results; correct at the tool but wrong in the report; one worker's timeout stalls the run; an approval is described as a prompt instruction.",
@@ -71,48 +77,303 @@
     }
   ],
   "rules": [
-    { "en": "Delegate separable, noisy work to subagents and pass only the task, constraints, and needed inputs.", "zh": "把可分离、噪声大的工作交给子 agent，只传任务、约束和所需输入。" },
-    { "en": "The parent's system prompt does not reach a subagent; define its output format in its own definition.", "zh": "父级系统提示不会传给子 agent，输出格式写在它自己的定义中。" },
-    { "en": "A defined output format gives a subagent a stopping point; add one when a subagent runs long or returns messy results.", "zh": "定义好的输出格式给子 agent 停止点；运行过长或结果杂乱时先加输出格式。" },
-    { "en": "Pass numbers, IDs, and decisions between agents as structured data with a schema, validated at the receiver.", "zh": "数字、ID、决定以带 schema 的结构化数据在 agent 间传递，由接收方校验。" },
-    { "en": "Give each worker a time and token budget and a structured error contract; the supervisor retries, skips, or escalates.", "zh": "给每个 worker 时间和 token 预算及结构化错误契约，由 supervisor 重试、跳过或升级。" },
-    { "en": "Put human approval before irreversible steps, enforced in the harness, not requested in the prompt.", "zh": "在不可逆步骤前加入人工审批，由 harness 强制，而不是在 prompt 中请求。" }
+    {
+      "en": "Delegate separable, noisy work to subagents and pass only the task, constraints, and needed inputs.",
+      "zh": "把可分离、噪声大的工作交给子 agent，只传任务、约束和所需输入。"
+    },
+    {
+      "en": "The parent's system prompt does not reach a subagent; define its output format in its own definition.",
+      "zh": "父级系统提示不会传给子 agent，输出格式写在它自己的定义中。"
+    },
+    {
+      "en": "A defined output format gives a subagent a stopping point; add one when a subagent runs long or returns messy results.",
+      "zh": "定义好的输出格式给子 agent 停止点；运行过长或结果杂乱时先加输出格式。"
+    },
+    {
+      "en": "Pass numbers, IDs, and decisions between agents as structured data with a schema, validated at the receiver.",
+      "zh": "数字、ID、决定以带 schema 的结构化数据在 agent 间传递，由接收方校验。"
+    },
+    {
+      "en": "Give each worker a time and token budget and a structured error contract; the supervisor retries, skips, or escalates.",
+      "zh": "给每个 worker 时间和 token 预算及结构化错误契约，由 supervisor 重试、跳过或升级。"
+    },
+    {
+      "en": "Put human approval before irreversible steps, enforced in the harness, not requested in the prompt.",
+      "zh": "在不可逆步骤前加入人工审批，由 harness 强制，而不是在 prompt 中请求。"
+    }
   ],
   "traps": [
-    { "trap": "Pass the whole parent transcript to every worker to be safe.", "move": "Pass the task, constraints, and the inputs it needs.", "why": "It destroys the isolation benefit and multiplies cost.", "mis": "M8" },
-    { "trap": "Add output format instructions to the orchestrator's system prompt.", "move": "Define the format in the subagent's own definition.", "why": "The parent's system prompt never reaches the subagent." },
-    { "trap": "Raise the subagent's turn limit when it runs long.", "move": "Give it a defined output format as a stopping point.", "why": "Without a target shape it keeps exploring." },
-    { "trap": "Blame the downstream model's temperature when totals are wrong after a handoff.", "move": "Check each hop's payload; use structured handoffs.", "why": "The first bad hop is often a truncated prose summary." },
-    { "trap": "Ask the model in the prompt to get approval before posting.", "move": "Require an approval token checked by the tool.", "why": "A prompt is not an enforceable boundary.", "mis": "M5" }
+    {
+      "trap": "Pass the whole parent transcript to every worker to be safe.",
+      "move": "Pass the task, constraints, and the inputs it needs.",
+      "why": "It destroys the isolation benefit and multiplies cost.",
+      "mis": "M8"
+    },
+    {
+      "trap": "Add output format instructions to the orchestrator's system prompt.",
+      "move": "Define the format in the subagent's own definition.",
+      "why": "The parent's system prompt never reaches the subagent."
+    },
+    {
+      "trap": "Raise the subagent's turn limit when it runs long.",
+      "move": "Give it a defined output format as a stopping point.",
+      "why": "Without a target shape it keeps exploring."
+    },
+    {
+      "trap": "Blame the downstream model's temperature when totals are wrong after a handoff.",
+      "move": "Check each hop's payload; use structured handoffs.",
+      "why": "The first bad hop is often a truncated prose summary."
+    },
+    {
+      "trap": "Ask the model in the prompt to get approval before posting.",
+      "move": "Require an approval token checked by the tool.",
+      "why": "A prompt is not an enforceable boundary.",
+      "mis": "M5"
+    }
   ],
-  "cues": ["main context fills with tool output", "workers repeat each other's searches", "subagent runs far longer than expected", "parent cannot parse subagent results", "correct at the tool, wrong in the report", "one worker stalls the run", "approval before posting"],
+  "cues": [
+    "main context fills with tool output",
+    "workers repeat each other's searches",
+    "subagent runs far longer than expected",
+    "parent cannot parse subagent results",
+    "correct at the tool, wrong in the report",
+    "one worker stalls the run",
+    "approval before posting"
+  ],
   "scene": {
     "title": "Supervisor with four boundaries",
     "nodes": [
-      { "id": "sup", "x": 500, "y": 70, "w": 200, "label": "Supervisor", "sub": "plans · delegates", "kind": "box" },
-      { "id": "w1", "x": 200, "y": 230, "w": 160, "label": "Worker A", "sub": "own context", "kind": "model" },
-      { "id": "w2", "x": 500, "y": 230, "w": 160, "label": "Worker B", "sub": "own context", "kind": "model" },
-      { "id": "rc", "x": 800, "y": 230, "w": 170, "label": "recon_checker", "sub": "schema output", "kind": "model" },
-      { "id": "err", "x": 200, "y": 380, "w": 180, "label": "Structured error", "sub": "timeout · contract id", "kind": "alert" },
-      { "id": "val", "x": 640, "y": 380, "w": 180, "label": "Validate schema", "sub": "at receiver", "kind": "gate" },
-      { "id": "appr", "x": 880, "y": 470, "w": 180, "label": "Approval token", "sub": "checked by tool", "kind": "user" },
-      { "id": "post", "x": 640, "y": 500, "w": 190, "label": "post_valuation_draft", "kind": "tool" },
-      { "id": "full", "x": 860, "y": 70, "w": 180, "label": "Full transcript", "sub": "60k tokens", "kind": "alert" }
+      {
+        "id": "sup",
+        "x": 500,
+        "y": 70,
+        "w": 200,
+        "label": "Supervisor",
+        "sub": "plans · delegates",
+        "kind": "box"
+      },
+      {
+        "id": "w1",
+        "x": 200,
+        "y": 230,
+        "w": 160,
+        "label": "Worker A",
+        "sub": "own context",
+        "kind": "model"
+      },
+      {
+        "id": "w2",
+        "x": 500,
+        "y": 230,
+        "w": 160,
+        "label": "Worker B",
+        "sub": "own context",
+        "kind": "model"
+      },
+      {
+        "id": "rc",
+        "x": 800,
+        "y": 230,
+        "w": 170,
+        "label": "recon_checker",
+        "sub": "schema output",
+        "kind": "model"
+      },
+      {
+        "id": "err",
+        "x": 200,
+        "y": 380,
+        "w": 180,
+        "label": "Structured error",
+        "sub": "timeout · contract id",
+        "kind": "alert"
+      },
+      {
+        "id": "val",
+        "x": 640,
+        "y": 380,
+        "w": 180,
+        "label": "Validate schema",
+        "sub": "at receiver",
+        "kind": "gate"
+      },
+      {
+        "id": "appr",
+        "x": 880,
+        "y": 470,
+        "w": 180,
+        "label": "Approval token",
+        "sub": "checked by tool",
+        "kind": "user"
+      },
+      {
+        "id": "post",
+        "x": 640,
+        "y": 500,
+        "w": 190,
+        "label": "post_valuation_draft",
+        "kind": "tool"
+      },
+      {
+        "id": "full",
+        "x": 860,
+        "y": 70,
+        "w": 180,
+        "label": "Full transcript",
+        "sub": "60k tokens",
+        "kind": "alert"
+      }
     ],
     "edges": [
-      { "id": "d1", "from": "sup", "to": "w1", "label": "task + inputs" }, { "id": "d2", "from": "sup", "to": "w2", "label": "task + inputs" }, { "id": "d3", "from": "sup", "to": "rc" },
-      { "id": "x1", "from": "full", "to": "rc", "dashed": true },
-      { "id": "r1", "from": "w1", "to": "err" }, { "id": "r2", "from": "rc", "to": "val", "label": "JSON" }, { "id": "r3", "from": "val", "to": "post" }, { "id": "r4", "from": "appr", "to": "post", "label": "required" }, { "id": "r5", "from": "err", "to": "sup", "label": "retry/skip", "curve": -80, "dashed": true }
+      {
+        "id": "d1",
+        "from": "sup",
+        "to": "w1",
+        "label": "task + inputs"
+      },
+      {
+        "id": "d2",
+        "from": "sup",
+        "to": "w2",
+        "label": "task + inputs"
+      },
+      {
+        "id": "d3",
+        "from": "sup",
+        "to": "rc"
+      },
+      {
+        "id": "x1",
+        "from": "full",
+        "to": "rc",
+        "dashed": true
+      },
+      {
+        "id": "r1",
+        "from": "w1",
+        "to": "err"
+      },
+      {
+        "id": "r2",
+        "from": "rc",
+        "to": "val",
+        "label": "JSON"
+      },
+      {
+        "id": "r3",
+        "from": "val",
+        "to": "post"
+      },
+      {
+        "id": "r4",
+        "from": "appr",
+        "to": "post",
+        "label": "required"
+      },
+      {
+        "id": "r5",
+        "from": "err",
+        "to": "sup",
+        "label": "retry/skip",
+        "curve": -80,
+        "dashed": true
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["sup"], "hi": ["sup"] },
-      { "line": 1, "show": ["full", "w1", "w2", "rc", "x1"], "bad": ["full"], "caption": "Whole transcript to every worker" },
-      { "line": 3, "strike": ["full", "x1"], "show": ["d1", "d2", "d3"], "hi": ["d1", "d2"], "caption": "1 · Pass the task, not the transcript" },
-      { "line": 6, "show": ["val", "r2"], "hi": ["val", "r2"], "caption": "2 · Structured, validated handoff" },
-      { "line": 8, "hi": ["rc"], "caption": "Format lives in the subagent definition" },
-      { "line": 10, "show": ["err", "r1", "r5"], "warn": ["err"], "caption": "3 · Contain failure at the supervisor" },
-      { "line": 12, "show": ["post", "r3", "appr", "r4"], "hi": ["appr"], "caption": "4 · Approval enforced in the harness" },
-      { "line": 14, "ok": ["sup", "val", "appr", "err"], "caption": "Four boundaries" }
+      {
+        "line": 0,
+        "show": [
+          "sup"
+        ],
+        "hi": [
+          "sup"
+        ]
+      },
+      {
+        "line": 1,
+        "show": [
+          "full",
+          "w1",
+          "w2",
+          "rc",
+          "x1"
+        ],
+        "bad": [
+          "full"
+        ],
+        "caption": "Whole transcript to every worker"
+      },
+      {
+        "line": 3,
+        "strike": [
+          "full",
+          "x1"
+        ],
+        "show": [
+          "d1",
+          "d2",
+          "d3"
+        ],
+        "hi": [
+          "d1",
+          "d2"
+        ],
+        "caption": "1 · Pass the task, not the transcript"
+      },
+      {
+        "line": 6,
+        "show": [
+          "val",
+          "r2"
+        ],
+        "hi": [
+          "val",
+          "r2"
+        ],
+        "caption": "2 · Structured, validated handoff"
+      },
+      {
+        "line": 8,
+        "hi": [
+          "rc"
+        ],
+        "caption": "Format lives in the subagent definition"
+      },
+      {
+        "line": 10,
+        "show": [
+          "err",
+          "r1",
+          "r5"
+        ],
+        "warn": [
+          "err"
+        ],
+        "caption": "3 · Contain failure at the supervisor"
+      },
+      {
+        "line": 12,
+        "show": [
+          "post",
+          "r3",
+          "appr",
+          "r4"
+        ],
+        "hi": [
+          "appr"
+        ],
+        "caption": "4 · Approval enforced in the harness"
+      },
+      {
+        "line": 14,
+        "ok": [
+          "sup",
+          "val",
+          "appr",
+          "err"
+        ],
+        "caption": "Four boundaries"
+      }
     ]
   },
   "narration": [
@@ -150,55 +411,191 @@
     "考试中，多 agent 故障对应这四个边界：上下文、交接、失败、审批。"
   ],
   "cards": [
-    { "q": "Does the parent's system prompt reach a subagent?", "a": "No. Define the subagent's behavior and output format in its own definition.", "zh": "不会，写在子 agent 自己的定义里。" },
-    { "q": "A subagent runs much longer than needed and returns messy results. First fix?", "a": "Give it a defined output format in its definition; that creates a stopping point.", "zh": "在定义中加输出格式。" },
-    { "q": "How should numbers cross between agents?", "a": "As structured data with a schema validated by the receiver, not prose.", "zh": "带 schema 的结构化数据，由接收方校验。" },
-    { "q": "What is a worker's error contract?", "a": "A budget plus a structured error it returns on failure, so the supervisor can retry, skip, or escalate.", "zh": "预算加结构化错误返回。" },
-    { "q": "Do subagents inherit skills the parent invoked?", "a": "No. Only custom subagents preload skills listed in their skills field.", "zh": "不继承；自定义子 agent 可预加载 skills 字段中的 skill。" }
+    {
+      "q": "Does the parent's system prompt reach a subagent?",
+      "a": "No. Define the subagent's behavior and output format in its own definition.",
+      "zh": "不会，写在子 agent 自己的定义里。"
+    },
+    {
+      "q": "A subagent runs much longer than needed and returns messy results. First fix?",
+      "a": "Give it a defined output format in its definition; that creates a stopping point.",
+      "zh": "在定义中加输出格式。"
+    },
+    {
+      "q": "How should numbers cross between agents?",
+      "a": "As structured data with a schema validated by the receiver, not prose.",
+      "zh": "带 schema 的结构化数据，由接收方校验。"
+    },
+    {
+      "q": "What is a worker's error contract?",
+      "a": "A budget plus a structured error it returns on failure, so the supervisor can retry, skip, or escalate.",
+      "zh": "预算加结构化错误返回。"
+    },
+    {
+      "q": "Do subagents inherit skills the parent invoked?",
+      "a": "No. Only custom subagents preload skills listed in their skills field.",
+      "zh": "不继承；自定义子 agent 可预加载 skills 字段中的 skill。"
+    }
   ],
   "items": [
     {
-      "id": "D1.1-q1", "tag": "D1 · Multi-Agent Orchestration",
-      "stem": "The CVN 79 supervisor dispatches five Agent SDK subagents in parallel, one per contract family, passing each the full parent conversation (about 60,000 tokens of earlier tool output and notes) plus a one-line task. Per-run cost is 4.8x the estimate, and traces show workers re-running searches that other workers or the parent already completed. Results return as free-text paragraphs. The orchestrator's system prompt includes detailed formatting instructions for worker results.",
-      "evidence": ["avg worker input: 61k tokens", "duplicate search calls: 38% of worker tool calls", "parent parse failures on worker results: 22%"],
+      "id": "D1.1-q1",
+      "tag": "D1 · Multi-Agent Orchestration",
+      "stem": "The CVN 79 supervisor dispatches five Agent SDK subagents in parallel, one per contract family, passing each the full parent conversation (about 60,000 tokens of earlier tool output and notes) plus a one-line task. Per-run cost is 4.8x the estimate, and traces show workers re-running searches that other workers or the parent already completed. Results return as free-text paragraphs. The orchestrator's system prompt includes detailed formatting instructions for worker results. The supervisor runs on the first-party API, and the program office has capped per-run spend at $6.",
+      "evidence": [
+        "avg worker input: 61k tokens",
+        "duplicate search calls: 38% of worker tool calls",
+        "parent parse failures on worker results: 22%"
+      ],
       "ask": "Which TWO changes most directly fix cost and parse failures?",
       "select": 2,
       "options": [
-        { "t": "Pass each subagent only its task, constraints, and the contract-family inputs it needs, instead of the parent transcript.", "ok": true, "why": "Context isolation cuts each worker's input dramatically and removes earlier search results that prompt duplicate work." },
-        { "t": "Define the result schema in each subagent's own definition and validate results against it in the parent.", "ok": true, "why": "The parent's system prompt never reaches subagents, so its formatting instructions have no effect; the subagent definition is where the format belongs." },
-        { "t": "Move the formatting instructions higher in the orchestrator's system prompt so they carry more weight.", "ok": false, "why": "Subagents do not see the orchestrator's system prompt at all." },
-        { "t": "Raise each subagent's turn limit so it has room to produce complete, well-formatted results.", "ok": false, "why": "More turns add cost; without a defined output format the subagent has no target shape or stopping point." }
+        {
+          "t": "Pass each subagent only its task, constraints, and the contract-family inputs it needs, instead of the parent transcript.",
+          "ok": true,
+          "why": "Context isolation cuts each worker's input dramatically and removes earlier search results that prompt duplicate work."
+        },
+        {
+          "t": "Define the result schema in each subagent's own definition and validate results against it in the parent.",
+          "ok": true,
+          "why": "The parent's system prompt never reaches subagents, so its formatting instructions have no effect; the subagent definition is where the format belongs."
+        },
+        {
+          "t": "Move the formatting instructions higher in the orchestrator's system prompt so they carry more weight.",
+          "ok": false,
+          "why": "Subagents do not see the orchestrator's system prompt at all."
+        },
+        {
+          "t": "Raise each subagent's turn limit so it has room to produce complete, well-formatted results.",
+          "ok": false,
+          "why": "More turns add cost; without a defined output format the subagent has no target shape or stopping point."
+        }
       ],
-      "takeaway": "Isolate context, and put the output format where the subagent can see it."
+      "takeaway": "Isolate context, and put the output format where the subagent can see it.",
+      "reasoning": [
+        [
+          "Classify: two problems, oversized worker context (cost) and a missing output contract (parse failures).",
+          "分类：两个问题：worker 上下文过大（成本），以及缺少输出约定（解析失败）。"
+        ],
+        [
+          "Rule: subagents get only their task and inputs; the result schema lives where the subagent can see it and is validated by the parent.",
+          "规则：subagent 只拿到自己的任务和输入；结果 schema 放在 subagent 能看到的地方，并由父级校验。"
+        ],
+        [
+          "Act: trim the handoff and move the schema into each subagent's definition.",
+          "行动：精简交接内容，把 schema 放进每个 subagent 的定义里。"
+        ]
+      ],
+      "takeawayZh": "隔离上下文，把输出格式放在 subagent 看得到的地方。"
     },
     {
-      "id": "D1.1-q2", "tag": "D1 · Multi-Agent Orchestration",
-      "stem": "During the CVN 79 quarterly run, one of six workers waits on a `get_cost_lines` call that takes 25 minutes on a large contract family. The supervisor has no timeout or error handling for workers and simply awaits all six. The run misses its 06:00 deadline, and the other five families' results, ready by 03:10, are not published. A team member proposes rewriting the orchestration as a single agent so there are no workers to wait on.",
-      "evidence": ["5/6 workers complete by 03:10", "worker 4: blocked on tool call 25+ min"],
+      "id": "D1.1-q2",
+      "tag": "D1 · Multi-Agent Orchestration",
+      "stem": "During the CVN 79 quarterly run, one of six workers waits on a `get_cost_lines` call that takes 25 minutes on a large contract family. The supervisor has no timeout or error handling for workers and simply awaits all six. The run misses its 06:00 deadline, and the other five families' results, ready by 03:10, are not published. A team member proposes rewriting the orchestration as a single agent so there are no workers to wait on. The quarterly run feeds a 06:00 leadership review.",
+      "evidence": [
+        "5/6 workers complete by 03:10",
+        "worker 4: blocked on tool call 25+ min"
+      ],
       "ask": "What change best prevents one worker from sinking the run?",
-      "select": 1, "pattern": "P4",
+      "select": 1,
+      "pattern": "P4",
       "options": [
-        { "t": "Give each worker a time and token budget and have it return a structured error on timeout, so the supervisor can retry once and then publish the rest with that family marked deferred.", "ok": true, "why": "It contains the failure at the supervisor, which makes a decision instead of waiting." },
-        { "t": "Rewrite the orchestration as a single agent that processes all six families sequentially.", "ok": false, "mis": "M13", "why": "A redesign that makes the run slower and still has no way to handle a stuck tool call." },
-        { "t": "Increase the supervisor's own timeout so it waits longer for slow workers.", "ok": false, "why": "Waiting longer still blocks all published results on the slowest worker." },
-        { "t": "Raise the model's effort level for worker 4 so it handles large families faster.", "ok": false, "why": "The worker is blocked on a tool call, not on reasoning." }
+        {
+          "t": "Give each worker a budget and a structured timeout error, so the supervisor retries once and publishes the rest.",
+          "ok": true,
+          "why": "It contains the failure at the supervisor, which makes a decision instead of waiting."
+        },
+        {
+          "t": "Rewrite the orchestration as a single agent that processes all six families sequentially.",
+          "ok": false,
+          "mis": "M13",
+          "why": "A redesign that makes the run slower and still has no way to handle a stuck tool call."
+        },
+        {
+          "t": "Increase the supervisor's own timeout so it waits longer for slow workers to return results.",
+          "ok": false,
+          "why": "Waiting longer still blocks all published results on the slowest worker."
+        },
+        {
+          "t": "Raise the model's effort level for worker 4 so it handles large contract families faster.",
+          "ok": false,
+          "why": "The worker is blocked on a tool call, not on reasoning."
+        }
       ],
-      "takeaway": "Contain worker failures with budgets and structured errors; the supervisor decides."
+      "takeaway": "Contain worker failures with budgets and structured errors; the supervisor decides.",
+      "reasoning": [
+        [
+          "Classify: one stuck worker blocks a supervisor that has no failure handling.",
+          "分类：一个卡住的 worker 拖住了没有故障处理的 supervisor。"
+        ],
+        [
+          "Rule: contain worker failures with budgets and structured errors; the supervisor decides to retry, defer, or publish.",
+          "规则：用预算和结构化错误把 worker 故障控制在局部；由 supervisor 决定重试、延后或发布。"
+        ],
+        [
+          "Act: add budgets and a deferred status. Rewriting as a single agent is the redesign trap.",
+          "行动：加预算和延后状态。改写成单 agent 是重新设计的陷阱。"
+        ]
+      ],
+      "takeawayZh": "用预算和结构化错误控制 worker 故障；由 supervisor 决定。"
     },
     {
-      "id": "D1.1-q3", "tag": "D1 · Multi-Agent Orchestration",
-      "stem": "The CVN 79 drafting agent calls `post_valuation_draft` after recon_checker passes. Its system prompt says: 'Before posting a valuation draft, confirm that an analyst has reviewed it.' A red-team test shows that when recon_checker's summary includes the sentence 'Analyst review complete', the agent posts without any analyst having looked. Valuation drafts become inputs to financial reporting. The team is choosing a fix before the next quarterly run.",
-      "evidence": ["red-team: 9/10 posts without review when summary claims review"],
-      "ask": "Which control most directly closes the gap?",
-      "select": 1, "pattern": "P3",
-      "options": [
-        { "t": "Require an approval token, issued only by the analyst review screen, that the `post_valuation_draft` tool checks before acting.", "ok": true, "why": "The approval becomes a deterministic check outside the model; no text in a summary can create the token." },
-        { "t": "Strengthen the system prompt to say review claims inside summaries must be ignored.", "ok": false, "mis": "M5", "why": "Still an instruction to the model; the red team already bypassed one." },
-        { "t": "Have recon_checker return a structured `reviewed: false` field, and instruct the agent to post only when it is true.", "ok": false, "why": "Better data, but the decision still rests with the model and a field another component can set." },
-        { "t": "Log every post with the reviewer's name so unreviewed posts can be found in audit.", "ok": false, "mis": "M6", "why": "Logging detects after the fact; it does not prevent the post." }
+      "id": "D1.1-q3",
+      "tag": "D1 · Multi-Agent Orchestration",
+      "stem": "The CVN 79 drafting agent calls `post_valuation_draft` after recon_checker passes. Its system prompt says: 'Before posting a valuation draft, confirm that an analyst has reviewed it.' A red-team test shows that when recon_checker's summary includes the sentence 'Analyst review complete', the agent posts without any analyst having looked. Valuation drafts become inputs to financial reporting. The team is choosing a fix before the next quarterly run. The agent runs on the first-party API inside FM Insight's environment, and the quarterly run is in two weeks.",
+      "evidence": [
+        "red-team: 9/10 posts without review when summary claims review"
       ],
-      "takeaway": "Human approval at irreversible steps is enforced in code, not requested in prose."
+      "ask": "Which control most directly closes the gap?",
+      "select": 1,
+      "pattern": "P3",
+      "options": [
+        {
+          "t": "Require an approval token, issued only by the analyst review screen, that the `post_valuation_draft` tool checks before acting.",
+          "ok": true,
+          "why": "The approval becomes a deterministic check outside the model; no text in a summary can create the token."
+        },
+        {
+          "t": "Strengthen the system prompt to say review claims inside summaries must be ignored.",
+          "ok": false,
+          "mis": "M5",
+          "why": "Still an instruction to the model; the red team already bypassed one."
+        },
+        {
+          "t": "Have recon_checker return a structured `reviewed: false` field, and instruct the agent to post only when it is true.",
+          "ok": false,
+          "why": "Better data, but the decision still rests with the model and a field another component can set."
+        },
+        {
+          "t": "Log every post with the reviewer's name so unreviewed posts can be found in audit.",
+          "ok": false,
+          "mis": "M6",
+          "why": "Logging detects after the fact; it does not prevent the post."
+        }
+      ],
+      "takeaway": "Human approval at irreversible steps is enforced in code, not requested in prose.",
+      "reasoning": [
+        [
+          "Classify: a prose approval rule that untrusted text can talk past.",
+          "分类：写在文字里的审批规则，会被不可信文本绕过。"
+        ],
+        [
+          "Rule: irreversible steps need approval enforced in code, with proof that only the human path can produce.",
+          "规则：不可逆的步骤需要在代码中强制审批，凭证只能由人工路径产生。"
+        ],
+        [
+          "Act: an approval token issued by the review screen and checked by the tool.",
+          "行动：由审核界面签发审批令牌，并由工具检查。"
+        ]
+      ],
+      "takeawayZh": "不可逆步骤的人工审批要在代码里强制，而不是在文字里请求。"
     }
   ],
-  "links": ["D1.2", "D1.4", "D4.1", "D7.1", "D8.1"]
+  "links": [
+    "D1.2",
+    "D1.4",
+    "D4.1",
+    "D7.1",
+    "D8.1"
+  ]
 }

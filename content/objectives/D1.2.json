@@ -9,7 +9,8 @@
   "hook": "A long-running agent will be interrupted: a container restarts, a stream drops, a model version changes mid-week. The question is not whether, but what happens next. Does it pick up where it left off, or post 1,140 journal entries twice?",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "Hour four, and everything twice",
       "body": [
         "The nightly reconciliation agent processes 3,000 contract lines and posts a journal entry for each adjustment. At hour four, the container is restarted by a platform update. The agent restarts from the beginning. It has no record of which lines it already handled, and the posting tool has no way to tell a new entry from a repeat. By morning, 1,140 journal entries exist twice.",
@@ -19,7 +20,8 @@
       "zh": "夜间对账 agent 处理 3000 行，每次调整都过一笔分录。第四小时平台更新重启了容器，agent 从头开始，它不记得哪些行处理过，记账工具也分不出新分录和重复分录，早上有 1140 笔分录重复。一个月后团队迁到 Claude Managed Agents，CVN 79 分析员应用打开事件流、发出启动事件，然后断网 40 分钟；重连开新流只看到新事件，错过了请求审批 post_valuation_draft 的 requires_action 暂停，会话等了一整夜。两种中断，一个教训：持久工作需要显式状态，每个副作用都必须可安全重复。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: checkpoints, idempotency, sessions",
       "body": [
         "**A checkpoint** is a saved record of progress: which steps are done, their results, and what comes next. After an interruption, the agent resumes from the last checkpoint instead of starting over.",
@@ -30,7 +32,8 @@
       "zh": "checkpoint 是进度的保存记录：哪些步骤完成、结果、下一步；中断后从最后一个 checkpoint 恢复。幂等键是附在有副作用调用上的唯一 ID，同一调用到达两次接收方只执行一次；要用业务键（发票号、合同行加调整类型）生成，而不是每次随机 UUID。Agent SDK 把 Claude Code 的循环作为库跑在你的进程里，会话可 resume 或 fork；Managed Agents 提供托管有状态会话，服务端保存历史、沙箱状态和产出，不支持 ZDR（自托管除外），记录保留到删除为止。事件流只推送打开后的事件，不补发；客户端断开后会话继续运行；沙箱状态自创建起保留 30 天，活动不会延长。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to make a long run durable",
       "body": [
         "**Checkpoint after each side effect.** Write the checkpoint right after a step's side effect succeeds, so the record and reality match. On restart, read the checkpoint and resume from the next step. Never from the start.",
@@ -42,7 +45,8 @@
       "zh": "每个副作用成功后立即写 checkpoint，重启时读取并从下一步恢复，绝不从头开始。每个有副作用的调用带上由业务键生成的幂等键，崩溃后重放的调用无害。正确重连事件流：先开流再发启动事件；重连时开新流、列出事件历史、按事件 ID 去重；会话空闲时读 stop_reason.type：end_turn、requires_action（回答所列事件 ID，如审批）、budget_reached；跨天运行用 webhook 或轮询事件列表；30 天沙箱期满前把产物写到 outputs。运行中途换模型：进行中的会话固定原模型或在 checkpoint 边界迁移，换模型后首个请求缓存重读。多会话工作用进度日志：初始化会话写日志和清单，后续会话先读后更新，端到端验证后才标记完成。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why it is designed this way",
       "body": [
         "**Crashes happen between steps.** The dangerous moment is after a side effect and before you record it. A checkpoint alone cannot close that gap; an idempotency key makes the replay harmless. You need both.",
@@ -53,7 +57,8 @@
       "zh": "崩溃发生在步骤之间：最危险的时刻是副作用完成后、记录之前，checkpoint 堵不住这个缝，幂等键让重放无害，两者都需要。随机键让幂等失效：每次重试新 UUID，接收方看到的是两个不同请求。batch 不等于持久：Message Batches 只给模型请求重试，你的工具副作用在 batch 之外，解决不了重复。流是窗口不是录像：Managed Agents 会话无论你看不看都在服务端运行，流只显示打开期间的事件，靠历史加去重来追上。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 agent",
       "body": [
         "The nightly run now writes a checkpoint row after each contract line's adjustment is posted: line ID, adjustment ID, status. `post_valuation_draft` and the journal-entry tool both accept an idempotency key built from `contract_line_id + adjustment_type + fiscal_period`; the ledger ignores duplicates. A restart at hour four resumes at line 1,141.",
@@ -63,7 +68,8 @@
       "zh": "夜间运行现在每过完一行调整就写一条 checkpoint；post_valuation_draft 和分录工具都接受由合同行 ID、调整类型、会计期间组成的幂等键，账本忽略重复。第四小时重启会从第 1141 行继续。分析员应用先开流再发启动事件，重连时列出会话历史并按事件 ID 去重，不会错过 requires_action 审批请求。由于 FM Insight 要求 CUI 不出边界而 Managed Agents 不支持 ZDR，生产工作负载在自己的进程中使用 Agent SDK，Managed Agents 模式只用于非 CUI 试点。升级模型时，进行中的夜间会话用旧模型跑完，新会话经迁移测试后才用新模型。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Stem cues: duplicates after a restart; a container restarted mid-run; a stream dropped and events were missed; an approver answered the next day; a run spans several days; a model upgrade during long sessions; a ZDR requirement with a hosted-session option.",
@@ -73,49 +79,295 @@
     }
   ],
   "rules": [
-    { "en": "Checkpoint after each side effect and resume from the last checkpoint, never from the start.", "zh": "每个副作用后写 checkpoint，从最后一个 checkpoint 恢复，绝不从头开始。" },
-    { "en": "Send an idempotency key on side-effecting calls, derived from the business key, not a random UUID per attempt.", "zh": "有副作用的调用带幂等键，由业务键生成，而不是每次随机 UUID。" },
-    { "en": "Message Batches handles model requests, not your tool side effects; it is not a durability fix.", "zh": "Message Batches 只管模型请求，不管工具副作用，不是持久性方案。" },
-    { "en": "Open the event stream before the kickoff; on reconnect, list history and dedupe by event ID.", "zh": "先开事件流再发启动；重连时列出历史并按事件 ID 去重。" },
-    { "en": "On idle, read stop_reason.type: end_turn, requires_action (answer the event IDs), or budget_reached.", "zh": "空闲时读 stop_reason.type：end_turn、requires_action（回答事件 ID）、budget_reached。" },
-    { "en": "Pin in-flight sessions to their model or migrate at a checkpoint; a model switch re-reads the cache.", "zh": "进行中的会话固定原模型或在 checkpoint 迁移；换模型会重读缓存。" },
-    { "en": "Managed Agents is not ZDR eligible (except self-hosted); under ZDR use the Agent SDK or Messages API in your own process.", "zh": "Managed Agents 不支持 ZDR（自托管除外）；ZDR 下在自己进程用 Agent SDK 或 Messages API。" }
+    {
+      "en": "Checkpoint after each side effect and resume from the last checkpoint, never from the start.",
+      "zh": "每个副作用后写 checkpoint，从最后一个 checkpoint 恢复，绝不从头开始。"
+    },
+    {
+      "en": "Send an idempotency key on side-effecting calls, derived from the business key, not a random UUID per attempt.",
+      "zh": "有副作用的调用带幂等键，由业务键生成，而不是每次随机 UUID。"
+    },
+    {
+      "en": "Message Batches handles model requests, not your tool side effects; it is not a durability fix.",
+      "zh": "Message Batches 只管模型请求，不管工具副作用，不是持久性方案。"
+    },
+    {
+      "en": "Open the event stream before the kickoff; on reconnect, list history and dedupe by event ID.",
+      "zh": "先开事件流再发启动；重连时列出历史并按事件 ID 去重。"
+    },
+    {
+      "en": "On idle, read stop_reason.type: end_turn, requires_action (answer the event IDs), or budget_reached.",
+      "zh": "空闲时读 stop_reason.type：end_turn、requires_action（回答事件 ID）、budget_reached。"
+    },
+    {
+      "en": "Pin in-flight sessions to their model or migrate at a checkpoint; a model switch re-reads the cache.",
+      "zh": "进行中的会话固定原模型或在 checkpoint 迁移；换模型会重读缓存。"
+    },
+    {
+      "en": "Managed Agents is not ZDR eligible (except self-hosted); under ZDR use the Agent SDK or Messages API in your own process.",
+      "zh": "Managed Agents 不支持 ZDR（自托管除外）；ZDR 下在自己进程用 Agent SDK 或 Messages API。"
+    }
   ],
   "traps": [
-    { "trap": "Move the job to the Batch API to get retries.", "move": "Checkpoints plus idempotency keys on your side effects.", "why": "Batch covers model requests, not tool side effects." },
-    { "trap": "Generate a fresh UUID as the idempotency key on each attempt.", "move": "Derive the key from the business key.", "why": "Different keys make a replay look like a new request." },
-    { "trap": "Reconnect to the stream and wait for missed events to replay.", "move": "New stream + list history + dedupe by event ID.", "why": "Streams deliver only events after they open." },
-    { "trap": "Assume the agent stops when the client disconnects.", "move": "Treat the session as still running server-side.", "why": "Managed Agents sessions continue without a client." },
-    { "trap": "Choose Managed Agents for a ZDR workload because sessions are durable.", "move": "Agent SDK or Messages API in your own process.", "why": "Managed Agents is not ZDR eligible (except self-hosted)." }
+    {
+      "trap": "Move the job to the Batch API to get retries.",
+      "move": "Checkpoints plus idempotency keys on your side effects.",
+      "why": "Batch covers model requests, not tool side effects."
+    },
+    {
+      "trap": "Generate a fresh UUID as the idempotency key on each attempt.",
+      "move": "Derive the key from the business key.",
+      "why": "Different keys make a replay look like a new request."
+    },
+    {
+      "trap": "Reconnect to the stream and wait for missed events to replay.",
+      "move": "New stream + list history + dedupe by event ID.",
+      "why": "Streams deliver only events after they open."
+    },
+    {
+      "trap": "Assume the agent stops when the client disconnects.",
+      "move": "Treat the session as still running server-side.",
+      "why": "Managed Agents sessions continue without a client."
+    },
+    {
+      "trap": "Choose Managed Agents for a ZDR workload because sessions are durable.",
+      "move": "Agent SDK or Messages API in your own process.",
+      "why": "Managed Agents is not ZDR eligible (except self-hosted)."
+    }
   ],
-  "cues": ["duplicates after restart", "container restarted mid-run", "stream dropped", "missed events after reconnect", "approver answers next day", "run spans several days", "zero-data-retention requirement"],
+  "cues": [
+    "duplicates after restart",
+    "container restarted mid-run",
+    "stream dropped",
+    "missed events after reconnect",
+    "approver answers next day",
+    "run spans several days",
+    "zero-data-retention requirement"
+  ],
   "scene": {
     "title": "Durable run: checkpoint + idempotency",
     "nodes": [
-      { "id": "run", "x": 120, "y": 100, "w": 170, "label": "Nightly run", "sub": "3,000 lines", "kind": "box" },
-      { "id": "post", "x": 400, "y": 100, "w": 190, "label": "Post adjustment", "sub": "side effect", "kind": "tool" },
-      { "id": "ck", "x": 680, "y": 100, "w": 180, "label": "Checkpoint", "sub": "line · adj · status", "kind": "store" },
-      { "id": "crash", "x": 400, "y": 260, "w": 170, "label": "Restart at hour 4", "kind": "alert" },
-      { "id": "dup", "x": 150, "y": 260, "w": 180, "label": "Restart from line 1", "sub": "1,140 duplicates", "kind": "alert" },
-      { "id": "resume", "x": 680, "y": 260, "w": 190, "label": "Resume at 1,141", "kind": "gate" },
-      { "id": "key", "x": 400, "y": 410, "w": 230, "label": "Idempotency key", "sub": "line + type + period", "kind": "gate" },
-      { "id": "ledger", "x": 760, "y": 410, "w": 170, "label": "Ledger", "sub": "ignores repeats", "kind": "store" },
-      { "id": "batch", "x": 140, "y": 470, "w": 170, "label": "Move to Batch API", "sub": "model only", "kind": "cloud" }
+      {
+        "id": "run",
+        "x": 120,
+        "y": 100,
+        "w": 170,
+        "label": "Nightly run",
+        "sub": "3,000 lines",
+        "kind": "box"
+      },
+      {
+        "id": "post",
+        "x": 400,
+        "y": 100,
+        "w": 190,
+        "label": "Post adjustment",
+        "sub": "side effect",
+        "kind": "tool"
+      },
+      {
+        "id": "ck",
+        "x": 680,
+        "y": 100,
+        "w": 180,
+        "label": "Checkpoint",
+        "sub": "line · adj · status",
+        "kind": "store"
+      },
+      {
+        "id": "crash",
+        "x": 400,
+        "y": 260,
+        "w": 170,
+        "label": "Restart at hour 4",
+        "kind": "alert"
+      },
+      {
+        "id": "dup",
+        "x": 150,
+        "y": 260,
+        "w": 180,
+        "label": "Restart from line 1",
+        "sub": "1,140 duplicates",
+        "kind": "alert"
+      },
+      {
+        "id": "resume",
+        "x": 680,
+        "y": 260,
+        "w": 190,
+        "label": "Resume at 1,141",
+        "kind": "gate"
+      },
+      {
+        "id": "key",
+        "x": 400,
+        "y": 410,
+        "w": 230,
+        "label": "Idempotency key",
+        "sub": "line + type + period",
+        "kind": "gate"
+      },
+      {
+        "id": "ledger",
+        "x": 760,
+        "y": 410,
+        "w": 170,
+        "label": "Ledger",
+        "sub": "ignores repeats",
+        "kind": "store"
+      },
+      {
+        "id": "batch",
+        "x": 140,
+        "y": 470,
+        "w": 170,
+        "label": "Move to Batch API",
+        "sub": "model only",
+        "kind": "cloud"
+      }
     ],
     "edges": [
-      { "id": "e1", "from": "run", "to": "post" }, { "id": "e2", "from": "post", "to": "ck", "label": "then record" },
-      { "id": "e3", "from": "crash", "to": "dup", "dashed": true }, { "id": "e4", "from": "crash", "to": "resume" }, { "id": "e5", "from": "ck", "to": "resume", "label": "read" },
-      { "id": "e6", "from": "key", "to": "post", "label": "on every call" }, { "id": "e7", "from": "post", "to": "ledger", "curve": 120 }, { "id": "e8", "from": "batch", "to": "dup", "dashed": true }
+      {
+        "id": "e1",
+        "from": "run",
+        "to": "post"
+      },
+      {
+        "id": "e2",
+        "from": "post",
+        "to": "ck",
+        "label": "then record"
+      },
+      {
+        "id": "e3",
+        "from": "crash",
+        "to": "dup",
+        "dashed": true
+      },
+      {
+        "id": "e4",
+        "from": "crash",
+        "to": "resume"
+      },
+      {
+        "id": "e5",
+        "from": "ck",
+        "to": "resume",
+        "label": "read"
+      },
+      {
+        "id": "e6",
+        "from": "key",
+        "to": "post",
+        "label": "on every call"
+      },
+      {
+        "id": "e7",
+        "from": "post",
+        "to": "ledger",
+        "curve": 120
+      },
+      {
+        "id": "e8",
+        "from": "batch",
+        "to": "dup",
+        "dashed": true
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["run", "post", "e1"], "hi": ["post"] },
-      { "line": 1, "show": ["crash", "dup", "e3"], "bad": ["dup"], "caption": "Restart from scratch: 1,140 duplicates" },
-      { "line": 3, "show": ["ck", "e2"], "hi": ["ck"], "caption": "Checkpoint after each side effect" },
-      { "line": 4, "strike": ["dup", "e3"], "show": ["resume", "e4", "e5"], "ok": ["resume"], "caption": "Resume, never restart" },
-      { "line": 5, "warn": ["post"], "caption": "Crash between effect and record" },
-      { "line": 6, "show": ["key", "e6", "ledger", "e7"], "ok": ["key", "ledger"], "caption": "Business-key idempotency" },
-      { "line": 8, "show": ["batch", "e8"], "strike": ["batch", "e8"], "caption": "Batch ≠ durability" },
-      { "line": 15, "ok": ["ck", "key", "resume"], "caption": "Survive interruption" }
+      {
+        "line": 0,
+        "show": [
+          "run",
+          "post",
+          "e1"
+        ],
+        "hi": [
+          "post"
+        ]
+      },
+      {
+        "line": 1,
+        "show": [
+          "crash",
+          "dup",
+          "e3"
+        ],
+        "bad": [
+          "dup"
+        ],
+        "caption": "Restart from scratch: 1,140 duplicates"
+      },
+      {
+        "line": 3,
+        "show": [
+          "ck",
+          "e2"
+        ],
+        "hi": [
+          "ck"
+        ],
+        "caption": "Checkpoint after each side effect"
+      },
+      {
+        "line": 4,
+        "strike": [
+          "dup",
+          "e3"
+        ],
+        "show": [
+          "resume",
+          "e4",
+          "e5"
+        ],
+        "ok": [
+          "resume"
+        ],
+        "caption": "Resume, never restart"
+      },
+      {
+        "line": 5,
+        "warn": [
+          "post"
+        ],
+        "caption": "Crash between effect and record"
+      },
+      {
+        "line": 6,
+        "show": [
+          "key",
+          "e6",
+          "ledger",
+          "e7"
+        ],
+        "ok": [
+          "key",
+          "ledger"
+        ],
+        "caption": "Business-key idempotency"
+      },
+      {
+        "line": 8,
+        "show": [
+          "batch",
+          "e8"
+        ],
+        "strike": [
+          "batch",
+          "e8"
+        ],
+        "caption": "Batch ≠ durability"
+      },
+      {
+        "line": 15,
+        "ok": [
+          "ck",
+          "key",
+          "resume"
+        ],
+        "caption": "Survive interruption"
+      }
     ]
   },
   "narration": [
@@ -155,55 +407,187 @@
     "考试中，持久意味着 checkpoint、幂等键、带历史的重连，而不是重来、batch 或指望流补发。"
   ],
   "cards": [
-    { "q": "Why do you need both a checkpoint and an idempotency key?", "a": "A crash can occur after a side effect but before the checkpoint; the key makes the replayed call harmless.", "zh": "副作用后、记录前的崩溃需要幂等键兜底。" },
-    { "q": "What should the idempotency key be derived from?", "a": "The business key (e.g. contract line + adjustment type + period), not a random UUID per attempt.", "zh": "业务键，而不是随机 UUID。" },
-    { "q": "Does a Managed Agents stream replay missed events?", "a": "No. Open a new stream, list event history, and dedupe by event ID.", "zh": "不补发；新流加历史加去重。" },
-    { "q": "Session idle with stop_reason.type requires_action. What now?", "a": "Answer the listed event IDs (for example an approval) so the session can continue.", "zh": "回答列出的事件 ID，例如审批。" },
-    { "q": "Managed Agents and ZDR?", "a": "Not ZDR eligible except self-hosted; use the Agent SDK or Messages API in your own process.", "zh": "不支持 ZDR（自托管除外）。" }
+    {
+      "q": "Why do you need both a checkpoint and an idempotency key?",
+      "a": "A crash can occur after a side effect but before the checkpoint; the key makes the replayed call harmless.",
+      "zh": "副作用后、记录前的崩溃需要幂等键兜底。"
+    },
+    {
+      "q": "What should the idempotency key be derived from?",
+      "a": "The business key (e.g. contract line + adjustment type + period), not a random UUID per attempt.",
+      "zh": "业务键，而不是随机 UUID。"
+    },
+    {
+      "q": "Does a Managed Agents stream replay missed events?",
+      "a": "No. Open a new stream, list event history, and dedupe by event ID.",
+      "zh": "不补发；新流加历史加去重。"
+    },
+    {
+      "q": "Session idle with stop_reason.type requires_action. What now?",
+      "a": "Answer the listed event IDs (for example an approval) so the session can continue.",
+      "zh": "回答列出的事件 ID，例如审批。"
+    },
+    {
+      "q": "Managed Agents and ZDR?",
+      "a": "Not ZDR eligible except self-hosted; use the Agent SDK or Messages API in your own process.",
+      "zh": "不支持 ZDR（自托管除外）。"
+    }
   ],
   "items": [
     {
-      "id": "D1.2-q1", "tag": "D1 · Durable Execution and State",
-      "stem": "The CVN 79 nightly reconciliation agent, built on the Agent SDK in FM Insight's own process, posts a journal entry through an internal ledger tool for each of about 3,000 adjustments. A platform update restarted its container at hour four, the agent started over, and 1,140 entries were posted twice. The ledger API accepts an optional idempotency key. A teammate proposes moving the job to the Message Batches API 'so it gets automatic retries and durability.'",
-      "evidence": ["restarts this quarter: 3", "duplicate entries: 1,140", "ledger: idempotency key supported, currently unused"],
+      "id": "D1.2-q1",
+      "tag": "D1 · Durable Execution and State",
+      "stem": "The CVN 79 nightly reconciliation agent, built on the Agent SDK in FM Insight's own process, posts a journal entry through an internal ledger tool for each of about 3,000 adjustments. A platform update restarted its container at hour four, the agent started over, and 1,140 entries were posted twice. The ledger API accepts an optional idempotency key. A teammate proposes moving the job to the Message Batches API 'so it gets automatic retries and durability.' Finance spent four days reversing the duplicates.",
+      "evidence": [
+        "restarts this quarter: 3",
+        "duplicate entries: 1,140",
+        "ledger: idempotency key supported, currently unused"
+      ],
       "ask": "Which TWO changes prevent duplicates after future restarts?",
       "select": 2,
       "options": [
-        { "t": "Write a checkpoint after each successful posting and resume from the last checkpoint on restart.", "ok": true, "why": "Resuming instead of restarting avoids redoing completed lines." },
-        { "t": "Send an idempotency key derived from the contract line, adjustment type, and fiscal period on every ledger call.", "ok": true, "why": "Covers the gap between a posting and its checkpoint: a replayed call is ignored by the ledger." },
-        { "t": "Move the job to the Message Batches API for automatic retries.", "ok": false, "why": "Batches handle model requests, not the ledger tool's side effects." },
-        { "t": "Generate a new UUID per posting attempt and send it as the idempotency key.", "ok": false, "why": "A new key per attempt makes the replay look like a different request." }
+        {
+          "t": "Write a checkpoint after each successful posting and resume from the last checkpoint on restart.",
+          "ok": true,
+          "why": "Resuming instead of restarting avoids redoing completed lines."
+        },
+        {
+          "t": "Send an idempotency key derived from the contract line, adjustment type, and fiscal period on every ledger call.",
+          "ok": true,
+          "why": "Covers the gap between a posting and its checkpoint: a replayed call is ignored by the ledger."
+        },
+        {
+          "t": "Move the job to the Message Batches API for automatic retries.",
+          "ok": false,
+          "why": "Batches handle model requests, not the ledger tool's side effects."
+        },
+        {
+          "t": "Generate a new UUID per posting attempt and send it as the idempotency key.",
+          "ok": false,
+          "why": "A new key per attempt makes the replay look like a different request."
+        }
       ],
-      "takeaway": "Checkpoint to resume, business-key idempotency to make replays harmless."
+      "takeaway": "Checkpoint to resume, business-key idempotency to make replays harmless.",
+      "reasoning": [
+        [
+          "Classify: a restart replayed side effects.",
+          "分类：重启导致副作用被重放。"
+        ],
+        [
+          "Rule: checkpoints let work resume; business-key idempotency makes any replay harmless.",
+          "规则：检查点让工作可以续跑；基于业务键的幂等让任何重放都无害。"
+        ],
+        [
+          "Act: checkpoint per posting and a stable key. Batches do not touch your ledger.",
+          "行动：每次过账写检查点，并使用稳定的键。批处理碰不到你的账本。"
+        ]
+      ],
+      "takeawayZh": "检查点用于续跑，业务键幂等让重放无害。"
     },
     {
-      "id": "D1.2-q2", "tag": "D1 · Durable Execution and State",
-      "stem": "A non-CUI pilot of the CVN 79 analyst app uses Claude Managed Agents. The app opens a session event stream, sends the kickoff, and renders events. After a 40-minute network outage, the app reconnects with a new stream and shows only events from that point on. The session had paused overnight with a `requires_action` request for approval of a valuation draft, which no one saw. Developers believed the session stops when the client disconnects.",
-      "evidence": ["stream reconnect: new events only", "session status: idle, stop_reason.type requires_action since 22:14"],
+      "id": "D1.2-q2",
+      "tag": "D1 · Durable Execution and State",
+      "stem": "A non-CUI pilot of the CVN 79 analyst app uses Claude Managed Agents. The app opens a session event stream, sends the kickoff, and renders events. After a 40-minute network outage, the app reconnects with a new stream and shows only events from that point on. The session had paused overnight with a `requires_action` request for approval of a valuation draft, which no one saw. Developers believed the session stops when the client disconnects. The pilot serves 25 analysts, and approvals usually come within an hour.",
+      "evidence": [
+        "stream reconnect: new events only",
+        "session status: idle, stop_reason.type requires_action since 22:14"
+      ],
       "ask": "How should the app handle reconnection?",
       "select": 1,
       "options": [
-        { "t": "On reconnect, open a new stream, list the session's event history, and deduplicate by event ID before rendering, then answer pending requires_action events.", "ok": true, "why": "Streams deliver only events after they open; history plus dedupe recovers what was missed, including the pending approval." },
-        { "t": "Keep a single stream open longer with a larger timeout so it never needs to reconnect.", "ok": false, "why": "Networks still drop, and a stream will never replay what it missed." },
-        { "t": "Restart the session after each disconnect so the client sees every event from the beginning.", "ok": false, "why": "The session kept running server-side; restarting duplicates work and loses state." },
-        { "t": "Assume the session stopped during the outage and send a new kickoff event.", "ok": false, "why": "Sessions continue when the client disconnects; a new kickoff starts conflicting work." }
+        {
+          "t": "Open a new stream, fetch the event history, dedupe by event ID, then answer pending requests.",
+          "ok": true,
+          "why": "Streams deliver only events after they open; history plus dedupe recovers what was missed, including the pending approval."
+        },
+        {
+          "t": "Keep a single stream open longer with a larger timeout so it never needs to reconnect.",
+          "ok": false,
+          "why": "Networks still drop, and a stream will never replay what it missed."
+        },
+        {
+          "t": "Restart the session after each disconnect so the client sees every event from the beginning.",
+          "ok": false,
+          "why": "The session kept running server-side; restarting duplicates work and loses state."
+        },
+        {
+          "t": "Assume the session stopped during the outage and send a new kickoff event.",
+          "ok": false,
+          "why": "Sessions continue when the client disconnects; a new kickoff starts conflicting work."
+        }
       ],
-      "takeaway": "A stream is a window. Catch up with history plus dedupe."
+      "takeaway": "A stream is a window. Catch up with history plus dedupe.",
+      "reasoning": [
+        [
+          "Classify: a client view gap, not a session failure.",
+          "分类：客户端视图缺口，不是会话故障。"
+        ],
+        [
+          "Rule: a new stream shows only new events; catch up from history and dedupe by event ID.",
+          "规则：新的流只显示新事件；从历史中补齐并按事件 ID 去重。"
+        ],
+        [
+          "Act: backfill on reconnect, then answer the pending requires_action.",
+          "行动：重连时补拉，然后处理待办的 requires_action。"
+        ]
+      ],
+      "takeawayZh": "流只是一个窗口。用历史加去重补齐。"
     },
     {
-      "id": "D1.2-q3", "tag": "D1 · Durable Execution and State",
-      "stem": "FM Insight must keep CVN 79 data inside its authorization boundary under a zero-data-retention requirement. The team is choosing a harness for a multi-hour reconciliation agent that must survive restarts and pause for human approvals. One engineer favors Claude Managed Agents because its sessions keep history, sandbox state, and outputs server-side and resume after pauses. Another favors the Agent SDK running in FM Insight's own process with a checkpoint table.",
-      "evidence": ["requirement: ZDR", "approval pauses: up to 12 hours"],
+      "id": "D1.2-q3",
+      "tag": "D1 · Durable Execution and State",
+      "stem": "FM Insight must keep CVN 79 data inside its authorization boundary under a zero-data-retention requirement. The team is choosing a harness for a multi-hour reconciliation agent that must survive restarts and pause for human approvals. One engineer favors Claude Managed Agents because its sessions keep history, sandbox state, and outputs server-side and resume after pauses. Another favors the Agent SDK running in FM Insight's own process with a checkpoint table. The security officer must sign off on the design this week.",
+      "evidence": [
+        "requirement: ZDR",
+        "approval pauses: up to 12 hours"
+      ],
       "ask": "Which choice fits the requirement?",
       "select": 1,
       "options": [
-        { "t": "The Agent SDK in FM Insight's own process, with checkpoints, idempotency keys, and an approval gate in the harness.", "ok": true, "why": "It keeps sessions under FM Insight's control and meets ZDR; durability comes from explicit checkpoints." },
-        { "t": "Hosted Claude Managed Agents, since server-side session persistence makes approvals and restarts easier.", "ok": false, "why": "Managed Agents is not ZDR eligible (except self-hosted Managed Agents), and transcripts persist until deleted." },
-        { "t": "Hosted Managed Agents with self-hosted sandboxes, so tool execution stays in FM Insight's environment.", "ok": false, "why": "With self-hosted sandboxes, tool inputs and outputs still flow to Managed Agents on Anthropic's side." },
-        { "t": "The Message Batches API, since batches persist results for 29 days.", "ok": false, "why": "Batches do not run a stateful agent loop with approvals." }
+        {
+          "t": "The Agent SDK in FM Insight's own process, with checkpoints, idempotency keys, and an approval gate in the harness.",
+          "ok": true,
+          "why": "It keeps sessions under FM Insight's control and meets ZDR; durability comes from explicit checkpoints."
+        },
+        {
+          "t": "Hosted Claude Managed Agents, since server-side session persistence makes approvals and restarts easier.",
+          "ok": false,
+          "why": "Managed Agents is not ZDR eligible (except self-hosted Managed Agents), and transcripts persist until deleted."
+        },
+        {
+          "t": "Hosted Managed Agents with self-hosted sandboxes, so tool execution stays in FM Insight's environment.",
+          "ok": false,
+          "why": "With self-hosted sandboxes, tool inputs and outputs still flow to Managed Agents on Anthropic's side."
+        },
+        {
+          "t": "The Message Batches API, since batches persist results for 29 days.",
+          "ok": false,
+          "why": "Batches do not run a stateful agent loop with approvals."
+        }
       ],
-      "takeaway": "Under ZDR, durability is something you build in your own process."
+      "takeaway": "Under ZDR, durability is something you build in your own process.",
+      "reasoning": [
+        [
+          "Classify: the data boundary decides the harness.",
+          "分类：数据边界决定 harness。"
+        ],
+        [
+          "Rule: under ZDR, durable state and approvals are built in your own process.",
+          "规则：在 ZDR 下，持久状态和审批在自己的进程中实现。"
+        ],
+        [
+          "Act: Agent SDK with checkpoints, idempotency keys, and a harness approval gate.",
+          "行动：Agent SDK 加检查点、幂等键和 harness 审批门禁。"
+        ]
+      ],
+      "takeawayZh": "在 ZDR 下，持久性要在自己的进程里构建。"
     }
   ],
-  "links": ["D1.1", "D1.4", "D8.3", "D2.3", "D7.3"]
+  "links": [
+    "D1.1",
+    "D1.4",
+    "D8.3",
+    "D2.3",
+    "D7.3"
+  ]
 }

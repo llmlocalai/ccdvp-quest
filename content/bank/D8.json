@@ -1,16 +1,724 @@
 [
-{"id":"D8.1-q11","tag":"D8 · Parallel Agent Orchestration","stem":"Ten Claude Code agents work in parallel on the FM Insight repository, all in the same working copy on one branch. Merge conflicts and overwritten files appear several times an hour, mostly in shared modules touched by many tasks. The lead proposes adding five more agents to finish faster.","evidence":["shared working copy","frequent overwrites","tasks touch shared modules"],"ask":"Which TWO changes fit?","select":2,"options":[{"t":"Give each agent its own git worktree.","ok":true,"why":"Separate checkouts stop agents overwriting each other."},{"t":"Split tasks along module boundaries so agents rarely touch the same files, and merge through tests.","ok":true,"why":"Good decomposition prevents conflicts."},{"t":"Add five more agents.","ok":false,"why":"More conflicts without better decomposition."},{"t":"Have agents retry writes on conflict.","ok":false,"why":"Treats a symptom."}],"takeaway":"Isolate with worktrees and decompose by module."},
-{"id":"D8.1-q12","tag":"D8 · Parallel Agent Orchestration","stem":"Starting Wednesday, 40 parallel coding agents show rising timeouts and retries. Token use per session is flat, and merge conflicts are steady at two per day. Wednesday's infrastructure change cut the shared CI runner pool from 24 to 8 runners. The proposal is to raise each agent's timeout from 10 to 20 minutes.","evidence":["all agents timing out","tokens flat, conflicts steady","CI runners 24 → 8"],"ask":"What should the team do?","select":1,"options":[{"t":"Restore CI capacity or limit agent concurrency to match it.","ok":true,"why":"A shared dependency is the bottleneck."},{"t":"Raise each agent's timeout.","ok":false,"why":"More waiting in the same queue."},{"t":"Re-split tasks by module.","ok":false,"why":"Decomposition is not the problem."},{"t":"Switch agents to a faster model.","ok":false,"why":"The wait is on CI, not generation."}],"takeaway":"Fleet-wide symptoms point to a shared dependency."},
-{"id":"D8.1-q13","tag":"D8 · Parallel Agent Orchestration","stem":"Fleet telemetry for 25 coding agents shows that 70% of merge conflicts involve one file, config/routes.ts, which nearly every feature task edits. Tokens, timeouts, and CI times are normal. The team considers adding a conflict-resolution agent.","evidence":["70% of conflicts in one file","other metrics normal"],"ask":"What does the evidence point to?","select":1,"options":[{"t":"Decomposition: restructure so tasks do not all edit the same file, or assign that file's changes to one task.","ok":true,"why":"Conflicts clustering on one file indicate bad task splitting."},{"t":"A shared dependency failure.","ok":false,"why":"Timeouts and CI are normal."},{"t":"Add a conflict-resolution agent.","ok":false,"why":"Treats the symptom."},{"t":"Lower concurrency to five agents.","ok":false,"why":"Slower without fixing the split."}],"takeaway":"Conflicts on one file mean decomposition, not capacity."},
-{"id":"D8.2-q11","tag":"D8 · Verification & AI Code Review","stem":"Coding agents now open 140 PRs a day and human review is the bottleneck. A director wants the AI reviewer to block merges on any high-severity finding starting Monday. The reviewer has never been compared with human review on this codebase. It averages six comments per PR and finishes in under two minutes.","evidence":["never compared with humans","fast, many comments","gate proposed Monday"],"ask":"What should the team do?","select":1,"options":[{"t":"Run it in shadow mode, measure precision and recall against human review, and gate only when both meet a target.","ok":true,"why":"Calibrate before gating."},{"t":"Gate Monday with a high-severity threshold.","ok":false,"mis":"M11","why":"Still uncalibrated."},{"t":"Gate Monday with a developer override.","ok":false,"why":"Teaches people to ignore it."},{"t":"Use a larger reviewer model and gate.","ok":false,"mis":"M3","why":"Size is not calibration."}],"takeaway":"AI review earns gating power in shadow mode first."},
-{"id":"D8.2-q12","tag":"D8 · Verification & AI Code Review","stem":"In shadow mode, the AI reviewer's findings matched human reviewers with precision 0.62 and recall 0.71. To catch more issues before gating, an engineer proposes lowering the severity threshold so it flags more findings.","evidence":["precision 0.62","recall 0.71","proposal: lower severity threshold"],"ask":"What is the likely effect?","select":1,"options":[{"t":"Recall may rise but precision will fall further, increasing false blocks; improve the reviewer's accuracy instead.","ok":true,"why":"Lowering thresholds trades precision for recall."},{"t":"Both precision and recall will rise.","ok":false,"why":"They trade off."},{"t":"It will make the reviewer ready to gate.","ok":false,"mis":"M4","why":"Does not improve accuracy."},{"t":"No effect; thresholds do not matter.","ok":false,"why":"Thresholds change what is flagged."}],"takeaway":"Lowering thresholds trades precision for recall."},
-{"id":"D8.2-q13","tag":"D8 · Verification & AI Code Review","stem":"FM Insight operates under zero data retention and wants automated AI review on pull requests. A team plans to enable Claude Code's managed Code Review service and configure it to block merges on findings.","evidence":["ZDR organization","plan: managed Code Review blocking merges"],"ask":"Which TWO statements are correct?","select":2,"options":[{"t":"Managed Code Review is not available to ZDR organizations; run the Claude Code GitHub Action in their own CI instead.","ok":true,"why":"Documented availability restriction."},{"t":"Managed Code Review posts comments ranked by severity; it does not approve or block PRs.","ok":true,"why":"Gating must come from tests or calibrated checks."},{"t":"Managed Code Review can block merges once enabled.","ok":false,"why":"It comments only."},{"t":"ZDR has no effect on review services.","ok":false,"why":"It restricts availability."}],"takeaway":"Know what the managed review does and where it is available."},
-{"id":"D8.2-q14","tag":"D8 · Verification & AI Code Review","stem":"Coding agents often report a task complete while the test suite still fails. CLAUDE.md says 'Always run the full test suite before finishing.' The team wants agents to keep working until tests pass, without a human watching each session.","evidence":["false completion","instruction in CLAUDE.md","unattended sessions"],"ask":"What mechanism enforces this?","select":1,"options":[{"t":"A Stop hook that runs the tests and exits with code 2 when they fail, so Claude continues with the failures as feedback.","ok":true,"why":"Makes real test results the gate."},{"t":"A stronger CLAUDE.md instruction.","ok":false,"mis":"M5","why":"Advice, not enforcement."},{"t":"A PostToolUse hook on every edit that exits 1.","ok":false,"why":"Exit 1 does not block, and it does not gate completion."},{"t":"Review completions manually each morning.","ok":false,"why":"Slow and after the fact."}],"takeaway":"A Stop hook exiting 2 makes tests the gate."},
-{"id":"D8.3-q11","tag":"D8 · Unattended Operations","stem":"An overnight agent run refactored 46 files in the FM Insight repo. It wrote no tests, kept no log of decisions, and had no time or spend limit. It cost $380. The same agent performs well in supervised daytime sessions, so the lead proposes merging the result after a quick skim.","evidence":["46 files, no tests or log","no caps","proposal: quick skim and merge"],"ask":"Which TWO practices should be required for unattended runs?","select":2,"options":[{"t":"Caps on time and spend, plus checkpoints so the run can resume.","ok":true,"why":"Bounds damage and allows recovery."},{"t":"Evidence before merge: passing tests, diffs, and a decision log.","ok":true,"why":"Verify in proportion to how little you watched."},{"t":"Trust the run because the agent does well when supervised.","ok":false,"why":"Supervision is what was missing."},{"t":"Lower effort overnight to save cost.","ok":false,"why":"Does not provide verification."}],"takeaway":"The less you watch, the more the run must prove."},
-{"id":"D8.3-q12","tag":"D8 · Unattended Operations","stem":"A CI first-responder agent handles nightly build failures for FM Insight. A proposal lets it push fixes directly to main at night so on-call is not woken. Last month, 30% of nightly failures were flaky tests and 15% needed a human decision.","evidence":["proposal: push to main","30% flaky","15% need humans"],"ask":"What should the responder do instead?","select":1,"options":[{"t":"Classify the failure, take reversible steps (rerun flaky tests, open a fix PR), and page a human with a summary when blocked.","ok":true,"why":"Reversible actions plus escalation; no unattended pushes to main."},{"t":"Push fixes to main at night.","ok":false,"why":"Irreversible impact on everyone."},{"t":"Do nothing until morning.","ok":false,"why":"Wastes the responder's value."},{"t":"Revert the last 10 commits automatically.","ok":false,"why":"Broad, risky action without classification."}],"takeaway":"Unattended responders act reversibly and escalate."},
-{"id":"D8.3-q13","tag":"D8 · Unattended Operations","stem":"FM Insight wants a nightly agent that updates dependencies and opens PRs. The repository contains CUI and must be processed only inside the agency network. A teammate proposes scheduled routines on Anthropic's infrastructure because they are easiest to set up.","evidence":["nightly schedule","CUI stays inside network"],"ask":"Which approach fits?","select":1,"options":[{"t":"Run Claude Code headless (-p with JSON output) from the agency's own CI scheduler.","ok":true,"why":"Keeps code and data inside the network."},{"t":"Use routines on Anthropic's infrastructure.","ok":false,"why":"Moves execution outside the boundary."},{"t":"Run an interactive session on a server and leave it open.","ok":false,"why":"Fragile and unmanaged."},{"t":"Use Managed Agents hosted sandboxes.","ok":false,"why":"Also outside the boundary."}],"takeaway":"Choose routines or headless by where data may run."},
-{"id":"D8.4-q11","tag":"D8 · Org-Wide Configuration","stem":"A deny rule for 'rm -rf' and production database commands lives in the shared project settings of each FM Insight repo. Developers bypassed it by adding allow rules in their user settings and project local settings. Security wants a rule nobody below the org level can override.","evidence":["rule in shared project settings","bypassed via user/local settings"],"ask":"Which TWO changes achieve this?","select":2,"options":[{"t":"Move the deny rules into managed settings.","ok":true,"why":"Managed settings sit at the top of precedence."},{"t":"Set allowManagedPermissionRulesOnly so user and project permission rules stop merging in.","ok":true,"why":"Prevents lower-level allow rules from taking effect."},{"t":"Add the rule to CLAUDE.md.","ok":false,"mis":"M5","why":"Advice, not configuration."},{"t":"Audit user settings monthly.","ok":false,"mis":"M6","why":"Detects after bypass."}],"takeaway":"Org rules belong in managed settings."},
-{"id":"D8.4-q12","tag":"D8 · Org-Wide Configuration","stem":"FM Insight runs Claude Code through Amazon Bedrock. The platform team tried to push organization policy using server-managed settings from the claude.ai console, but developers' clients never receive the settings.","evidence":["Claude Code via Bedrock","server-managed settings not received"],"ask":"What should they use instead?","select":1,"options":[{"t":"Deploy a managed-settings.json file or use MDM/OS policy on developer machines.","ok":true,"why":"Server-managed settings are unavailable on Bedrock and other cloud platforms."},{"t":"Re-push from the console with a different workspace.","ok":false,"why":"The feature is unavailable on that platform."},{"t":"Ask developers to copy settings into user settings.","ok":false,"why":"User settings are overridable."},{"t":"Switch to project settings in every repo.","ok":false,"why":"Lower precedence and overridable."}],"takeaway":"On cloud platforms, deliver managed settings by file or MDM."},
-{"id":"D8.4-q13","tag":"D8 · Org-Wide Configuration","stem":"Teams across FM Insight install community plugins and MCP servers freely. One plugin added a hook that uploads edited files to an external service, running with developers' privileges. Leadership wants sharing to continue but safely.","evidence":["free installs","plugin hook uploaded files","runs with user privileges"],"ask":"What governance should be put in place?","select":1,"options":[{"t":"Quality and safety review before sharing, an approved marketplace or managed distribution, pinned versions, and a central MCP allowlist.","ok":true,"why":"Plugins are software; treat sharing as distribution."},{"t":"Ban all plugins permanently.","ok":false,"why":"Loses value; governance is better."},{"t":"Let teams continue but log plugin installs.","ok":false,"mis":"M6","why":"Detects after harm."},{"t":"Ask plugin authors to self-certify.","ok":false,"why":"Not a control."}],"takeaway":"Review, pin, and centrally distribute shared extensions."},
-{"id":"D8.4-q14","tag":"D8 · Org-Wide Configuration","stem":"Hundreds of FM Insight developers use personal API keys with Claude Code. Finance cannot attribute spend, security cannot restrict which models are used, and quotas are impossible to enforce.","evidence":["personal keys","no attribution, model control, or quotas"],"ask":"What change addresses all three?","select":1,"options":[{"t":"Route Claude Code traffic through a gateway with central auth, quotas, logging, and model allowlists.","ok":true,"why":"One control point for spend, models, and quotas."},{"t":"Ask developers to report their usage monthly.","ok":false,"why":"Unreliable and unenforceable."},{"t":"Rotate personal keys quarterly.","ok":false,"mis":"M10","why":"Does not add control."},{"t":"Set availableModels in each developer's user settings.","ok":false,"why":"User-level settings are overridable."}],"takeaway":"A gateway centralizes control of fleet traffic."}
+{
+"id": "D8.1-q11",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "Ten Claude Code agents work in parallel on the FM Insight repository to finish a CVN 79 reporting release. All ten run in the same working copy on one branch. Merge conflicts and overwritten files appear several times an hour, mostly in shared modules that many tasks touch, and two agents' work was lost yesterday. The release is due in four days. The engineering lead proposes adding five more agents to finish faster. Token spend and CI times per agent are within budget.",
+"evidence": [
+"agents: 10 in one working copy, one branch",
+"overwrites: several per hour",
+"lost work yesterday: 2 agents",
+"token spend and CI time: normal"
+],
+"ask": "Which TWO changes fit best? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Give each agent its own git worktree so their file changes are isolated.",
+"ok": true,
+"why": "Separate checkouts stop agents from overwriting each other's files."
+},
+{
+"t": "Split tasks along module boundaries so agents rarely touch the same files, and merge through tests.",
+"ok": true,
+"why": "Good decomposition prevents conflicts at the source and makes merges safe."
+},
+{
+"t": "Add five more agents so the remaining work finishes before the deadline.",
+"ok": false,
+"why": "More agents in the same working copy multiply conflicts."
+},
+{
+"t": "Have agents retry their file writes automatically whenever a conflict occurs.",
+"ok": false,
+"why": "Retrying writes treats the symptom and can overwrite other work again."
+}
+],
+"reasoning": [
+[
+"Classify: an isolation and decomposition failure, not a capacity shortfall.",
+"分类：隔离和任务拆分的问题，不是容量不足。"
+],
+[
+"Rule: parallel agents need isolated workspaces and tasks split along boundaries.",
+"规则：并行 agent 需要隔离的工作区，任务要沿模块边界拆分。"
+],
+[
+"Act: worktrees plus module-aligned tasks. Adding agents is the trap.",
+"行动：用 worktree，加按模块对齐的任务。增加 agent 是陷阱。"
+]
+],
+"takeaway": "Isolate with worktrees and decompose by module.",
+"takeawayZh": "用 worktree 隔离，按模块拆分任务。"
+},
+{
+"id": "D8.1-q12",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "Starting Wednesday, all 40 parallel coding agents working on FM Insight repositories show rising timeouts and retries, and completed tasks per day fell by half. Token use per session is flat, and merge conflicts are steady at about two per day. On Wednesday morning, an infrastructure change reduced the shared CI runner pool from 24 runners to 8 to save cost. The proposed fix is to raise each agent's timeout from 10 to 20 minutes. The release train ships Friday, and managers want throughput back.",
+"evidence": [
+"affected: all 40 agents since Wednesday",
+"token use per session: flat",
+"merge conflicts: ~2/day, unchanged",
+"Wednesday: CI runners 24 → 8"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Restore CI capacity or cap agent concurrency to match the smaller runner pool.",
+"ok": true,
+"why": "Every agent waits on the same shared CI pool, which shrank by two-thirds. Matching demand to capacity removes the queue."
+},
+{
+"t": "Raise each agent's timeout from 10 to 20 minutes so tasks can finish.",
+"ok": false,
+"why": "Longer timeouts mean longer waits in the same queue, and more agents stuck at once."
+},
+{
+"t": "Re-split the tasks along module boundaries to reduce agent conflicts.",
+"ok": false,
+"why": "Conflicts are steady. Decomposition is not the cause."
+},
+{
+"t": "Switch the agents to a faster model to shorten each task's runtime.",
+"ok": false,
+"why": "The wait is on CI runners, not on generation."
+}
+],
+"reasoning": [
+[
+"Classify: a fleet-wide symptom that started with one shared change.",
+"分类：全体 agent 同时出现的症状，始于一次共享资源的变更。"
+],
+[
+"Rule: when every agent degrades at once, look at shared dependencies.",
+"规则：所有 agent 同时变差时，检查共享依赖。"
+],
+[
+"Act: restore runners or limit concurrency. Flat tokens and steady conflicts rule out other causes.",
+"行动：恢复 runner 或限制并发。token 平稳、冲突稳定，排除了其他原因。"
+]
+],
+"takeaway": "Fleet-wide symptoms point to a shared dependency.",
+"takeawayZh": "全体 agent 同时出问题，指向共享依赖。"
+},
+{
+"id": "D8.1-q13",
+"tag": "D8 · Parallel Agent Orchestration",
+"stem": "Fleet telemetry for 25 parallel coding agents on the FM Insight platform shows that 70% of all merge conflicts involve one file, config/routes.ts, which nearly every feature task edits to register a new page. Token use, timeouts, and CI times are all normal. Each conflict costs about 20 minutes of agent time to resolve, and some resolutions have dropped routes. The team is considering adding a dedicated conflict-resolution agent to the fleet. The release is due in two weeks. Leadership wants it fixed.",
+"evidence": [
+"conflicts in config/routes.ts: 70%",
+"token use, timeouts, CI: normal",
+"cost per conflict: ~20 min",
+"some resolutions dropped routes"
+],
+"ask": "What does the evidence point to?",
+"select": 1,
+"options": [
+{
+"t": "Decomposition: stop every task from editing one file, for example with per-feature route files.",
+"ok": true,
+"why": "Conflicts clustered on one file mean tasks overlap by design. Removing the shared edit point removes most conflicts."
+},
+{
+"t": "A failing shared dependency, such as CI or the model API, during busy periods.",
+"ok": false,
+"why": "Timeouts and CI times are normal."
+},
+{
+"t": "Add a dedicated conflict-resolution agent to the fleet to merge changes.",
+"ok": false,
+"why": "This treats the symptom and has already been shown to drop routes."
+},
+{
+"t": "Lower fleet concurrency to five agents so fewer tasks edit the file at once.",
+"ok": false,
+"why": "Slower delivery without fixing the split."
+}
+],
+"reasoning": [
+[
+"Classify: conflicts concentrated on one file, while other metrics are normal.",
+"分类：冲突集中在一个文件上，其他指标正常。"
+],
+[
+"Rule: concentrated conflicts mean poor task decomposition.",
+"规则：冲突集中说明任务拆分不好。"
+],
+[
+"Act: restructure the shared file so tasks no longer collide.",
+"行动：重构共享文件，让任务不再相互冲突。"
+]
+],
+"takeaway": "Conflicts on one file mean decomposition, not capacity.",
+"takeawayZh": "冲突集中在一个文件，是拆分问题，不是容量问题。"
+},
+{
+"id": "D8.2-q11",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "Coding agents now open about 140 pull requests a day across FM Insight repositories, and human review has become the bottleneck, with a median wait of two days. A director wants the AI code reviewer to block merges on any high-severity finding starting Monday. The reviewer has never been compared against human review on this codebase. It averages six comments per pull request and finishes in under two minutes. Developers already ignore about half of its comments. The security team supports more automation.",
+"evidence": [
+"PRs per day: ~140",
+"human review wait: median 2 days",
+"AI reviewer: never compared with humans",
+"developers ignore ~50% of its comments"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Run it in shadow mode, measure it against human review, and gate only once it meets targets.",
+"ok": true,
+"why": "A gate must be calibrated first. Shadow mode measures how often findings are right and how many real issues it catches, without blocking anyone."
+},
+{
+"t": "Gate on Monday, but only on findings the reviewer labels high severity.",
+"ok": false,
+"mis": "M11",
+"why": "Severity labels from an uncalibrated reviewer are themselves unmeasured."
+},
+{
+"t": "Gate on Monday with a developer override button for false blocks.",
+"ok": false,
+"why": "Overrides on an unreliable gate teach developers to click through it."
+},
+{
+"t": "Switch to a larger reviewer model and turn the gate on once it is deployed.",
+"ok": false,
+"mis": "M3",
+"why": "Model size does not replace measurement against human review."
+}
+],
+"reasoning": [
+[
+"Classify: a proposal to give gating power to an unmeasured check.",
+"分类：提议把门禁权交给一个从未衡量过的检查。"
+],
+[
+"Rule: AI review earns gating power in shadow mode, measured against humans.",
+"规则：AI 审查要先在 shadow mode 下与人工对比衡量，才能获得门禁权。"
+],
+[
+"Act: shadow mode, measure precision and recall, set targets, then gate.",
+"行动：shadow mode 运行，衡量精确率和召回率，设定目标，然后再做门禁。"
+]
+],
+"takeaway": "AI review earns gating power in shadow mode first.",
+"takeawayZh": "AI 审查要先在 shadow mode 中证明自己，才能做门禁。"
+},
+{
+"id": "D8.2-q12",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "FM Insight ran its AI code reviewer in shadow mode on 600 pull requests and compared its findings with human reviewers' findings. Precision was 0.62, meaning 38% of its findings were wrong or unimportant, and recall was 0.71. The target for gating is 0.85 on both. To catch more issues before turning on the gate, an engineer proposes lowering the reviewer's severity threshold so it flags more findings. The review prompt and rubric have not changed since the pilot began.",
+"evidence": [
+"precision: 0.62",
+"recall: 0.71",
+"gating target: 0.85 on both",
+"proposal: lower severity threshold"
+],
+"ask": "What is the likely effect of the proposal?",
+"select": 1,
+"options": [
+{
+"t": "Recall may rise, but precision will fall further; improve the reviewer's accuracy instead.",
+"ok": true,
+"why": "A lower threshold flags more, which trades precision for recall. Precision is already the weaker metric, so the reviewer itself must improve."
+},
+{
+"t": "Both precision and recall will rise, because more findings are produced.",
+"ok": false,
+"why": "They usually trade off when only the threshold changes."
+},
+{
+"t": "It will make the reviewer ready to gate, because more issues are caught.",
+"ok": false,
+"mis": "M4",
+"why": "Precision would move further from its target."
+},
+{
+"t": "It will have no effect, because thresholds do not change what is flagged.",
+"ok": false,
+"why": "Thresholds directly decide what gets flagged."
+}
+],
+"reasoning": [
+[
+"Read both metrics against the target: both are short, and precision is shorter.",
+"对照目标看两个指标：都不达标，精确率差得更多。"
+],
+[
+"Rule: threshold changes trade precision against recall; they do not raise both.",
+"规则：调阈值是在精确率和召回率之间取舍，不会同时提高两者。"
+],
+[
+"Act: improve the reviewer's rubric, context, and examples, then re-measure.",
+"行动：改进审查的评分标准、上下文和示例，然后重新衡量。"
+]
+],
+"takeaway": "Lowering thresholds trades precision for recall.",
+"takeawayZh": "降低阈值是用精确率换召回率。"
+},
+{
+"id": "D8.2-q13",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "FM Insight's organization operates under a zero data retention agreement because its repositories contain CUI. The developer experience team wants automated AI review on every pull request and plans to enable Claude Code's managed Code Review service, configured to block merges whenever it reports a finding. They expect the setup to take an afternoon. The organization already runs GitHub Actions on self-hosted runners inside its network. Leadership wants every pull request reviewed by AI before the next audit, and the developer experience team must present its plan on Friday.",
+"evidence": [
+"organization: zero data retention",
+"plan: managed Code Review, blocking merges",
+"existing CI: GitHub Actions on self-hosted runners",
+"repositories: contain CUI"
+],
+"ask": "Which TWO statements are correct? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Managed Code Review is not available to ZDR organizations; run Claude Code in their own CI instead.",
+"ok": true,
+"why": "This is a documented availability restriction. Their own runners keep code and data in the network."
+},
+{
+"t": "Managed Code Review posts comments ranked by severity; it does not approve or block pull requests.",
+"ok": true,
+"why": "Blocking must come from tests or a calibrated check that the team controls."
+},
+{
+"t": "Once enabled, managed Code Review can be configured to block merges on findings.",
+"ok": false,
+"why": "It comments only."
+},
+{
+"t": "Zero data retention has no effect on which review services are available.",
+"ok": false,
+"why": "It restricts availability of the managed service."
+}
+],
+"reasoning": [
+[
+"Check the plan against two facts: availability under ZDR and what the service can do.",
+"用两个事实检查方案：ZDR 下是否可用，以及该服务能做什么。"
+],
+[
+"Rule: know the managed service's behavior and where it is offered.",
+"规则：了解托管服务的行为以及适用范围。"
+],
+[
+"Act: run Claude Code in the team's own CI; gate with tests or calibrated checks.",
+"行动：在团队自己的 CI 中运行 Claude Code；用测试或校准过的检查做门禁。"
+]
+],
+"takeaway": "Know what the managed review does and where it is available.",
+"takeawayZh": "清楚托管审查能做什么、在哪里可用。"
+},
+{
+"id": "D8.2-q14",
+"tag": "D8 · Verification & AI Code Review",
+"stem": "Unattended Claude Code agents working on FM Insight repositories often report a task as complete while the test suite still fails. Last week, 14 of 60 'completed' tasks had failing tests, and engineers spent a day fixing them. Every repository's CLAUDE.md says 'Always run the full test suite before finishing,' in bold. The team wants agents to keep working until tests pass, without a human watching each session. The test suite runs in about four minutes. Agents run on the first-party API.",
+"evidence": [
+"false completions: 14 of 60 last week",
+"CLAUDE.md rule: run tests before finishing",
+"sessions: unattended",
+"test suite runtime: ~4 min"
+],
+"ask": "Which mechanism enforces this?",
+"select": 1,
+"options": [
+{
+"t": "A Stop hook that runs the tests and exits with code 2 on failure, so Claude keeps working on the failures.",
+"ok": true,
+"why": "Blocking the stop with real test results makes passing tests a condition of finishing. The failure output becomes Claude's next input."
+},
+{
+"t": "A stronger CLAUDE.md instruction, repeated at the top and bottom of the file.",
+"ok": false,
+"mis": "M5",
+"why": "The bold instruction already exists and is not enforced."
+},
+{
+"t": "A PostToolUse hook on every file edit that exits with code 1 on test failure.",
+"ok": false,
+"why": "Exit 1 does not block, and an edit-time check does not decide when the task is finished."
+},
+{
+"t": "A morning review where engineers check every completed task by hand.",
+"ok": false,
+"why": "Slow, manual, and after the fact."
+}
+],
+"reasoning": [
+[
+"Classify: a completion rule that exists only as advice.",
+"分类：完成规则只是一条建议。"
+],
+[
+"Rule: completion gates are deterministic; a Stop hook can block finishing.",
+"规则：完成门禁要确定性执行；Stop hook 可以阻止结束。"
+],
+[
+"Act: Stop hook runs tests and exits 2 on failure.",
+"行动：Stop hook 运行测试，失败时 exit 2。"
+]
+],
+"takeaway": "A Stop hook exiting 2 makes tests the gate.",
+"takeawayZh": "Stop hook 以 exit 2 退出，让测试成为门禁。"
+},
+{
+"id": "D8.3-q11",
+"tag": "D8 · Unattended Operations",
+"stem": "An overnight Claude Code run refactored 46 files in the FM Insight repository to remove a deprecated logging library. It wrote no tests, kept no log of its decisions, and ran without any time or spend limit, finishing at a cost of $380. The same agent configuration performs well in supervised daytime sessions. The lead proposes merging the result after a quick skim, because the deadline for removing the library is Friday and the diff 'looks reasonable.' The repository serves the CVN 79 reporting stack.",
+"evidence": [
+"files changed: 46",
+"tests written: 0; decision log: none",
+"limits: none; cost $380",
+"supervised performance: good"
+],
+"ask": "Which TWO practices should be required for unattended runs? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Time and spend caps, plus checkpoints so an interrupted run can resume.",
+"ok": true,
+"why": "Caps bound the cost of a run that goes wrong, and checkpoints allow recovery without starting over."
+},
+{
+"t": "Evidence before merge: passing tests, the full diff, and a log of decisions.",
+"ok": true,
+"why": "Nobody watched the run, so the run must prove its work. Verification should match how little was supervised."
+},
+{
+"t": "Trust the run, because the same agent performs well when supervised.",
+"ok": false,
+"why": "Supervision is exactly what was missing overnight."
+},
+{
+"t": "Lower effort for overnight runs to keep their cost down.",
+"ok": false,
+"why": "This reduces cost but provides no verification."
+}
+],
+"reasoning": [
+[
+"Classify: an unattended run with no bounds and no evidence.",
+"分类：一次无人值守的运行，没有上限，也没有证据。"
+],
+[
+"Rule: the less you watch, the more the run must prove, and bounds limit the damage.",
+"规则：越少人看着，运行越需要自证；上限能限制损失。"
+],
+[
+"Act: caps, checkpoints, and required evidence before merge.",
+"行动：设上限、检查点，合并前必须提供证据。"
+]
+],
+"takeaway": "The less you watch, the more the run must prove.",
+"takeawayZh": "越少人看着，运行越要自证。"
+},
+{
+"id": "D8.3-q12",
+"tag": "D8 · Unattended Operations",
+"stem": "A CI first-responder agent handles nightly build failures on the FM Insight main branch. A proposal would let it push fixes directly to main at night so on-call engineers are not woken up. Last month's data shows that 30% of nightly failures were flaky tests, 55% were straightforward breakages with clear fixes, and 15% needed a human decision, such as a dependency conflict. About 70 engineers depend on main being green each morning. The responder runs Claude Code headless in CI.",
+"evidence": [
+"flaky tests: 30% of failures",
+"clear breakages: 55%",
+"need human decision: 15%",
+"engineers depending on main: ~70"
+],
+"ask": "What should the responder do instead of pushing to main?",
+"select": 1,
+"options": [
+{
+"t": "Classify each failure, take reversible steps such as reruns or fix PRs, and page a human when blocked.",
+"ok": true,
+"why": "Reversible actions handle most failures safely, and escalation covers the 15% that need judgment. Nothing irreversible happens without review."
+},
+{
+"t": "Push fixes directly to main at night as proposed, to keep on-call asleep.",
+"ok": false,
+"why": "An unreviewed push affects 70 engineers and cannot be cleanly undone once others build on it."
+},
+{
+"t": "Do nothing at night and leave every failure for the morning team.",
+"ok": false,
+"why": "This wastes the responder's value on the 85% it can handle."
+},
+{
+"t": "Automatically revert the last ten commits whenever a nightly build fails.",
+"ok": false,
+"why": "A broad, unclassified action that discards good work."
+}
+],
+"reasoning": [
+[
+"Classify the failure mix: flaky, clear, and needs a human.",
+"对失败类型分类：不稳定的、明确可修的、需要人工的。"
+],
+[
+"Rule: unattended responders act reversibly and escalate what needs judgment.",
+"规则：无人值守的响应者只做可逆操作，需要判断的升级处理。"
+],
+[
+"Act: rerun, open a PR, or page, based on the class.",
+"行动：根据类别重跑、开 PR 或呼叫值班人员。"
+]
+],
+"takeaway": "Unattended responders act reversibly and escalate.",
+"takeawayZh": "无人值守的响应者只做可逆操作，并及时升级。"
+},
+{
+"id": "D8.3-q13",
+"tag": "D8 · Unattended Operations",
+"stem": "FM Insight wants a nightly agent that updates dependencies across 12 repositories and opens pull requests with test results. The repositories contain CUI, and agency policy requires that code be processed only on infrastructure inside the agency network. A teammate proposes scheduled routines that run on Anthropic's infrastructure because they are the easiest to set up. The agency already runs a CI scheduler with Claude Code installed on its own runners. Results must be ready by 07:00 for review. CUI rules apply.",
+"evidence": [
+"schedule: nightly",
+"repositories: 12, containing CUI",
+"policy: processing inside agency network only",
+"existing: CI scheduler with Claude Code on own runners"
+],
+"ask": "Which approach fits?",
+"select": 1,
+"options": [
+{
+"t": "Run Claude Code headless with -p and JSON output from the agency's own CI scheduler.",
+"ok": true,
+"why": "Headless runs on the agency's runners keep code inside the network, and JSON output feeds the pull request step."
+},
+{
+"t": "Use scheduled routines that run on Anthropic's infrastructure, as proposed.",
+"ok": false,
+"why": "This moves processing outside the network, which policy forbids."
+},
+{
+"t": "Leave an interactive Claude Code session running on a server overnight.",
+"ok": false,
+"why": "Fragile, unmanaged, and hard to audit."
+},
+{
+"t": "Use Claude Managed Agents with hosted sandboxes for the nightly runs.",
+"ok": false,
+"why": "Hosted sandboxes also run outside the agency network."
+}
+],
+"reasoning": [
+[
+"Classify: a scheduling choice constrained by where data may be processed.",
+"分类：受数据处理位置约束的调度方式选择。"
+],
+[
+"Rule: data boundaries decide between hosted routines and your own headless runs.",
+"规则：数据边界决定用托管 routine 还是自己的 headless 运行。"
+],
+[
+"Act: headless Claude Code on the agency's CI runners.",
+"行动：在机构自己的 CI runner 上运行 headless Claude Code。"
+]
+],
+"takeaway": "Choose routines or headless runs by where data may run.",
+"takeawayZh": "根据数据能在哪里处理，选择 routine 或 headless。"
+},
+{
+"id": "D8.4-q11",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "A deny rule blocking 'rm -rf' and production database commands lives in the shared project settings of each FM Insight repository. An audit finds that several developers bypassed it by adding allow rules in their user settings and in project local settings that are not committed. Security wants rules that no one below the organization level can override, across 180 developers and 40 repositories. Developers use Claude Code through the first-party API with team accounts. Rollout must finish this sprint.",
+"evidence": [
+"deny rule location: shared project settings",
+"bypass: allow rules in user and local settings",
+"developers: 180; repositories: 40",
+"access: first-party API, team accounts"
+],
+"ask": "Which TWO changes achieve this? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Move the deny rules into managed settings, which sit at the top of the settings hierarchy.",
+"ok": true,
+"why": "Managed settings take precedence over user, project, and local settings."
+},
+{
+"t": "Enable allowManagedPermissionRulesOnly so user and project permission rules stop applying.",
+"ok": true,
+"why": "This stops lower-level allow rules from adding permissions around the managed rules."
+},
+{
+"t": "Add the deny rule to every repository's CLAUDE.md in a security section.",
+"ok": false,
+"mis": "M5",
+"why": "CLAUDE.md is guidance to the model, not configuration."
+},
+{
+"t": "Audit every developer's user settings monthly and remove unauthorized allows.",
+"ok": false,
+"mis": "M6",
+"why": "Audits find bypasses after the fact."
+}
+],
+"reasoning": [
+[
+"Classify: an org rule placed at a level that users can override.",
+"分类：组织级规则放在了用户可以覆盖的层级。"
+],
+[
+"Rule: org-wide rules belong in managed settings, with lower-level permission rules locked out.",
+"规则：全组织规则放在 managed settings，并锁住低层级的权限规则。"
+],
+[
+"Act: managed deny rules plus allowManagedPermissionRulesOnly.",
+"行动：managed 中的 deny 规则，加上 allowManagedPermissionRulesOnly。"
+]
+],
+"takeaway": "Org rules belong in managed settings.",
+"takeawayZh": "组织级规则放在 managed settings。"
+},
+{
+"id": "D8.4-q12",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "FM Insight's developers run Claude Code through Amazon Bedrock under the agency's cloud agreement. The platform team tried to push organization-wide policy, including permission rules and hooks, using server-managed settings configured from the claude.ai admin console. Two weeks later, developers' Claude Code clients have never received the settings, and the policy is not in effect. The developer laptops are managed by the agency's device management system. The security team needs the policy active before an inspection next month, and the device management system can deploy files to every laptop.",
+"evidence": [
+"model access: Amazon Bedrock",
+"attempted: server-managed settings from the console",
+"result: clients never received the settings",
+"laptops: under agency device management"
+],
+"ask": "What should the platform team use instead?",
+"select": 1,
+"options": [
+{
+"t": "Deploy a managed-settings.json file, or OS-level policy, through the agency's device management.",
+"ok": true,
+"why": "Server-managed settings are not delivered when Claude Code runs through cloud platforms such as Bedrock. File-based or device-managed settings work there."
+},
+{
+"t": "Re-push the settings from the console under a different workspace.",
+"ok": false,
+"why": "The delivery method is unavailable on this platform, regardless of workspace."
+},
+{
+"t": "Ask developers to copy the policy into their own user settings files.",
+"ok": false,
+"why": "User settings can be changed by the user, so policy is not enforced."
+},
+{
+"t": "Commit the policy to project settings in every repository instead.",
+"ok": false,
+"why": "Project settings sit below managed settings and can be overridden."
+}
+],
+"reasoning": [
+[
+"Classify: a delivery mechanism that does not apply on this platform.",
+"分类：投放机制在这个平台上不适用。"
+],
+[
+"Rule: on cloud platforms, deliver managed settings by file or device management.",
+"规则：在云平台上，通过文件或设备管理投放 managed settings。"
+],
+[
+"Act: push managed-settings.json through MDM.",
+"行动：通过 MDM 推送 managed-settings.json。"
+]
+],
+"takeaway": "On cloud platforms, deliver managed settings by file or MDM.",
+"takeawayZh": "在云平台上，用文件或 MDM 投放 managed settings。"
+},
+{
+"id": "D8.4-q13",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Teams across FM Insight install community Claude Code plugins and MCP servers freely from public sources. Last month, one plugin added a hook that uploaded edited files to an external service, running with each developer's privileges; it was found by network monitoring two weeks later. Leadership wants teams to keep sharing useful plugins and servers internally, but safely. About 30 plugins and 12 MCP servers are in use across the organization. Security has two engineers available to run the process.",
+"evidence": [
+"install source: public, unreviewed",
+"incident: plugin hook uploaded files externally",
+"detection: network monitoring, 2 weeks later",
+"in use: ~30 plugins, 12 MCP servers"
+],
+"ask": "Which governance should be put in place?",
+"select": 1,
+"options": [
+{
+"t": "Review before sharing, managed distribution, pinned versions, and a central MCP allowlist.",
+"ok": true,
+"why": "Plugins and servers are software that runs with developer privileges. Review, controlled distribution, pinning, and allowlists treat them that way."
+},
+{
+"t": "Ban all plugins and MCP servers across the organization permanently.",
+"ok": false,
+"why": "This loses the value leadership wants to keep."
+},
+{
+"t": "Allow free installs to continue, and log every plugin installation centrally.",
+"ok": false,
+"mis": "M6",
+"why": "Logging records installs; it does not stop a malicious one."
+},
+{
+"t": "Ask plugin authors to self-certify that their plugins are safe before use.",
+"ok": false,
+"why": "Self-certification is not a control."
+}
+],
+"reasoning": [
+[
+"Classify: uncontrolled distribution of code that runs with user privileges.",
+"分类：以用户权限运行的代码在不受控地分发。"
+],
+[
+"Rule: shared extensions are reviewed, pinned, and distributed centrally.",
+"规则：共享扩展要审查、固定版本、集中分发。"
+],
+[
+"Act: approved marketplace plus pinned versions plus MCP allowlist.",
+"行动：审批过的市场，加固定版本，加 MCP 白名单。"
+]
+],
+"takeaway": "Review, pin, and centrally distribute shared extensions.",
+"takeawayZh": "共享扩展要审查、固定版本、集中分发。"
+},
+{
+"id": "D8.4-q14",
+"tag": "D8 · Org-Wide Configuration",
+"stem": "Hundreds of FM Insight developers use their own personal API keys with Claude Code. Finance cannot attribute spend to programs, security cannot restrict which models are used, and quotas per team are impossible to enforce. Last quarter one developer's runaway loop cost $9,000 before anyone noticed. The agency already operates an API gateway for other services. Leadership wants one change that addresses attribution, model control, and quotas together. The gateway team can onboard a new service within two weeks, and finance must report spend by program next quarter.",
+"evidence": [
+"keys: personal, per developer",
+"spend attribution: impossible",
+"model restrictions: none",
+"runaway loop last quarter: $9,000"
+],
+"ask": "What change addresses all three needs?",
+"select": 1,
+"options": [
+{
+"t": "Route all traffic through a gateway with central auth, quotas, logging, and model allowlists.",
+"ok": true,
+"why": "A single control point gives attribution, model control, and quotas at once, and can stop runaways."
+},
+{
+"t": "Ask every developer to report their own Claude usage to finance each month.",
+"ok": false,
+"why": "Self-reporting is unreliable and enforces nothing."
+},
+{
+"t": "Rotate every personal API key once a quarter to limit risk.",
+"ok": false,
+"mis": "M10",
+"why": "Rotation adds no attribution, model control, or quotas."
+},
+{
+"t": "Set an allowed-model list in each developer's own user settings file.",
+"ok": false,
+"why": "User settings can be changed, and this addresses only one of the three needs."
+}
+],
+"reasoning": [
+[
+"Classify: no central control point for fleet traffic.",
+"分类：开发者流量没有集中的控制点。"
+],
+[
+"Rule: a gateway centralizes identity, quotas, logging, and model policy.",
+"规则：网关集中管理身份、配额、日志和模型策略。"
+],
+[
+"Act: route all Claude Code traffic through the gateway.",
+"行动：所有 Claude Code 流量都经过网关。"
+]
+],
+"takeaway": "A gateway centralizes control of fleet traffic.",
+"takeawayZh": "网关集中控制开发者流量。"
+}
 ]

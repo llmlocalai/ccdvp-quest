@@ -9,7 +9,8 @@
   "hook": "An analyst asks what the FMR says about recording a contract modification. The agent answers confidently, with a citation, and the citation is to the wrong volume. Was the right passage never found, or found and ignored? Those two failures need opposite fixes. This mission teaches you to tell them apart and to ground answers so they can be checked.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "The citation to the wrong year",
       "body": [
         "The CVN 79 weekly summary includes a sentence: \"FY2026 hull procurement was $1.84B (J-book exhibit P-1, page 12).\" Finance replies that the figure is wrong by a factor of a thousand and a year. The agent had retrieved a page from the prior year's exhibit, and the exhibit's scale was in thousands of dollars. The model read the number off the page correctly. It was the wrong page and the wrong unit.",
@@ -19,7 +20,8 @@
       "zh": "CVN 79 周报写道：\"FY2026 船体采购 18.4 亿美元（J-book P-1 附表第 12 页）。\"财务指出这个数字错了一千倍、还差一年。agent 检索到的是上一年附表的页面，而附表单位是千美元。模型正确地读了页面上的数字，只是页错了、单位错了。同一周，分析员反映部分 FMR 政策回答引错了卷，一人想换更好的嵌入模型重建索引，另一人想重写回答 prompt，都不知道哪一段坏了。两个都是 grounding 问题，都有方法：找出失败的阶段，并把数字和段落放进各自合适的存储。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: the retrieval pipeline",
       "body": [
         "**Chunking:** split documents into passages small enough to retrieve precisely and large enough to keep meaning. For the FMR, chunking along chapter and paragraph boundaries keeps a rule together with its conditions. **Contextual retrieval** adds a short description of where a chunk comes from (volume, chapter, topic) to the chunk before embedding, so a passage that says \"this applies to the above\" is still findable.",
@@ -30,7 +32,8 @@
       "zh": "分块：切得足够小以精确检索、足够大以保留含义，FMR 按章节段落边界切能让规则和条件在一起；contextual retrieval 在嵌入前给分块加上来源描述。嵌入（语义搜索）找意思相近的段落但对精确词（合同号、拨款代码、段落号）弱；BM25（词法搜索）擅长精确词和代码但漏掉换说法；混合检索两者都跑再合并。重排对前 50 个候选用更仔细的模型逐个打分，保留最好的几个。预建 RAG 检索一次交给模型；agentic search 由模型自己搜索、阅读、再搜索，适合小型或变化快的语料和多跳问题；预建 RAG 适合大型稳定语料和有延迟目标的场景。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to diagnose by stage",
       "body": [
         "Every retrieval-grounded answer passes through two stages, and a wrong answer can fail at either one.",
@@ -42,7 +45,8 @@
       "zh": "每个基于检索的回答经过两个阶段。检索阶段：含答案的段落在检索结果里吗？不在就是检索问题（分块、嵌入、缺少对代码的词法检索、重排、过滤、索引过期）。生成阶段：检索到了正确段落但回答仍错、无支撑或引用别处？那是生成问题（prompt、引用要求、干扰段落太多、没有\"证据不足\"的出口）。要区分，需要 D3.1 的埋点（检索和引用的分块 ID）和 D5.1 的指标（检索 precision/recall 与 groundedness 分开）。修复跟着阶段走：检索问题加 BM25、上下文分块、重排、修边界、元数据过滤；生成问题要求逐条引用、提供\"证据不足\"出口、少而精的段落、在线检查 groundedness。"
     },
     {
-      "id": "facts", "kind": "how",
+      "id": "facts",
+      "kind": "how",
       "title": "Numbers with provenance: a fact table beside the index",
       "body": [
         "Passages and numbers need different stores. A retrieval index is good at finding passages that explain something. It is bad at serving exact figures, because a retrieved page can be from the wrong year, the wrong version, or in a different unit, and the model will read the number faithfully.",
@@ -53,7 +57,8 @@
       "zh": "段落和数字要分开存。检索索引擅长找解释性段落，不擅长提供精确数字：检索到的页可能年份、版本、单位都不对，模型会忠实地读出来。所以已发布文档中的数字进入事实表：每个值带来源文档、页码、版本、财年、单位和校验状态；段落进入索引。agent 用段落引用，用事实计算：由 get_report_fact 之类的工具提供数字，检索页面支撑引用。规则：数字问题走事实表，叙述问题走索引；有原生 Excel 或 XML 附表就不用 PDF 抽取；保留每个版本，重述的事实标 superseded_by 而不覆盖；当前余额以记录系统为准，已发布内容以报告为准。skill 指令只是建议，要用对草稿数字的确定性检查兜底。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why grounding is designed this way",
       "body": [
         "**Rebuilding the index is the most expensive guess.** If the right passage was retrieved and the answer still went wrong, a new embedding model changes nothing. Diagnosing by stage first avoids spending a week on the wrong fix.",
@@ -63,7 +68,8 @@
       "zh": "重建索引是最贵的猜测：如果已检索到正确段落而回答仍错，换嵌入模型没用，先按阶段诊断能避免花一周修错地方。引用让回答可核查，\"证据不足\"出口让模型在检索为空时拒答而不是编一个看似合理的猜测（OWASP LLM09）。数字的失败方式与文字不同：措辞略偏仍能传达意思，差一年或差一千倍的数字就是错的，在 CVN 79 里它会变成财务报表，所以数字要有自己的存储和确定性检查。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 agent",
       "body": [
         "The `mcp__fm_knowledge__search_fmr` tool runs hybrid search (BM25 plus embeddings) over contextual FMR chunks, filtered by edition, then reranks the top 50 to 6. Spans record retrieved and cited chunk IDs. A labeled set of 300 FMR questions measures retrieval recall@6 and, separately, groundedness.",
@@ -73,7 +79,8 @@
       "zh": "mcp__fm_knowledge__search_fmr 对带上下文的 FMR 分块做混合检索（BM25 加嵌入），按版本过滤，再把前 50 重排到 6 个；span 记录检索和引用的分块 ID；300 条标注问题分别度量 recall@6 和 groundedness。预算和 J-book 数字存在事实表中，尽量从主计长办公室的原生 Excel 附表导入，每条带文档、页码、财年、单位和版本，由 get_report_fact 提供。周报发布前代码检查每个金额都能对上事实表或 get_cost_lines 的值。故事中群组分析显示 74% 引错卷的回答根本没检索到正确段落，加入 BM25 后大多解决；18.4 亿的错误靠事实表解决，而不是更好的检索。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Diagnosis items give you retrieved-vs-cited evidence and two tempting fixes: rebuild the index or rewrite the prompt. Find the stage first: was the right document retrieved? That is pattern P5 for retrieval.",
@@ -84,50 +91,299 @@
     }
   ],
   "rules": [
-    { "en": "Diagnose by stage: right document not retrieved means retrieval; retrieved but answered wrong means generation.", "zh": "按阶段诊断：没检索到是检索问题；检索到却答错是生成问题。" },
-    { "en": "Use hybrid search (BM25 plus embeddings) when exact codes, IDs, or paragraph numbers matter; rerank the top candidates.", "zh": "精确代码、ID、段落号重要时用混合检索（BM25 加嵌入），并对头部候选重排。" },
-    { "en": "Contextual retrieval: add source context to chunks before embedding.", "zh": "contextual retrieval：嵌入前给分块加上来源上下文。" },
-    { "en": "Agentic search for small, fast-changing, or multi-hop corpora; prebuilt RAG for large, stable corpora with latency targets.", "zh": "小型、变化快或多跳的语料用 agentic search；大型稳定且有延迟目标的用预建 RAG。" },
-    { "en": "Require citations and an explicit not-enough-evidence path; measure groundedness separately from retrieval.", "zh": "要求引用并提供明确的证据不足出口；groundedness 与检索分开度量。" },
-    { "en": "Serve published numbers from a fact table with document, page, fiscal year, units, and version; cite passages, compute with facts.", "zh": "已发布数字从带文档、页码、财年、单位、版本的事实表提供；段落用于引用，事实用于计算。" },
-    { "en": "Back a 'use the fact table' instruction with a deterministic number check on drafts.", "zh": "用对草稿数字的确定性检查为\"使用事实表\"的指令兜底。" }
+    {
+      "en": "Diagnose by stage: right document not retrieved means retrieval; retrieved but answered wrong means generation.",
+      "zh": "按阶段诊断：没检索到是检索问题；检索到却答错是生成问题。"
+    },
+    {
+      "en": "Use hybrid search (BM25 plus embeddings) when exact codes, IDs, or paragraph numbers matter; rerank the top candidates.",
+      "zh": "精确代码、ID、段落号重要时用混合检索（BM25 加嵌入），并对头部候选重排。"
+    },
+    {
+      "en": "Contextual retrieval: add source context to chunks before embedding.",
+      "zh": "contextual retrieval：嵌入前给分块加上来源上下文。"
+    },
+    {
+      "en": "Agentic search for small, fast-changing, or multi-hop corpora; prebuilt RAG for large, stable corpora with latency targets.",
+      "zh": "小型、变化快或多跳的语料用 agentic search；大型稳定且有延迟目标的用预建 RAG。"
+    },
+    {
+      "en": "Require citations and an explicit not-enough-evidence path; measure groundedness separately from retrieval.",
+      "zh": "要求引用并提供明确的证据不足出口；groundedness 与检索分开度量。"
+    },
+    {
+      "en": "Serve published numbers from a fact table with document, page, fiscal year, units, and version; cite passages, compute with facts.",
+      "zh": "已发布数字从带文档、页码、财年、单位、版本的事实表提供；段落用于引用，事实用于计算。"
+    },
+    {
+      "en": "Back a 'use the fact table' instruction with a deterministic number check on drafts.",
+      "zh": "用对草稿数字的确定性检查为\"使用事实表\"的指令兜底。"
+    }
   ],
   "traps": [
-    { "trap": "Rebuild the index with a better embedding model when traces show the right passage was retrieved.", "move": "Fix the generation step: prompt, citations, fewer passages.", "why": "Retrieval was not the failing stage." },
-    { "trap": "Rewrite the answer prompt when the right passage is missing from the retrieved set.", "move": "Fix retrieval: hybrid search, chunking, filters, reranking.", "why": "The model cannot cite what it never received." },
-    { "trap": "Let the model read figures off retrieved pages.", "move": "Serve figures from a fact table; the page supports the citation.", "why": "Pages can be the wrong year, version, or unit." },
-    { "trap": "Put the whole FMR into context for every question to avoid retrieval errors.", "move": "Retrieve well and cite.", "why": "Cost, latency, and distraction grow; accuracy does not reliably improve.", "mis": "M8" },
-    { "trap": "Rely on a skill instruction alone to keep numbers exact.", "move": "Add a deterministic number check before release.", "why": "Instructions are advice; checks are controls.", "mis": "M5" }
+    {
+      "trap": "Rebuild the index with a better embedding model when traces show the right passage was retrieved.",
+      "move": "Fix the generation step: prompt, citations, fewer passages.",
+      "why": "Retrieval was not the failing stage."
+    },
+    {
+      "trap": "Rewrite the answer prompt when the right passage is missing from the retrieved set.",
+      "move": "Fix retrieval: hybrid search, chunking, filters, reranking.",
+      "why": "The model cannot cite what it never received."
+    },
+    {
+      "trap": "Let the model read figures off retrieved pages.",
+      "move": "Serve figures from a fact table; the page supports the citation.",
+      "why": "Pages can be the wrong year, version, or unit."
+    },
+    {
+      "trap": "Put the whole FMR into context for every question to avoid retrieval errors.",
+      "move": "Retrieve well and cite.",
+      "why": "Cost, latency, and distraction grow; accuracy does not reliably improve.",
+      "mis": "M8"
+    },
+    {
+      "trap": "Rely on a skill instruction alone to keep numbers exact.",
+      "move": "Add a deterministic number check before release.",
+      "why": "Instructions are advice; checks are controls.",
+      "mis": "M5"
+    }
   ],
-  "cues": ["cites the wrong volume", "wrong fiscal year number", "thousands vs millions", "rebuild the index or rewrite the prompt", "exact codes and IDs", "small, fast-changing corpus", "not enough evidence"],
+  "cues": [
+    "cites the wrong volume",
+    "wrong fiscal year number",
+    "thousands vs millions",
+    "rebuild the index or rewrite the prompt",
+    "exact codes and IDs",
+    "small, fast-changing corpus",
+    "not enough evidence"
+  ],
   "scene": {
     "title": "Two stages, two stores",
     "nodes": [
-      { "id": "q", "x": 100, "y": 110, "w": 150, "label": "Analyst question", "kind": "user" },
-      { "id": "hyb", "x": 330, "y": 110, "w": 180, "label": "Hybrid search", "sub": "BM25 + embeddings", "kind": "tool" },
-      { "id": "rr", "x": 560, "y": 110, "w": 160, "label": "Rerank", "sub": "50 → 6", "kind": "gate" },
-      { "id": "gen", "x": 800, "y": 110, "w": 170, "label": "Answer + cite", "sub": "or not enough evidence", "kind": "model" },
-      { "id": "idx", "x": 330, "y": 300, "w": 190, "label": "FMR index", "sub": "contextual chunks", "kind": "store" },
-      { "id": "facts", "x": 800, "y": 300, "w": 210, "label": "Fact table", "sub": "page · FY · units · version", "kind": "store" },
-      { "id": "s1", "x": 330, "y": 470, "w": 210, "label": "Stage 1: retrieved?", "sub": "recall", "kind": "alert" },
-      { "id": "s2", "x": 640, "y": 470, "w": 210, "label": "Stage 2: grounded?", "sub": "groundedness", "kind": "alert" },
-      { "id": "chk", "x": 940, "y": 470, "w": 130, "label": "Number check", "kind": "gate" }
+      {
+        "id": "q",
+        "x": 100,
+        "y": 110,
+        "w": 150,
+        "label": "Analyst question",
+        "kind": "user"
+      },
+      {
+        "id": "hyb",
+        "x": 330,
+        "y": 110,
+        "w": 180,
+        "label": "Hybrid search",
+        "sub": "BM25 + embeddings",
+        "kind": "tool"
+      },
+      {
+        "id": "rr",
+        "x": 560,
+        "y": 110,
+        "w": 160,
+        "label": "Rerank",
+        "sub": "50 → 6",
+        "kind": "gate"
+      },
+      {
+        "id": "gen",
+        "x": 800,
+        "y": 110,
+        "w": 170,
+        "label": "Answer + cite",
+        "sub": "or not enough evidence",
+        "kind": "model"
+      },
+      {
+        "id": "idx",
+        "x": 330,
+        "y": 300,
+        "w": 190,
+        "label": "FMR index",
+        "sub": "contextual chunks",
+        "kind": "store"
+      },
+      {
+        "id": "facts",
+        "x": 800,
+        "y": 300,
+        "w": 210,
+        "label": "Fact table",
+        "sub": "page · FY · units · version",
+        "kind": "store"
+      },
+      {
+        "id": "s1",
+        "x": 330,
+        "y": 470,
+        "w": 210,
+        "label": "Stage 1: retrieved?",
+        "sub": "recall",
+        "kind": "alert"
+      },
+      {
+        "id": "s2",
+        "x": 640,
+        "y": 470,
+        "w": 210,
+        "label": "Stage 2: grounded?",
+        "sub": "groundedness",
+        "kind": "alert"
+      },
+      {
+        "id": "chk",
+        "x": 940,
+        "y": 470,
+        "w": 130,
+        "label": "Number check",
+        "kind": "gate"
+      }
     ],
     "edges": [
-      { "id": "e1", "from": "q", "to": "hyb" }, { "id": "e2", "from": "hyb", "to": "rr" }, { "id": "e3", "from": "rr", "to": "gen" },
-      { "id": "e4", "from": "idx", "to": "hyb", "label": "passages" }, { "id": "e5", "from": "facts", "to": "gen", "label": "get_report_fact" },
-      { "id": "e6", "from": "hyb", "to": "s1", "dashed": true, "curve": -50 }, { "id": "e7", "from": "gen", "to": "s2", "dashed": true }, { "id": "e8", "from": "gen", "to": "chk", "dashed": true, "curve": 60 }
+      {
+        "id": "e1",
+        "from": "q",
+        "to": "hyb"
+      },
+      {
+        "id": "e2",
+        "from": "hyb",
+        "to": "rr"
+      },
+      {
+        "id": "e3",
+        "from": "rr",
+        "to": "gen"
+      },
+      {
+        "id": "e4",
+        "from": "idx",
+        "to": "hyb",
+        "label": "passages"
+      },
+      {
+        "id": "e5",
+        "from": "facts",
+        "to": "gen",
+        "label": "get_report_fact"
+      },
+      {
+        "id": "e6",
+        "from": "hyb",
+        "to": "s1",
+        "dashed": true,
+        "curve": -50
+      },
+      {
+        "id": "e7",
+        "from": "gen",
+        "to": "s2",
+        "dashed": true
+      },
+      {
+        "id": "e8",
+        "from": "gen",
+        "to": "chk",
+        "dashed": true,
+        "curve": 60
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["q", "gen"], "bad": ["gen"], "caption": "Wrong year · 1,000× off" },
-      { "line": 2, "show": ["hyb", "rr", "idx", "e1", "e2", "e3", "e4"], "hi": ["hyb"], "caption": "Two stages: retrieve, then answer" },
-      { "line": 4, "show": ["s1", "e6"], "hi": ["s1"], "caption": "Stage 1: was it retrieved?" },
-      { "line": 6, "show": ["s2", "e7"], "hi": ["s2"], "caption": "Stage 2: was it used correctly?" },
-      { "line": 8, "warn": ["s1"], "caption": "74%: never retrieved" },
-      { "line": 9, "ok": ["hyb"], "caption": "Add BM25 for codes" },
-      { "line": 11, "hi": ["rr"], "caption": "Rerank the top" },
-      { "line": 13, "show": ["facts", "e5"], "ok": ["facts"], "caption": "Numbers from a fact table" },
-      { "line": 15, "show": ["chk", "e8"], "ok": ["chk", "gen"], "caption": "Deterministic number check" }
+      {
+        "line": 0,
+        "show": [
+          "q",
+          "gen"
+        ],
+        "bad": [
+          "gen"
+        ],
+        "caption": "Wrong year · 1,000× off"
+      },
+      {
+        "line": 2,
+        "show": [
+          "hyb",
+          "rr",
+          "idx",
+          "e1",
+          "e2",
+          "e3",
+          "e4"
+        ],
+        "hi": [
+          "hyb"
+        ],
+        "caption": "Two stages: retrieve, then answer"
+      },
+      {
+        "line": 4,
+        "show": [
+          "s1",
+          "e6"
+        ],
+        "hi": [
+          "s1"
+        ],
+        "caption": "Stage 1: was it retrieved?"
+      },
+      {
+        "line": 6,
+        "show": [
+          "s2",
+          "e7"
+        ],
+        "hi": [
+          "s2"
+        ],
+        "caption": "Stage 2: was it used correctly?"
+      },
+      {
+        "line": 8,
+        "warn": [
+          "s1"
+        ],
+        "caption": "74%: never retrieved"
+      },
+      {
+        "line": 9,
+        "ok": [
+          "hyb"
+        ],
+        "caption": "Add BM25 for codes"
+      },
+      {
+        "line": 11,
+        "hi": [
+          "rr"
+        ],
+        "caption": "Rerank the top"
+      },
+      {
+        "line": 13,
+        "show": [
+          "facts",
+          "e5"
+        ],
+        "ok": [
+          "facts"
+        ],
+        "caption": "Numbers from a fact table"
+      },
+      {
+        "line": 15,
+        "show": [
+          "chk",
+          "e8"
+        ],
+        "ok": [
+          "chk",
+          "gen"
+        ],
+        "caption": "Deterministic number check"
+      }
     ]
   },
   "narration": [
@@ -169,56 +425,199 @@
     "考试中先找阶段：正确文档被检索到了吗？然后修那个阶段，并把数字放进自己的存储。"
   ],
   "cards": [
-    { "q": "How do you tell a retrieval failure from a generation failure?", "a": "Check whether the passage containing the answer was in the retrieved set (retrieved and cited chunk IDs).", "zh": "看正确段落是否在检索结果中。" },
-    { "q": "Why hybrid search?", "a": "Embeddings miss exact codes and IDs; BM25 catches them but misses paraphrases. Together they cover both.", "zh": "嵌入漏精确代码，BM25 漏换说法，合用互补。" },
-    { "q": "What does reranking add?", "a": "Careful scoring of the top candidates so the few passages the model reads are the most relevant.", "zh": "对头部候选精细打分。" },
-    { "q": "Agentic search or prebuilt RAG for a small, fast-changing corpus?", "a": "Agentic search. Prebuilt RAG fits large, stable corpora with latency targets.", "zh": "agentic search。" },
-    { "q": "Where should published budget figures come from?", "a": "A fact table with document, page, fiscal year, units, and version; pages support the citation.", "zh": "带出处的事实表。" },
-    { "q": "What makes 'use the fact table' enforceable?", "a": "A deterministic check comparing every number in the draft with the fact table before release.", "zh": "发布前的确定性数字检查。" }
+    {
+      "q": "How do you tell a retrieval failure from a generation failure?",
+      "a": "Check whether the passage containing the answer was in the retrieved set (retrieved and cited chunk IDs).",
+      "zh": "看正确段落是否在检索结果中。"
+    },
+    {
+      "q": "Why hybrid search?",
+      "a": "Embeddings miss exact codes and IDs; BM25 catches them but misses paraphrases. Together they cover both.",
+      "zh": "嵌入漏精确代码，BM25 漏换说法，合用互补。"
+    },
+    {
+      "q": "What does reranking add?",
+      "a": "Careful scoring of the top candidates so the few passages the model reads are the most relevant.",
+      "zh": "对头部候选精细打分。"
+    },
+    {
+      "q": "Agentic search or prebuilt RAG for a small, fast-changing corpus?",
+      "a": "Agentic search. Prebuilt RAG fits large, stable corpora with latency targets.",
+      "zh": "agentic search。"
+    },
+    {
+      "q": "Where should published budget figures come from?",
+      "a": "A fact table with document, page, fiscal year, units, and version; pages support the citation.",
+      "zh": "带出处的事实表。"
+    },
+    {
+      "q": "What makes 'use the fact table' enforceable?",
+      "a": "A deterministic check comparing every number in the draft with the fact table before release.",
+      "zh": "发布前的确定性数字检查。"
+    }
   ],
   "items": [
     {
-      "id": "D2.4-q1", "tag": "D2 · Retrieval and Grounding",
-      "stem": "About 6% of CVN 79 FMR policy answers cite the wrong volume. The `search_fmr` tool uses embeddings only, returns the top 8 chunks, and spans record retrieved and cited chunk IDs. A labeled set of 300 questions exists. One engineer proposes switching to a larger embedding model and rebuilding the index; another proposes rewriting the answer prompt to emphasize careful citation. Search latency rose 40 ms after a recent library upgrade.",
-      "evidence": ["wrong-citation answers: correct chunk absent from retrieved set in 78%", "correct answers: correct chunk present in 97%", "questions in wrong set: 64% contain a paragraph code like '0306' or '080201'"],
+      "id": "D2.4-q1",
+      "tag": "D2 · Retrieval and Grounding",
+      "stem": "About 6% of CVN 79 FMR policy answers cite the wrong volume. The `search_fmr` tool uses embeddings only, returns the top 8 chunks, and spans record retrieved and cited chunk IDs. A labeled set of 300 questions exists. One engineer proposes switching to a larger embedding model and rebuilding the index; another proposes rewriting the answer prompt to emphasize careful citation. Search latency rose 40 ms after a recent library upgrade. The FMR index holds about 40,000 chunks, the assistant serves 200 analysts, and answers feed audit responses.",
+      "evidence": [
+        "wrong-citation answers: correct chunk absent from retrieved set in 78%",
+        "correct answers: correct chunk present in 97%",
+        "questions in wrong set: 64% contain a paragraph code like '0306' or '080201'"
+      ],
       "ask": "Which change most directly addresses the dominant failure?",
-      "select": 1, "pattern": "P5",
+      "select": 1,
+      "pattern": "P5",
       "options": [
-        { "t": "Add BM25 lexical search alongside embeddings (hybrid search) with reranking of the merged candidates.", "ok": true, "why": "Most failures are retrieval misses on questions with exact paragraph codes, which lexical search matches and embeddings rank poorly." },
-        { "t": "Rewrite the answer prompt to require more careful citation of the retrieved passages.", "ok": false, "why": "In 78% of failures the right passage was never retrieved; the prompt cannot cite what is absent." },
-        { "t": "Switch to a larger embedding model and rebuild the index.", "ok": false, "why": "It may help a little, but the evidence points at exact codes, which lexical search handles directly." },
-        { "t": "Investigate the 40 ms latency increase from the library upgrade.", "ok": false, "mis": "M15", "why": "Latency does not change which chunks are retrieved." }
+        {
+          "t": "Add BM25 lexical search alongside embeddings (hybrid search) with reranking of the merged candidates.",
+          "ok": true,
+          "why": "Most failures are retrieval misses on questions with exact paragraph codes, which lexical search matches and embeddings rank poorly."
+        },
+        {
+          "t": "Rewrite the answer prompt to require more careful citation of the retrieved passages.",
+          "ok": false,
+          "why": "In 78% of failures the right passage was never retrieved; the prompt cannot cite what is absent."
+        },
+        {
+          "t": "Switch to a larger embedding model and rebuild the index.",
+          "ok": false,
+          "why": "It may help a little, but the evidence points at exact codes, which lexical search handles directly."
+        },
+        {
+          "t": "Investigate the 40 ms latency increase from the library upgrade.",
+          "ok": false,
+          "mis": "M15",
+          "why": "Latency does not change which chunks are retrieved."
+        }
       ],
-      "takeaway": "Find the failing stage, then match the fix to the failure: exact codes need lexical search."
+      "takeaway": "Find the failing stage, then match the fix to the failure: exact codes need lexical search.",
+      "reasoning": [
+        [
+          "Locate the failing stage: the correct chunk is absent from retrieval in 78% of failures.",
+          "定位失败环节：78% 的失败中，正确片段没有被检索到。"
+        ],
+        [
+          "Rule: match the fix to the failure; exact codes need lexical search.",
+          "规则：修复要对准失败原因；精确编码需要关键词检索。"
+        ],
+        [
+          "Act: hybrid BM25 plus embeddings with reranking.",
+          "行动：BM25 与向量混合检索，加重排序。"
+        ]
+      ],
+      "takeawayZh": "先找失败环节，再对症修复：精确编码需要关键词检索。"
     },
     {
-      "id": "D2.4-q2", "tag": "D2 · Retrieval and Grounding",
-      "stem": "The CVN 79 weekly summary includes budget figures that the agent reads from retrieved J-book exhibit pages. Last month one figure was from the prior fiscal year's exhibit and in thousands rather than dollars. The Comptroller publishes these exhibits as both PDF and Excel. The `cvn-cost-mapping` skill already says 'always double-check units and fiscal year.' The summary goes to program leadership.",
-      "evidence": ["error: wrong FY and 1,000x scale", "skill instruction present"],
+      "id": "D2.4-q2",
+      "tag": "D2 · Retrieval and Grounding",
+      "stem": "The CVN 79 weekly summary includes budget figures that the agent reads from retrieved J-book exhibit pages. Last month one figure was from the prior fiscal year's exhibit and in thousands rather than dollars. The Comptroller publishes these exhibits as both PDF and Excel. The `cvn-cost-mapping` skill already says 'always double-check units and fiscal year.' The summary goes to program leadership. The summary goes to the comptroller's weekly briefing. Leadership uses these numbers in congressional briefings, and a wrong figure last month had to be publicly corrected.",
+      "evidence": [
+        "error: wrong FY and 1,000x scale",
+        "skill instruction present"
+      ],
       "ask": "Which TWO changes best prevent this class of error?",
-      "select": 2, "pattern": "P3",
+      "select": 2,
+      "pattern": "P3",
       "options": [
-        { "t": "Load figures from the Excel exhibits into a fact table with document, page, fiscal year, units, and version, served by a `get_report_fact` tool; use retrieved pages only to support citations.", "ok": true, "why": "Numbers come from a store that carries their provenance and units, instead of being read off whichever page was retrieved." },
-        { "t": "Add a deterministic check before release that every figure in the summary matches a fact-table row with normalized units and the expected fiscal year.", "ok": true, "why": "It enforces the rule outside the model, catching what an instruction cannot." },
-        { "t": "Strengthen the skill instruction to list the fiscal year and unit checks step by step.", "ok": false, "mis": "M5", "why": "The instruction already exists; more detailed advice is still advice." },
-        { "t": "Retrieve more exhibit pages per question so the correct year is more likely to be included.", "ok": false, "mis": "M8", "why": "More pages add more chances to read the wrong one." }
+        {
+          "t": "Load exhibit figures into a fact table with year, units, and version, served by a tool; cite pages only.",
+          "ok": true,
+          "why": "Numbers come from a store that carries their provenance and units, instead of being read off whichever page was retrieved."
+        },
+        {
+          "t": "Add a deterministic check before release that every figure in the summary matches a fact-table row with normalized units and the expected fiscal year.",
+          "ok": true,
+          "why": "It enforces the rule outside the model, catching what an instruction cannot."
+        },
+        {
+          "t": "Strengthen the skill instruction to list the fiscal year and unit checks step by step for the model.",
+          "ok": false,
+          "mis": "M5",
+          "why": "The instruction already exists; more detailed advice is still advice."
+        },
+        {
+          "t": "Retrieve more exhibit pages per question so the correct fiscal year is more likely to be included.",
+          "ok": false,
+          "mis": "M8",
+          "why": "More pages add more chances to read the wrong one."
+        }
       ],
-      "takeaway": "Cite passages, compute with facts, and check numbers deterministically."
+      "takeaway": "Cite passages, compute with facts, and check numbers deterministically.",
+      "reasoning": [
+        [
+          "Classify: figures computed from retrieved page text, with wrong year and scale.",
+          "分类：从检索到的页面文字中计算数字，年份和量级都错了。"
+        ],
+        [
+          "Rule: cite passages, compute with structured facts, check numbers deterministically.",
+          "规则：段落用于引用，计算用结构化事实，数字用确定性检查核对。"
+        ],
+        [
+          "Act: fact table tool plus a release check on every figure.",
+          "行动：事实表工具，加发布前对每个数字的检查。"
+        ]
+      ],
+      "takeawayZh": "引用用段落，计算用事实，数字用确定性检查。"
     },
     {
-      "id": "D2.4-q3", "tag": "D2 · Retrieval and Grounding",
-      "stem": "A new CVN 79 feature answers questions about the program's internal change-request log: about 2,000 short records, updated dozens of times a day, and questions often require following references between records ('which changes depend on CR-1182?'). There is no strict latency target; answers within 30 seconds are fine. The team's default is prebuilt RAG with a nightly index rebuild, which has served the 40,000-page FMR corpus well.",
-      "evidence": ["corpus: 2,000 records, updated hourly", "questions: multi-hop references", "latency budget: 30 s"],
+      "id": "D2.4-q3",
+      "tag": "D2 · Retrieval and Grounding",
+      "stem": "A new CVN 79 feature answers questions about the program's internal change-request log: about 2,000 short records, updated dozens of times a day, and questions often require following references between records ('which changes depend on CR-1182?'). There is no strict latency target; answers within 30 seconds are fine. The team's default is prebuilt RAG with a nightly index rebuild, which has served the 40,000-page FMR corpus well. The log is owned by the program office and holds no CUI, and analysts accept answers that take up to half a minute.",
+      "evidence": [
+        "corpus: 2,000 records, updated hourly",
+        "questions: multi-hop references",
+        "latency budget: 30 s"
+      ],
       "ask": "Which retrieval approach best fits this feature?",
       "select": 1,
       "options": [
-        { "t": "Agentic search: give the model search and fetch tools over the live log so it can follow references across records.", "ok": true, "why": "A small, fast-changing corpus with multi-hop questions and a relaxed latency budget is where agentic search fits best." },
-        { "t": "Prebuilt RAG with a nightly index rebuild, matching the FMR setup.", "ok": false, "why": "A nightly index would be stale within hours, and single-shot retrieval handles multi-hop references poorly." },
-        { "t": "Load all 2,000 records into the context window on every question.", "ok": false, "mis": "M8", "why": "It is costly per question and distracts the model; tools that fetch what is needed scale better." },
-        { "t": "Prebuilt RAG with an hourly rebuild and a larger top-k to capture referenced records.", "ok": false, "why": "Fresher, but a fixed top-k still cannot follow chains of references reliably." }
+        {
+          "t": "Agentic search: give the model search and fetch tools over the live log so it can follow references across records.",
+          "ok": true,
+          "why": "A small, fast-changing corpus with multi-hop questions and a relaxed latency budget is where agentic search fits best."
+        },
+        {
+          "t": "Prebuilt RAG with a nightly index rebuild, matching the FMR setup.",
+          "ok": false,
+          "why": "A nightly index would be stale within hours, and single-shot retrieval handles multi-hop references poorly."
+        },
+        {
+          "t": "Load all 2,000 records into the context window on every question.",
+          "ok": false,
+          "mis": "M8",
+          "why": "It is costly per question and distracts the model; tools that fetch what is needed scale better."
+        },
+        {
+          "t": "Prebuilt RAG with an hourly rebuild and a larger top-k to capture referenced records.",
+          "ok": false,
+          "why": "Fresher, but a fixed top-k still cannot follow chains of references reliably."
+        }
       ],
-      "takeaway": "Small, fresh, multi-hop: agentic search. Large, stable, latency-bound: prebuilt RAG."
+      "takeaway": "Small, fresh, multi-hop: agentic search. Large, stable, latency-bound: prebuilt RAG.",
+      "reasoning": [
+        [
+          "Classify the corpus: small, updated hourly, multi-hop questions.",
+          "判断语料：规模小、每小时更新、需要多跳推理。"
+        ],
+        [
+          "Rule: small, fresh, multi-hop suits agentic search; large and stable suits prebuilt RAG.",
+          "规则：小、新、多跳的适合 agentic search；大而稳定的适合预建 RAG。"
+        ],
+        [
+          "Act: give the model search and fetch tools over the live log.",
+          "行动：给模型提供针对实时日志的搜索和读取工具。"
+        ]
+      ],
+      "takeawayZh": "小、新、多跳：agentic search。大、稳定、对延迟敏感：预建 RAG。"
     }
   ],
-  "links": ["D3.1", "D5.1", "D5.3", "D4.1", "D6.2"]
+  "links": [
+    "D3.1",
+    "D5.1",
+    "D5.3",
+    "D4.1",
+    "D6.2"
+  ]
 }

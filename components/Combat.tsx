@@ -188,8 +188,17 @@ function ItemCard({ item, n, total, onNext, mode }: { item: Item; n: number; tot
                 );
               })}
             </div>
+            {item.reasoning?.length ? (
+              <div className="panel" style={{ marginTop: 12, padding: 14 }}>
+                <div className="kicker">REASONING CHAIN · 推理链</div>
+                <ol style={{ margin: '8px 0 0', paddingLeft: 22, lineHeight: 1.65 }}>
+                  {item.reasoning.map(([en, zh], k) => <li key={k} style={{ marginBottom: 6 }}><Rich text={en} /><div className="zh" style={{ fontSize: 13.5 }}>{zh}</div></li>)}
+                </ol>
+              </div>
+            ) : null}
             <div className="zhbox" style={{ marginTop: 12, borderLeftColor: 'var(--cyan)', background: 'rgba(94,231,255,.07)', color: '#d6f7ff' }}>
               <b>Takeaway:</b> <Rich text={item.takeaway} />
+              {item.takeawayZh && <div className="zh" style={{ marginTop: 4 }}>{item.takeawayZh}</div>}
             </div>
             <div style={{ marginTop: 14 }}>
               <button className="btn primary" onClick={() => { sfx.whoosh(); onNext({ id: item.id, ok: isOk, conf: conf ?? 1 }); }}>

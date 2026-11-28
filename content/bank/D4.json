@@ -1,14 +1,623 @@
 [
-{"id":"D4.1-q11","tag":"D4 · Complex Failure Diagnosis","stem":"A three-agent CVN 79 pipeline produces wrong valuations in 22 of 400 runs this week. In all 22, the retrieval agent's output contains the correct FMR passage; the reasoning agent's structured output lists the correct depreciation method; and the drafting agent's final document shows a different method. Monday's change raised the drafting agent's temperature from 0.2 to 0.4.","evidence":["22/400 wrong","retrieval and reasoning correct in all 22","temperature raised Monday"],"ask":"Where is the origin of the failure?","select":1,"options":[{"t":"The drafting step: the first hop where the data goes wrong is the drafter's output, so inspect the drafter's input mapping and prompt.","ok":true,"why":"Earlier hops are correct; the error enters at drafting."},{"t":"The retrieval agent, since retrieval is the usual weak point.","ok":false,"why":"Retrieval was correct in every failing run."},{"t":"Monday's temperature change; revert it and close the incident.","ok":false,"mis":"M15","why":"A hypothesis; check whether it explains the 22 runs."},{"t":"The reasoning agent's model.","ok":false,"why":"Its output was correct."}],"takeaway":"The first hop with bad data is the origin."},
-{"id":"D4.1-q12","tag":"D4 · Complex Failure Diagnosis","stem":"After a harness refactor, every second turn of the CVN 79 agent that uses tools fails with HTTP 400 invalid_request_error. The failing requests contain a user message with a text note 'Here are the results:' followed by two tool_result blocks. One of the three tool_use IDs from the previous turn has no matching result. The team suspects the tool schemas.","evidence":["400 on follow-up turns","text before tool_result blocks","missing result for one tool_use"],"ask":"What is the fix?","select":1,"options":[{"t":"Return a tool_result for every tool_use with matching IDs, with tool_result blocks first and any text after them.","ok":true,"why":"Message construction violates the tool-use protocol."},{"t":"Rewrite the tool schemas with stricter types.","ok":false,"why":"Schemas are not the cause."},{"t":"Retry 400s with backoff.","ok":false,"mis":"M1","why":"Deterministic errors fail every time."},{"t":"Switch to a newer model that tolerates the format.","ok":false,"why":"The API enforces the protocol."}],"takeaway":"Deterministic 400s in tool loops are usually message-construction bugs."},
-{"id":"D4.1-q13","tag":"D4 · Complex Failure Diagnosis","stem":"The CVN 79 agent sometimes ends its turn with stop_reason end_turn and empty content right after receiving tool results. The harness appends a user text block 'Continue with the analysis.' immediately after each tool_result block. When the response is empty, the harness resends the same request unchanged, which also returns empty.","evidence":["empty end_turn after tool results","text appended after tool_result","unchanged resend also empty"],"ask":"What should the team change?","select":1,"options":[{"t":"Stop adding text right after tool_result blocks; if a response is still empty, append a continuation prompt in a new user message rather than resending unchanged.","ok":true,"why":"Text after results teaches Claude to end its turn; resending unchanged repeats the outcome."},{"t":"Retry the unchanged request more times.","ok":false,"mis":"M1","why":"The model already decided it was done."},{"t":"Raise max_tokens.","ok":false,"why":"The stop reason is end_turn, not max_tokens."},{"t":"Lower effort to speed up responses.","ok":false,"why":"Unrelated."}],"takeaway":"Empty end_turn after tool results usually comes from text placed after them."},
-{"id":"D4.1-q14","tag":"D4 · Complex Failure Diagnosis","stem":"A web-research step in the CVN 79 agent uses a server tool. Some turns end with stop_reason pause_turn. The harness treats pause_turn as an error, adds a user message saying 'please continue,' and sends without the tools array. Those requests then fail or lose earlier work.","evidence":["pause_turn treated as error","adds user message","drops tools array"],"ask":"What is the correct handling?","select":1,"options":[{"t":"Append the assistant content unchanged, add no new user message, and resend with the same tools (and container ID if present).","ok":true,"why":"That continues the paused server-tool turn per the docs."},{"t":"Retry the original request from scratch.","ok":false,"why":"Loses progress in the turn."},{"t":"Raise max_tokens and resend.","ok":false,"why":"pause_turn is an iteration limit, not an output limit."},{"t":"Disable server tools.","ok":false,"why":"Avoids the feature instead of handling it."}],"takeaway":"pause_turn: send the assistant content back unchanged with the same tools."},
-{"id":"D4.1-q15","tag":"D4 · Complex Failure Diagnosis","stem":"A bug in the CVN 79 agent appears in about 6 of 100 runs: the agent skips the recon_checker step. A developer reran the failing input locally once, saw the checker run, and closed the ticket as 'cannot reproduce' after setting temperature to 0. Stored traces from the failing runs exist.","evidence":["6/100 runs skip checker","one local rerun passed","stored traces exist"],"ask":"What is the right diagnostic approach?","select":1,"options":[{"t":"Measure the failure rate over many runs, replay the stored traces, and slice the rate by version and input type.","ok":true,"why":"Non-deterministic failures need rates and replay, not single reruns."},{"t":"Keep temperature at 0 and close the ticket.","ok":false,"why":"One clean run proves nothing."},{"t":"Add a prompt line insisting the checker always runs.","ok":false,"mis":"M5","why":"Does not diagnose; consider a deterministic gate instead."},{"t":"Switch models and see if it stops.","ok":false,"why":"Changes variables without measurement."}],"takeaway":"Measure rates and replay traces for intermittent failures."},
-{"id":"D4.1-q16","tag":"D4 · Complex Failure Diagnosis","stem":"Refusals on the CVN 79 assistant jumped from 0.3% to 7% after a prompt update that asks the model to include a 'thinking' field in its JSON output. stop_details shows category reasoning_extraction for 95% of the new refusals. A fallback model is configured but does not help these.","evidence":["refusals 0.3% → 7%","95% reasoning_extraction","prompt added 'thinking' field"],"ask":"Which TWO steps are correct?","select":2,"options":[{"t":"Classify refusals by stop_details category before choosing a handler.","ok":true,"why":"Different categories need different handling."},{"t":"Change the prompt to request a short explanation or evidence instead of a 'thinking' field.","ok":true,"why":"reasoning_extraction is fixed in the prompt."},{"t":"Add a second fallback model.","ok":false,"why":"This category has no recommended fallback."},{"t":"Retry refused requests with backoff.","ok":false,"mis":"M1","why":"Refusals are decisions, not transient errors."}],"takeaway":"Classify refusals; reasoning_extraction needs a prompt change."},
-{"id":"D4.1-q17","tag":"D4 · Complex Failure Diagnosis","stem":"Wrong totals appear in 4% of CVN 79 reports. Evidence: the GL extract feeding get_cost_lines double-counts reversed entries in exactly the failing reports; the prompt was edited last week; the model version is unchanged; p95 latency rose 1.1 seconds. The tool and model outputs faithfully reflect the extract.","evidence":["extract double-counts reversals in failing reports","prompt edited last week","latency +1.1 s"],"ask":"Which layer is the origin?","select":1,"options":[{"t":"The data layer: the GL extract feeding the tool.","ok":true,"why":"Only the extract defect matches exactly the failing reports."},{"t":"The prompt edit.","ok":false,"mis":"M15","why":"Recent but does not explain the pattern."},{"t":"The model.","ok":false,"why":"Model output reflects its inputs faithfully."},{"t":"Latency regression.","ok":false,"why":"Unrelated to wrong totals."}],"takeaway":"Origin can be model, harness, tool, or data; follow the evidence."},
-{"id":"D4.2-q11","tag":"D4 · Incident Response","stem":"Thirty minutes after deploying prompt v31 to 100%, the CVN 79 online judge pass rate fell from 0.88 to 0.69, only on v31 traffic. v30 ran three weeks at 0.88. Analysts are escalating. The architect on the bridge proposes a two-day root cause analysis and a redesign of the prompt into modules before changing production.","evidence":["drop only on v31","v30 stable for 3 weeks","proposal: RCA + redesign first"],"ask":"What is the first action?","select":1,"options":[{"t":"Roll back to v30, confirm recovery on the judge metric, then investigate v31 offline.","ok":true,"why":"Mitigate first with a fast, reversible step."},{"t":"Complete the root cause analysis before any change.","ok":false,"why":"Users keep getting worse answers meanwhile."},{"t":"Redesign the prompt into modules.","ok":false,"mis":"M13","why":"Redesign comes after the incident."},{"t":"Patch v31 live with an extra instruction.","ok":false,"why":"Untested change on top of a broken one."}],"takeaway":"When a regression lines up with a release, roll back first."},
-{"id":"D4.2-q12","tag":"D4 · Incident Response","stem":"The correspondence agent emailed a payment history to an external address after reading a malicious PDF. It is 14:10; more contractor letters are queued for processing. The security lead wants to analyze the PDF's injection technique before changing anything, to avoid tipping off the attacker.","evidence":["exfiltration via email tool","letters still queued","proposal: analyze first"],"ask":"What should happen first?","select":1,"options":[{"t":"Disable or allowlist the send-email tool immediately, then analyze.","ok":true,"why":"Stops further exfiltration from queued letters."},{"t":"Analyze the PDF first.","ok":false,"why":"Other queued letters may carry the payload."},{"t":"Add a prompt rule to ignore document instructions.","ok":false,"mis":"M5","why":"The prompt already failed."},{"t":"Alert on external sends going forward.","ok":false,"mis":"M6","why":"Detects, does not stop."}],"takeaway":"Mitigation that stops harm comes before analysis."},
-{"id":"D4.2-q13","tag":"D4 · Incident Response","stem":"An incident where the CVN 79 agent double-posted entries was mitigated by restoring idempotency keys. The draft closeout says 'Root cause fixed; incident closed.' No new tests or alerts were added. A similar incident happened four months ago.","evidence":["mitigated","no new tests or alerts","recurrence history"],"ask":"Which TWO items should be added before closing?","select":2,"options":[{"t":"Regression cases that reproduce the restart-and-replay scenario in the eval or integration suite.","ok":true,"why":"Stops the same failure at the gate next time."},{"t":"A monitor that alerts on duplicate business keys in posted entries.","ok":true,"why":"Catches recurrence early in production."},{"t":"A note blaming the engineer who removed the keys.","ok":false,"why":"Postmortems are blameless."},{"t":"A plan to redesign the posting system next quarter.","ok":false,"why":"May be useful but not what closes the loop."}],"takeaway":"Close incidents with regression cases and monitors."},
-{"id":"D4.2-q14","tag":"D4 · Incident Response","stem":"During a two-hour CVN 79 outage, five engineers each post updates to different stakeholder channels with conflicting estimates. Leadership asks which version is true. The team says it will send a full update once the root cause is known.","evidence":["five sources of updates","conflicting estimates","update promised after RCA"],"ask":"What should the team do?","select":1,"options":[{"t":"Name one incident commander and send updates on a fixed cadence stating impact, mitigation, and next update time.","ok":true,"why":"One voice and a regular rhythm keep stakeholders aligned."},{"t":"Wait for root cause before communicating.","ok":false,"why":"Leaves leaders deciding on rumors."},{"t":"Let each engineer update their own stakeholders.","ok":false,"why":"Creates conflicting information."},{"t":"Post the raw logs to the stakeholder channel.","ok":false,"why":"Not useful communication."}],"takeaway":"One commander, fixed cadence, impact and next update."},
-{"id":"D4.2-q15","tag":"D4 · Incident Response","stem":"A CVN 79 incident shows quality dropped after a model version change, not a prompt change. The previous model version is still available. Canary data from before full rollout shows the regression was visible in a 2% slice but nobody watched it. The team is debating whether to tune prompts for the new model right now.","evidence":["model version change","old version available","regression visible in canary"],"ask":"What is the operator's first move?","select":1,"options":[{"t":"Route traffic back to the previous model version, confirm recovery, then evaluate prompt changes offline.","ok":true,"why":"Mitigate with a known-good version first."},{"t":"Tune prompts in production until quality returns.","ok":false,"why":"Live experimentation on users."},{"t":"Switch to a different model family.","ok":false,"why":"A new untested change."},{"t":"Wait a week for the model to stabilize.","ok":false,"why":"Models do not self-correct; users suffer."}],"takeaway":"Roll back model changes the same way as prompt changes."}
+{
+"id": "D4.1-q11",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "A three-agent CVN 79 pipeline on the first-party API produced wrong asset valuations in 22 of 400 runs this week. A retrieval agent finds the governing FMR passage, a reasoning agent outputs a structured decision that includes the depreciation method, and a drafting agent writes the valuation document. Traces for all 22 failing runs are available. Monday's change raised the drafting agent's temperature from 0.2 to 0.4, and several engineers are convinced that is the cause. The incident lead asks where the failure originates before anyone changes production.",
+"evidence": [
+"retrieval output: correct FMR passage in 22 of 22",
+"reasoning output: correct depreciation method in 22 of 22",
+"drafting output: a different method in 22 of 22",
+"Monday: drafter temperature 0.2 → 0.4"
+],
+"ask": "Where is the origin of the failure?",
+"select": 1,
+"options": [
+{
+"t": "The drafting step, the first hop where data goes wrong; inspect how reasoning output maps into the drafter.",
+"ok": true,
+"why": "Both upstream hops are correct in every failing run, and the drafter's output is wrong in every one. The first hop with bad data is the origin, so the drafter's input mapping and prompt come first."
+},
+{
+"t": "The retrieval agent, since retrieval is the most common weak point in multi-agent pipelines.",
+"ok": false,
+"why": "Retrieval was correct in all 22 failing runs. A base rate does not override direct evidence."
+},
+{
+"t": "Monday's temperature change, so revert it to 0.2 and close the incident once runs look normal.",
+"ok": false,
+"mis": "M15",
+"why": "Temperature is a hypothesis tied to timing. It may contribute, but the drafter's input handling must be checked first, and a revert without diagnosis may hide the bug."
+},
+{
+"t": "The reasoning agent's model, which may be emitting an ambiguous name for the depreciation method.",
+"ok": false,
+"why": "The reasoning output was correct in all 22 failing runs."
+}
+],
+"reasoning": [
+[
+"Walk the trace hop by hop and mark each output correct or wrong.",
+"沿 trace 逐跳检查，把每一步的输出标为正确或错误。"
+],
+[
+"Rule: the origin is the first hop where the data goes wrong.",
+"规则：数据第一次出错的那一跳就是源头。"
+],
+[
+"Act: inspect the drafter's input mapping. The temperature change is a timing coincidence until proven otherwise.",
+"行动：检查 drafter 的输入映射。温度修改在被证实之前只是时间上的巧合。"
+]
+],
+"takeaway": "The first hop with bad data is the origin.",
+"takeawayZh": "数据第一次出错的那一跳就是源头。"
+},
+{
+"id": "D4.1-q12",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "After a harness refactor last night, every second turn of the CVN 79 agent that uses tools fails with HTTP 400 invalid_request_error. First turns succeed. The on-call engineer captures one failing request. The previous assistant turn contained three parallel tool_use blocks. The failing user message begins with a text block, 'Here are the results:', followed by two tool_result blocks. Several engineers suspect the refactor broke the tool schemas, because the schemas were also reformatted. The agent runs on Amazon Bedrock.",
+"evidence": [
+"HTTP 400 on every follow-up turn with tools",
+"previous turn: 3 tool_use blocks",
+"failing message: text block first, then 2 tool_result blocks",
+"tool schemas: reformatted in the same refactor"
+],
+"ask": "What is the fix?",
+"select": 1,
+"options": [
+{
+"t": "Return one tool_result for every tool_use, with matching IDs, and place the tool_result blocks before any text.",
+"ok": true,
+"why": "The message breaks the tool-use protocol in two ways: a missing result and text placed before the results. Both cause deterministic 400s on every follow-up turn."
+},
+{
+"t": "Rewrite the tool schemas with stricter types so the refactored definitions validate cleanly.",
+"ok": false,
+"why": "First turns succeed with the same schemas, so the schemas are not the problem."
+},
+{
+"t": "Retry the failing follow-up turns with exponential backoff until they succeed.",
+"ok": false,
+"mis": "M1",
+"why": "A malformed request fails the same way every time."
+},
+{
+"t": "Switch to a newer model version that tolerates the message format more flexibly.",
+"ok": false,
+"why": "The API enforces the protocol for all models."
+}
+],
+"reasoning": [
+[
+"Classify: deterministic 400s on follow-up turns point to message construction.",
+"分类：后续回合稳定出现 400，指向消息构造问题。"
+],
+[
+"Rule: each tool_use needs a matching tool_result, and results come first in the user message.",
+"规则：每个 tool_use 都要有对应的 tool_result，且结果放在 user 消息最前面。"
+],
+[
+"Act: fix the harness's message builder. Schema reformatting is a distractor.",
+"行动：修复 harness 的消息构造逻辑。schema 重新格式化是干扰信息。"
+]
+],
+"takeaway": "Deterministic 400s in tool loops are usually message-construction bugs.",
+"takeawayZh": "工具循环中稳定出现的 400，通常是消息构造错误。"
+},
+{
+"id": "D4.1-q13",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "The CVN 79 agent sometimes ends its turn with stop_reason end_turn and empty content right after receiving tool results, leaving analysts with a blank answer. This happens on about 4% of tool-using turns. The harness appends a user text block saying 'Continue with the analysis.' immediately after each tool_result block. When a response comes back empty, the harness resends the exact same request, which also returns empty. The model and prompts have not changed in a month, and max_tokens is set well above typical output.",
+"evidence": [
+"empty end_turn after tool results: ~4% of turns",
+"harness appends text right after each tool_result",
+"unchanged resend: also empty",
+"stop_reason: end_turn (not max_tokens)"
+],
+"ask": "What should the team change?",
+"select": 1,
+"options": [
+{
+"t": "Stop adding text right after tool_result blocks, and send a continuation in a new user message if still empty.",
+"ok": true,
+"why": "Text placed right after tool results can teach the model to end its turn. Removing it fixes the cause, and a new continuation message changes the input instead of repeating it."
+},
+{
+"t": "Resend the unchanged request several more times until the model produces content.",
+"ok": false,
+"mis": "M1",
+"why": "The model already decided it was done for this input. The same input tends to give the same result."
+},
+{
+"t": "Raise max_tokens well above typical output so the model has more room to write its analysis.",
+"ok": false,
+"why": "The stop reason is end_turn, not max_tokens, so budget is not the issue."
+},
+{
+"t": "Lower the effort setting so responses come back faster and less often empty.",
+"ok": false,
+"why": "Effort does not address the message pattern that causes empty turns."
+}
+],
+"reasoning": [
+[
+"Read the stop reason: end_turn with empty content right after tool results.",
+"看停止原因：工具结果之后紧接着 end_turn 且内容为空。"
+],
+[
+"Rule: avoid text directly after tool results; when continuing, change the input with a new message.",
+"规则：不要在工具结果后面直接加文字；需要继续时，用新消息改变输入。"
+],
+[
+"Act: remove the appended text and add a continuation message on empty replies.",
+"行动：去掉追加的文字；回复为空时发送继续消息。"
+]
+],
+"takeaway": "Empty end_turn after tool results usually comes from text placed right after them.",
+"takeawayZh": "工具结果后出现空的 end_turn，通常是因为结果后面紧跟着文字。"
+},
+{
+"id": "D4.1-q14",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "A web-research step in the CVN 79 agent uses a server tool to read public budget documents. On long research tasks, some turns end with stop_reason pause_turn. The harness treats pause_turn as an error: it adds a new user message saying 'please continue' and resends the request, and because of a refactor, it now omits the tools array on that resend. Those requests either fail or lose the research already done in the turn. The agent runs on the first-party API, and analysts see incomplete research summaries.",
+"evidence": [
+"pause_turn on ~6% of research turns",
+"harness: adds user message 'please continue'",
+"harness: drops tools array on resend",
+"research summaries incomplete after a pause"
+],
+"ask": "What is the correct handling of pause_turn?",
+"select": 1,
+"options": [
+{
+"t": "Append the assistant content as it is, add no new user message, and resend with the same tools.",
+"ok": true,
+"why": "pause_turn means the server paused a long-running server-tool turn. The documented handling is to send the assistant content back unchanged so the model continues where it stopped."
+},
+{
+"t": "Treat pause_turn as a failure and retry the original request from the beginning.",
+"ok": false,
+"why": "Starting over throws away the work already done in the turn."
+},
+{
+"t": "Raise max_tokens and resend, because the turn ran out of output room.",
+"ok": false,
+"why": "pause_turn is not an output limit. max_tokens has its own stop reason."
+},
+{
+"t": "Disable the server tool and do web research through a client-side tool instead.",
+"ok": false,
+"why": "This avoids the feature instead of handling it correctly."
+}
+],
+"reasoning": [
+[
+"Classify the stop reason: pause_turn is a normal pause in a server-tool turn, not an error.",
+"判断停止原因：pause_turn 是服务端工具回合的正常暂停，不是错误。"
+],
+[
+"Rule: continue by resending the assistant content unchanged with the same tools.",
+"规则：继续时，原样回传助手内容，并保留相同的 tools。"
+],
+[
+"Act: fix the harness branch for pause_turn.",
+"行动：修复 harness 中处理 pause_turn 的分支。"
+]
+],
+"takeaway": "pause_turn: send the assistant content back unchanged with the same tools.",
+"takeawayZh": "pause_turn：原样回传助手内容，保留相同的 tools。"
+},
+{
+"id": "D4.1-q15",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "A bug in the CVN 79 agent appears in about 6 of every 100 runs: the agent skips the recon_checker step and posts a draft without reconciliation. A developer reran one failing input locally once, saw recon_checker run normally, set temperature to 0 for that test, and closed the ticket as 'cannot reproduce.' Stored traces from the last 30 days of production runs exist with step-level spans. The audit team has asked for an explanation of how often this happens and why.",
+"evidence": [
+"checker skipped: ~6% of runs",
+"local rerun at temperature 0: passed once",
+"stored traces: 30 days, step-level",
+"ticket status: closed, cannot reproduce"
+],
+"ask": "What is the right diagnostic approach?",
+"select": 1,
+"options": [
+{
+"t": "Measure the skip rate over many runs, replay stored traces, and compare the rate across versions and input types.",
+"ok": true,
+"why": "A 6% failure cannot be judged from one run. Rates, replay, and slicing turn an intermittent bug into a pattern with a cause."
+},
+{
+"t": "Keep temperature at 0 in production and close the ticket, since the local test passed.",
+"ok": false,
+"why": "One clean run says almost nothing about a 6% failure."
+},
+{
+"t": "Add a prompt line stating that recon_checker must always run before posting.",
+"ok": false,
+"mis": "M5",
+"why": "This does not diagnose the cause. If enforcement is needed, it belongs in the harness."
+},
+{
+"t": "Switch to a different model and watch whether the skips stop happening.",
+"ok": false,
+"why": "This changes variables without measurement and loses the diagnosis."
+}
+],
+"reasoning": [
+[
+"Classify: an intermittent, probabilistic failure.",
+"分类：间歇性、概率性故障。"
+],
+[
+"Rule: measure the rate over many runs and replay traces; single reruns prove nothing.",
+"规则：在大量运行上衡量发生率并回放 trace；单次重跑什么也证明不了。"
+],
+[
+"Act: compute the skip rate, slice it, and find the cohort that drives it.",
+"行动：计算跳过率，切分维度，找到主要来源的分组。"
+]
+],
+"takeaway": "Measure rates and replay traces for intermittent failures.",
+"takeawayZh": "间歇性故障要衡量发生率并回放 trace。"
+},
+{
+"id": "D4.1-q16",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "Refusals on the CVN 79 extraction assistant jumped from 0.3% to 7% after a prompt update that asks the model to include a 'thinking' field in its JSON output for audit purposes. A breakdown of stop_details shows category reasoning_extraction for 95% of the new refusals; the rest are scattered across other categories at their usual rates. A fallback model is configured, but it does not help these requests. The team must restore throughput before Friday's reporting deadline. The extraction runs on the first-party API.",
+"evidence": [
+"refusals: 0.3% → 7% after prompt update",
+"stop_details: 95% reasoning_extraction",
+"fallback model: does not resolve these",
+"other categories: at normal rates"
+],
+"ask": "Which TWO steps are correct? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Classify refusals by stop_details category before choosing how to handle each one.",
+"ok": true,
+"why": "Different refusal categories need different handling, and the category points straight at the cause here."
+},
+{
+"t": "Change the prompt to ask for a short explanation or cited evidence instead of a 'thinking' field.",
+"ok": true,
+"why": "reasoning_extraction is caused by asking for the model's thinking. A prompt change removes the cause."
+},
+{
+"t": "Add a second fallback model from another family so more requests complete.",
+"ok": false,
+"why": "This category has no recommended fallback; it is fixed in the prompt."
+},
+{
+"t": "Retry refused requests with exponential backoff until they go through.",
+"ok": false,
+"mis": "M1",
+"why": "Refusals are decisions about the request, not transient errors."
+}
+],
+"reasoning": [
+[
+"Classify by stop_details: 95% are reasoning_extraction.",
+"按 stop_details 分类：95% 是 reasoning_extraction。"
+],
+[
+"Rule: this category is fixed in the prompt; fallbacks and retries do not help.",
+"规则：这类拒绝靠改 prompt 解决；fallback 和重试都没用。"
+],
+[
+"Act: replace the thinking field with evidence or a short explanation.",
+"行动：把 thinking 字段换成证据或简短说明。"
+]
+],
+"takeaway": "Classify refusals; reasoning_extraction needs a prompt change.",
+"takeawayZh": "先给拒绝分类；reasoning_extraction 需要改 prompt。"
+},
+{
+"id": "D4.1-q17",
+"tag": "D4 · Complex Failure Diagnosis",
+"stem": "Wrong totals appear in 4% of CVN 79 monthly cost reports. The investigation lead collects evidence from several layers. The prompt for the report writer was edited last week to tighten its wording, and some engineers want to revert it. The model version is unchanged. The p95 latency of the reporting agent rose by 1.1 seconds after an infrastructure move. The tool get_cost_lines returns data from a general ledger extract, and the model's outputs faithfully reflect what the tool returned in every failing report.",
+"evidence": [
+"GL extract double-counts reversed entries in exactly the failing reports",
+"prompt edited last week",
+"model version unchanged",
+"p95 latency +1.1 s after infra move"
+],
+"ask": "Which layer is the origin of the wrong totals?",
+"select": 1,
+"options": [
+{
+"t": "The data layer: the general ledger extract that feeds the get_cost_lines tool.",
+"ok": true,
+"why": "Only the extract defect matches exactly the failing reports, and the model faithfully reports what it receives. The origin is upstream of the model."
+},
+{
+"t": "The prompt edit from last week, which may have changed how totals are written.",
+"ok": false,
+"mis": "M15",
+"why": "Recent changes are suspects, not causes. The prompt edit does not explain why exactly these reports fail."
+},
+{
+"t": "The model, which is mishandling arithmetic on large sets of cost lines.",
+"ok": false,
+"why": "The model's output matches its input in every failing report."
+},
+{
+"t": "The latency regression from the infrastructure move, which may truncate results.",
+"ok": false,
+"why": "Latency is unrelated to double-counted reversals."
+}
+],
+"reasoning": [
+[
+"List the layers: model, harness, tool, data.",
+"列出各层：模型、harness、工具、数据。"
+],
+[
+"Rule: follow the evidence to the layer whose defect matches the failing set exactly.",
+"规则：顺着证据，找到缺陷与失败集合完全吻合的那一层。"
+],
+[
+"Act: fix the extract's reversal handling. The prompt edit and latency are distractors.",
+"行动：修复抽取数据中的冲销处理。prompt 修改和延迟都是干扰信息。"
+]
+],
+"takeaway": "Origin can be model, harness, tool, or data; follow the evidence.",
+"takeawayZh": "源头可能在模型、harness、工具或数据；顺着证据找。"
+},
+{
+"id": "D4.2-q11",
+"tag": "D4 · Incident Response",
+"stem": "Thirty minutes after deploying prompt v31 to 100% of CVN 79 assistant traffic, the calibrated online judge's pass rate fell from 0.88 to 0.69, and only on v31 traffic. Prompt v30 ran for three weeks at a steady 0.88. Analysts are escalating wrong answers in the shared channel. On the incident bridge, the architect proposes a two-day root cause analysis, followed by a redesign of the prompt into modular components, before anyone changes production. Rolling back a prompt version takes about five minutes.",
+"evidence": [
+"judge pass rate: 0.88 → 0.69 on v31 only",
+"v30: stable for 3 weeks",
+"rollback time: ~5 minutes",
+"proposal: 2-day RCA, then modular redesign"
+],
+"ask": "What is the first action?",
+"select": 1,
+"options": [
+{
+"t": "Roll back to v30, confirm recovery on the judge metric, then investigate v31 offline.",
+"ok": true,
+"why": "The regression lines up with one reversible change. Rolling back stops user harm within minutes and keeps v31 available for analysis."
+},
+{
+"t": "Complete the root cause analysis before making any change to production traffic.",
+"ok": false,
+"why": "Analysts keep getting wrong answers for two more days while the analysis runs."
+},
+{
+"t": "Redesign the prompt into modular components to prevent this class of failure.",
+"ok": false,
+"mis": "M13",
+"why": "Redesign is the architect's reflex. It is slow and adds new risk during an active incident."
+},
+{
+"t": "Patch v31 live with an extra instruction that targets the most common wrong answers.",
+"ok": false,
+"why": "An untested patch on top of a broken change can make things worse."
+}
+],
+"reasoning": [
+[
+"Classify: a regression correlated with one recent, reversible change.",
+"分类：与一次近期、可回滚的变更相关的回归。"
+],
+[
+"Rule: mitigate first with the fastest reversible step, then analyze.",
+"规则：先用最快的可逆操作止损，再做分析。"
+],
+[
+"Act: roll back, confirm recovery, investigate offline. Redesign comes later, if at all.",
+"行动：回滚，确认恢复，离线调查。重新设计以后再说，也可能不需要。"
+]
+],
+"takeaway": "When a regression lines up with a release, roll back first.",
+"takeawayZh": "回归与某次发布吻合时，先回滚。"
+},
+{
+"id": "D4.2-q12",
+"tag": "D4 · Incident Response",
+"stem": "At 14:00, the CVN 79 correspondence agent emailed a contractor's payment history to an external address after processing a malicious PDF that contained hidden instructions. It is now 14:10. About 60 more contractor letters, from many senders, are queued for the agent this afternoon. The security lead wants to analyze the PDF's injection technique before changing anything, to avoid tipping off the attacker. The agent's send_email tool can currently send to any address. The agent runs inside FM Insight's environment, and the security lead has authority to change its tools.",
+"evidence": [
+"14:00: payment history sent to external address",
+"injection: hidden text in a contractor PDF",
+"queue: ~60 letters pending",
+"send_email: no recipient restrictions"
+],
+"ask": "What should happen first?",
+"select": 1,
+"options": [
+{
+"t": "Disable the send_email tool or restrict it to internal recipients now, then analyze the PDF.",
+"ok": true,
+"why": "Any queued letter may carry the same payload. Removing the outbound path stops further exfiltration immediately; analysis can follow."
+},
+{
+"t": "Analyze the PDF's technique first so the fix addresses exactly how the attack worked.",
+"ok": false,
+"why": "Analysis while the outbound path stays open leaves 60 letters' worth of exposure."
+},
+{
+"t": "Add a prompt rule telling the agent to ignore instructions found inside documents.",
+"ok": false,
+"mis": "M5",
+"why": "The prompt already failed against this injection. A rule is not a control."
+},
+{
+"t": "Add an alert on external email sends so the security team sees any repeat quickly.",
+"ok": false,
+"mis": "M6",
+"why": "An alert reports the next leak; it does not stop it."
+}
+],
+"reasoning": [
+[
+"Classify: an active exfiltration path with more untrusted input queued.",
+"分类：存在活跃的数据外泄路径，且还有更多不可信输入在排队。"
+],
+[
+"Rule: containment that stops ongoing harm comes before analysis.",
+"规则：先止住正在发生的危害，再做分析。"
+],
+[
+"Act: cut the outbound leg now; analyze afterward.",
+"行动：立即切断外发通道；之后再分析。"
+]
+],
+"takeaway": "Mitigation that stops harm comes before analysis.",
+"takeawayZh": "先止损，再分析。"
+},
+{
+"id": "D4.2-q13",
+"tag": "D4 · Incident Response",
+"stem": "An incident in which the CVN 79 posting agent double-posted 900 journal entries after a container restart has been mitigated by restoring idempotency keys, which a refactor had accidentally removed. The draft postmortem closes with 'Root cause fixed; incident closed.' No new tests or alerts were added. A nearly identical incident happened four months ago on another program's agent, and its postmortem also ended at the fix. The reviewer asks what is missing before this postmortem can be approved. Leadership wants recurrence prevented.",
+"evidence": [
+"mitigation: idempotency keys restored",
+"new tests: none",
+"new alerts: none",
+"similar incident 4 months ago"
+],
+"ask": "Which TWO items should be added before closing? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Regression cases that reproduce the restart-and-replay scenario in the integration or eval suite.",
+"ok": true,
+"why": "A test that fails if idempotency is removed again stops this failure at the gate instead of in production."
+},
+{
+"t": "A monitor that alerts on duplicate business keys appearing in posted ledger entries.",
+"ok": true,
+"why": "Detection in production catches recurrence quickly, including causes no test anticipated."
+},
+{
+"t": "A section naming the engineer whose refactor removed the idempotency keys.",
+"ok": false,
+"why": "Postmortems are blameless. Naming an individual discourages reporting and fixes nothing."
+},
+{
+"t": "A plan to redesign the entire posting system on a new framework next quarter.",
+"ok": false,
+"why": "It may be worth discussing, but it does not close the loop on this failure mode."
+}
+],
+"reasoning": [
+[
+"Classify: a repeat incident, so the learning loop is broken.",
+"分类：重复发生的事故，说明学习闭环断了。"
+],
+[
+"Rule: close incidents with a regression test and a production monitor for the failure mode.",
+"规则：结束事故时，为该故障模式补回归测试和生产监控。"
+],
+[
+"Act: add the replay test and a duplicate-key alert; keep the postmortem blameless.",
+"行动：补重放测试和重复键告警；复盘保持不追责。"
+]
+],
+"takeaway": "Close incidents with regression cases and monitors.",
+"takeawayZh": "事故收尾要补回归用例和监控。"
+},
+{
+"id": "D4.2-q14",
+"tag": "D4 · Incident Response",
+"stem": "During a two-hour outage of the CVN 79 assistant, five engineers each posted updates to different stakeholder channels: the program office, the comptroller's staff, and two analyst groups. Their estimates of recovery time ranged from 20 minutes to 'end of day.' A deputy comptroller asks which version is true before deciding whether to delay a briefing. The team responds that it will send a full update once the root cause is known. Engineering work on the fix is going well.",
+"evidence": [
+"update sources: 5 engineers",
+"recovery estimates: 20 min to end of day",
+"leadership decision pending on a briefing",
+"policy: update after root cause is known"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Name one incident commander who sends updates on a fixed schedule with impact, mitigation, and next update time.",
+"ok": true,
+"why": "One voice removes conflicting estimates, and a fixed schedule lets leaders plan even before root cause is known."
+},
+{
+"t": "Wait until root cause is confirmed, then send one complete and accurate update.",
+"ok": false,
+"why": "Leaders must decide now. Silence leaves them choosing between rumors."
+},
+{
+"t": "Let each engineer keep updating the stakeholders they normally work with.",
+"ok": false,
+"why": "This is the pattern that produced five conflicting estimates."
+},
+{
+"t": "Post the raw logs and dashboards to the stakeholder channels so everyone sees the facts.",
+"ok": false,
+"why": "Raw data is not communication. Stakeholders need impact and timing."
+}
+],
+"reasoning": [
+[
+"Classify: a communication failure during an incident, not a technical one.",
+"分类：事故期间的沟通失败，不是技术问题。"
+],
+[
+"Rule: one commander, a fixed cadence, impact and next-update time in every message.",
+"规则：一位指挥官、固定节奏，每条消息都写明影响和下次更新时间。"
+],
+[
+"Act: name an incident commander and start a cadence now.",
+"行动：现在就指定事故指挥官，开始固定节奏更新。"
+]
+],
+"takeaway": "One commander, a fixed cadence, impact and next update.",
+"takeawayZh": "一位指挥官，固定节奏，说明影响和下次更新时间。"
+},
+{
+"id": "D4.2-q15",
+"tag": "D4 · Incident Response",
+"stem": "An incident on the CVN 79 assistant shows answer quality dropped by 12 points after a model version change; no prompt or code changed. The previous model version is still available through the platform. Data from the earlier canary shows the regression was already visible in the 2% canary slice, but nobody was watching that dashboard. Some engineers want to start tuning prompts for the new model right away in production, since the new version is better on public benchmarks. Analysts are using the assistant for quarter-end work this week.",
+"evidence": [
+"quality: -12 points after model change",
+"previous model: still available",
+"regression visible in the 2% canary",
+"quarter-end workload this week"
+],
+"ask": "What is the operator's first move?",
+"select": 1,
+"options": [
+{
+"t": "Route traffic back to the previous model version, confirm recovery, then evaluate prompt changes offline.",
+"ok": true,
+"why": "A known-good version is available and the cause is clear. Reverting stops harm during quarter-end, and tuning can happen safely offline."
+},
+{
+"t": "Tune the prompts in production until quality returns to its previous level.",
+"ok": false,
+"why": "This experiments on analysts during their busiest week."
+},
+{
+"t": "Switch to a different model family that performed well on public benchmarks.",
+"ok": false,
+"why": "A new, untested change during an incident adds risk."
+},
+{
+"t": "Wait about a week to see whether the new model's quality stabilizes on its own.",
+"ok": false,
+"why": "Model behavior does not settle on its own, and analysts bear the cost meanwhile."
+}
+],
+"reasoning": [
+[
+"Classify: a regression from one reversible change, with the old version available.",
+"分类：由一次可逆变更引起的回归，旧版本仍可用。"
+],
+[
+"Rule: roll back model changes the same way as prompt changes; tune offline.",
+"规则：模型变更和 prompt 变更一样回滚；调优放到离线做。"
+],
+[
+"Act: revert, confirm recovery, and fix the canary watch gap.",
+"行动：回滚，确认恢复，并补上 canary 无人监控的漏洞。"
+]
+],
+"takeaway": "Roll back model changes the same way as prompt changes.",
+"takeawayZh": "模型变更与 prompt 变更一样回滚。"
+}
 ]

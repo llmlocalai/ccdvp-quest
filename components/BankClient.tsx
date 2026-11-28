@@ -70,7 +70,9 @@ export default function BankClient({ items }: { items: Item[] }) {
                   {op.mis && MIS[op.mis] && <div className="zh" style={{ fontSize: 12.5 }}>Trap {op.mis} · {MIS[op.mis].name} · {MIS[op.mis].zh}: {MIS[op.mis].truth}</div>}</div>}
               </div>
             ))}
-            {open[i.id] ? <div className="panel" style={{ marginTop: 8, borderColor: 'var(--cyan)' }}><b>Takeaway · 要点：</b> {i.takeaway}</div>
+            {open[i.id] ? <div className="panel" style={{ marginTop: 8, borderColor: 'var(--cyan)' }}>
+              {i.reasoning?.length ? <><div className="kicker">REASONING CHAIN · 推理链</div><ol style={{ margin: '6px 0 10px', paddingLeft: 22 }}>{i.reasoning.map(([en, zh], k) => <li key={k} style={{ marginBottom: 6 }}>{en}<div className="zh" style={{ fontSize: 13 }}>{zh}</div></li>)}</ol></> : null}
+              <b>Takeaway · 要点：</b> {i.takeaway}{i.takeawayZh && <div className="zh">{i.takeawayZh}</div>}</div>
               : <button className="btn ghost" style={{ marginTop: 8 }} onClick={() => { setOpen({ ...open, [i.id]: true }); track('bank-reveal', i.id); }}>Show answer and explanation · 显示答案与解析</button>}
           </div>
         ))}

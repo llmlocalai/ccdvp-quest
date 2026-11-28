@@ -31,16 +31,61 @@
         "The trap is that many retry wrappers only look at the first kind. A refusal arrives as an HTTP 200. If your code says \"no exception, so it worked,\" a refusal or a truncated answer slips through as a success. If your code says \"anything unusual, retry,\" it wastes money on failures a retry cannot fix."
       ],
       "table": {
-        "head": ["Signal", "Where it shows up", "Will a plain retry help?", "Right handling"],
+        "head": [
+          "Signal",
+          "Where it shows up",
+          "Will a plain retry help?",
+          "Right handling"
+        ],
         "rows": [
-          ["429 `rate_limit_error`", "HTTP status", "Yes, after waiting", "Back off, honor `retry-after`, shape load with a queue"],
-          ["529 `overloaded_error`", "HTTP status", "Yes, after waiting", "Back off; open the circuit breaker if it persists"],
-          ["504 `timeout_error`", "HTTP status", "Yes", "Retry; for long requests switch to streaming or batches"],
-          ["400 / 401 / 403 / 404 / 413", "HTTP status", "No, same request fails again", "Fix the request, credentials, path, or size"],
-          ["429 `enforced_spend_limit_reached`", "HTTP status, no `retry-after`", "No, it keeps failing", "Spend cap reached; alert a human, do not retry"],
-          ["`max_tokens`", "200 + stop_reason", "No, same budget truncates again", "Raise the output budget or ask for less"],
-          ["`refusal`", "200 + stop_reason", "No on the same model", "Route to a safety path or a fallback model"],
-          ["`model_context_window_exceeded`", "200 + stop_reason", "No", "Treat as truncated; send a smaller input"]
+          [
+            "429 `rate_limit_error`",
+            "HTTP status",
+            "Yes, after waiting",
+            "Back off, honor `retry-after`, shape load with a queue"
+          ],
+          [
+            "529 `overloaded_error`",
+            "HTTP status",
+            "Yes, after waiting",
+            "Back off; open the circuit breaker if it persists"
+          ],
+          [
+            "504 `timeout_error`",
+            "HTTP status",
+            "Yes",
+            "Retry; for long requests switch to streaming or batches"
+          ],
+          [
+            "400 / 401 / 403 / 404 / 413",
+            "HTTP status",
+            "No, same request fails again",
+            "Fix the request, credentials, path, or size"
+          ],
+          [
+            "429 `enforced_spend_limit_reached`",
+            "HTTP status, no `retry-after`",
+            "No, it keeps failing",
+            "Spend cap reached; alert a human, do not retry"
+          ],
+          [
+            "`max_tokens`",
+            "200 + stop_reason",
+            "No, same budget truncates again",
+            "Raise the output budget or ask for less"
+          ],
+          [
+            "`refusal`",
+            "200 + stop_reason",
+            "No on the same model",
+            "Route to a safety path or a fallback model"
+          ],
+          [
+            "`model_context_window_exceeded`",
+            "200 + stop_reason",
+            "No",
+            "Treat as truncated; send a smaller input"
+          ]
         ]
       },
       "zh": "调用失败有两种完全不同的形态。第一种是 HTTP 错误：429 限流、529 过载、504 超时属于瞬态，稍后重试可能成功；400、401、403、404、413 属于确定性错误，原样重发一定再失败。第二种藏在成功的 200 响应里，要看 stop_reason：max_tokens 是被截断，refusal 是拒绝，model_context_window_exceeded 是上下文满了。很多重试包装器只看第一种，于是拒绝和截断被当成成功漏过去；或者见到异常就重试，把钱浪费在重试修不好的失败上。"
@@ -101,65 +146,407 @@
     }
   ],
   "rules": [
-    { "en": "Classify every failure before handling it: HTTP status and error type for errors, `stop_reason` for 200 responses.", "zh": "处理任何失败前先分类：错误看 HTTP 状态和错误类型，200 响应看 stop_reason。" },
-    { "en": "Back off and retry only transient capacity errors (429, 529, 504), and honor `retry-after`.", "zh": "只对瞬态容量错误（429、529、504）退避重试，并遵守 retry-after。" },
-    { "en": "On `max_tokens`, raise the output budget or ask for less. A same-budget retry truncates again.", "zh": "遇到 max_tokens，提高输出预算或缩小要求；同样预算重试会再次截断。" },
-    { "en": "A refusal is a 200 with `stop_reason: refusal`. Route it to a safety path or a policy-approved fallback model, never a same-model retry loop.", "zh": "拒绝是 200 加 stop_reason: refusal。转安全路径或策略允许的 fallback 模型，不要在同一模型上循环重试。" },
-    { "en": "Never retry 400, 401, 403, 404, 413, or a spend-cap 429. Fix the request or alert a human.", "zh": "400、401、403、404、413 和花费上限 429 都不要重试；修请求或通知人。" },
-    { "en": "Use a circuit breaker plus a degraded answer for sustained failure; restore the primary when it recovers.", "zh": "持续失败时用熔断器加降级回答；主路径恢复后切回。" },
-    { "en": "Before any cross-model, cross-region, or cross-platform failover, check parity for every feature the request uses.", "zh": "跨模型、跨区域、跨平台切换前，逐项核对请求用到的每个功能。" }
+    {
+      "en": "Classify every failure before handling it: HTTP status and error type for errors, `stop_reason` for 200 responses.",
+      "zh": "处理任何失败前先分类：错误看 HTTP 状态和错误类型，200 响应看 stop_reason。"
+    },
+    {
+      "en": "Back off and retry only transient capacity errors (429, 529, 504), and honor `retry-after`.",
+      "zh": "只对瞬态容量错误（429、529、504）退避重试，并遵守 retry-after。"
+    },
+    {
+      "en": "On `max_tokens`, raise the output budget or ask for less. A same-budget retry truncates again.",
+      "zh": "遇到 max_tokens，提高输出预算或缩小要求；同样预算重试会再次截断。"
+    },
+    {
+      "en": "A refusal is a 200 with `stop_reason: refusal`. Route it to a safety path or a policy-approved fallback model, never a same-model retry loop.",
+      "zh": "拒绝是 200 加 stop_reason: refusal。转安全路径或策略允许的 fallback 模型，不要在同一模型上循环重试。"
+    },
+    {
+      "en": "Never retry 400, 401, 403, 404, 413, or a spend-cap 429. Fix the request or alert a human.",
+      "zh": "400、401、403、404、413 和花费上限 429 都不要重试；修请求或通知人。"
+    },
+    {
+      "en": "Use a circuit breaker plus a degraded answer for sustained failure; restore the primary when it recovers.",
+      "zh": "持续失败时用熔断器加降级回答；主路径恢复后切回。"
+    },
+    {
+      "en": "Before any cross-model, cross-region, or cross-platform failover, check parity for every feature the request uses.",
+      "zh": "跨模型、跨区域、跨平台切换前，逐项核对请求用到的每个功能。"
+    }
   ],
   "traps": [
-    { "trap": "Increase the retry count and widen the backoff so more requests eventually succeed.", "move": "Branch on the failure class; retry only the transient ones.", "why": "Truncation and refusal are deterministic, so extra retries only multiply cost and load.", "mis": "M2" },
-    { "trap": "One retry wrapper for every failure, then fall back to a second model.", "move": "Classify first: backoff for 429/529, bigger budget for `max_tokens`, safety path for `refusal`, smaller input for context overflow.", "why": "Each class has a different cause, so it needs a different fix.", "mis": "M1" },
-    { "trap": "The fallback model answers, so route all traffic there permanently.", "move": "Circuit-break temporarily and restore the primary when it is healthy.", "why": "The fallback is a detour, often with lower quality or fewer features.", "mis": "M12" },
-    { "trap": "Fail over to Bedrock because it runs the same Claude model.", "move": "List the features the request uses and confirm each one on Bedrock first.", "why": "Bedrock lacks some first-party features, such as server-side fallback and the Files API.", "mis": "M9" },
-    { "trap": "Treat a 200 response as success.", "move": "Read `stop_reason` on every 200.", "why": "Refusals and truncations arrive as HTTP 200.", "mis": "M1" }
+    {
+      "trap": "Increase the retry count and widen the backoff so more requests eventually succeed.",
+      "move": "Branch on the failure class; retry only the transient ones.",
+      "why": "Truncation and refusal are deterministic, so extra retries only multiply cost and load.",
+      "mis": "M2"
+    },
+    {
+      "trap": "One retry wrapper for every failure, then fall back to a second model.",
+      "move": "Classify first: backoff for 429/529, bigger budget for `max_tokens`, safety path for `refusal`, smaller input for context overflow.",
+      "why": "Each class has a different cause, so it needs a different fix.",
+      "mis": "M1"
+    },
+    {
+      "trap": "The fallback model answers, so route all traffic there permanently.",
+      "move": "Circuit-break temporarily and restore the primary when it is healthy.",
+      "why": "The fallback is a detour, often with lower quality or fewer features.",
+      "mis": "M12"
+    },
+    {
+      "trap": "Fail over to Bedrock because it runs the same Claude model.",
+      "move": "List the features the request uses and confirm each one on Bedrock first.",
+      "why": "Bedrock lacks some first-party features, such as server-side fallback and the Files API.",
+      "mis": "M9"
+    },
+    {
+      "trap": "Treat a 200 response as success.",
+      "move": "Read `stop_reason` on every 200.",
+      "why": "Refusals and truncations arrive as HTTP 200.",
+      "mis": "M1"
+    }
   ],
-  "cues": ["three stop conditions in one retry path", "cost spike after a model update", "fallback answers are shorter than expected", "fallback returns 200 but fails validation", "retry storm during a traffic burst", "429 with no retry-after"],
+  "cues": [
+    "three stop conditions in one retry path",
+    "cost spike after a model update",
+    "fallback answers are shorter than expected",
+    "fallback returns 200 but fails validation",
+    "retry storm during a traffic burst",
+    "429 with no retry-after"
+  ],
   "scene": {
     "title": "Failure-aware call wrapper",
     "nodes": [
-      { "id": "agent", "x": 110, "y": 270, "label": "CVN 79 agent", "sub": "harness loop", "kind": "box" },
-      { "id": "wrap", "x": 330, "y": 270, "label": "Call wrapper", "sub": "one function", "kind": "box" },
-      { "id": "api", "x": 560, "y": 90, "label": "Claude API", "sub": "Messages", "kind": "model" },
-      { "id": "cls", "x": 560, "y": 270, "w": 170, "label": "Classify", "sub": "status · stop_reason", "kind": "gate" },
-      { "id": "back", "x": 840, "y": 70, "w": 190, "label": "Backoff + retry", "sub": "429 · 529 · 504", "kind": "tool" },
-      { "id": "budget", "x": 840, "y": 175, "w": 190, "label": "Raise budget", "sub": "max_tokens", "kind": "tool" },
-      { "id": "safe", "x": 840, "y": 280, "w": 190, "label": "Safety path", "sub": "refusal", "kind": "tool" },
-      { "id": "shrink", "x": 840, "y": 385, "w": 190, "label": "Shrink input", "sub": "context exceeded", "kind": "tool" },
-      { "id": "alert", "x": 840, "y": 490, "w": 190, "label": "Alert, no retry", "sub": "400 · 403 · spend cap", "kind": "alert" },
-      { "id": "cb", "x": 330, "y": 470, "w": 170, "label": "Circuit breaker", "sub": "cool-down", "kind": "gate" },
-      { "id": "fb", "x": 560, "y": 470, "w": 170, "label": "Fallback route", "sub": "parity checked", "kind": "cloud" },
-      { "id": "loop", "x": 330, "y": 90, "w": 170, "label": "Blind retry ×5", "sub": "old wrapper", "kind": "alert" }
+      {
+        "id": "agent",
+        "x": 110,
+        "y": 270,
+        "label": "CVN 79 agent",
+        "sub": "harness loop",
+        "kind": "box"
+      },
+      {
+        "id": "wrap",
+        "x": 330,
+        "y": 270,
+        "label": "Call wrapper",
+        "sub": "one function",
+        "kind": "box"
+      },
+      {
+        "id": "api",
+        "x": 560,
+        "y": 90,
+        "label": "Claude API",
+        "sub": "Messages",
+        "kind": "model"
+      },
+      {
+        "id": "cls",
+        "x": 560,
+        "y": 270,
+        "w": 170,
+        "label": "Classify",
+        "sub": "status · stop_reason",
+        "kind": "gate"
+      },
+      {
+        "id": "back",
+        "x": 840,
+        "y": 70,
+        "w": 190,
+        "label": "Backoff + retry",
+        "sub": "429 · 529 · 504",
+        "kind": "tool"
+      },
+      {
+        "id": "budget",
+        "x": 840,
+        "y": 175,
+        "w": 190,
+        "label": "Raise budget",
+        "sub": "max_tokens",
+        "kind": "tool"
+      },
+      {
+        "id": "safe",
+        "x": 840,
+        "y": 280,
+        "w": 190,
+        "label": "Safety path",
+        "sub": "refusal",
+        "kind": "tool"
+      },
+      {
+        "id": "shrink",
+        "x": 840,
+        "y": 385,
+        "w": 190,
+        "label": "Shrink input",
+        "sub": "context exceeded",
+        "kind": "tool"
+      },
+      {
+        "id": "alert",
+        "x": 840,
+        "y": 490,
+        "w": 190,
+        "label": "Alert, no retry",
+        "sub": "400 · 403 · spend cap",
+        "kind": "alert"
+      },
+      {
+        "id": "cb",
+        "x": 330,
+        "y": 470,
+        "w": 170,
+        "label": "Circuit breaker",
+        "sub": "cool-down",
+        "kind": "gate"
+      },
+      {
+        "id": "fb",
+        "x": 560,
+        "y": 470,
+        "w": 170,
+        "label": "Fallback route",
+        "sub": "parity checked",
+        "kind": "cloud"
+      },
+      {
+        "id": "loop",
+        "x": 330,
+        "y": 90,
+        "w": 170,
+        "label": "Blind retry ×5",
+        "sub": "old wrapper",
+        "kind": "alert"
+      }
     ],
     "edges": [
-      { "id": "e1", "from": "agent", "to": "wrap", "label": "request" },
-      { "id": "e2", "from": "wrap", "to": "api" },
-      { "id": "eloop", "from": "loop", "to": "api", "label": "same request", "dashed": true },
-      { "id": "e3", "from": "api", "to": "cls", "label": "response" },
-      { "id": "e4", "from": "cls", "to": "back" },
-      { "id": "e5", "from": "cls", "to": "budget" },
-      { "id": "e6", "from": "cls", "to": "safe" },
-      { "id": "e7", "from": "cls", "to": "shrink" },
-      { "id": "e8", "from": "cls", "to": "alert" },
-      { "id": "e9", "from": "back", "to": "cb", "label": "sustained", "curve": -120, "dashed": true },
-      { "id": "e10", "from": "cb", "to": "fb", "label": "temporary" },
-      { "id": "e11", "from": "fb", "to": "agent", "label": "degraded answer", "dashed": true, "curve": 60 }
+      {
+        "id": "e1",
+        "from": "agent",
+        "to": "wrap",
+        "label": "request"
+      },
+      {
+        "id": "e2",
+        "from": "wrap",
+        "to": "api"
+      },
+      {
+        "id": "eloop",
+        "from": "loop",
+        "to": "api",
+        "label": "same request",
+        "dashed": true
+      },
+      {
+        "id": "e3",
+        "from": "api",
+        "to": "cls",
+        "label": "response"
+      },
+      {
+        "id": "e4",
+        "from": "cls",
+        "to": "back"
+      },
+      {
+        "id": "e5",
+        "from": "cls",
+        "to": "budget"
+      },
+      {
+        "id": "e6",
+        "from": "cls",
+        "to": "safe"
+      },
+      {
+        "id": "e7",
+        "from": "cls",
+        "to": "shrink"
+      },
+      {
+        "id": "e8",
+        "from": "cls",
+        "to": "alert"
+      },
+      {
+        "id": "e9",
+        "from": "back",
+        "to": "cb",
+        "label": "sustained",
+        "curve": -120,
+        "dashed": true
+      },
+      {
+        "id": "e10",
+        "from": "cb",
+        "to": "fb",
+        "label": "temporary"
+      },
+      {
+        "id": "e11",
+        "from": "fb",
+        "to": "agent",
+        "label": "degraded answer",
+        "dashed": true,
+        "curve": 60
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["agent", "wrap", "api", "e1", "e2"], "hi": ["agent"], "caption": "Nightly mapping run" },
-      { "line": 2, "show": ["loop", "eloop"], "bad": ["loop"], "hi": ["eloop"], "caption": "Old wrapper: retry everything" },
-      { "line": 4, "warn": ["api"], "caption": "Three failure classes at once" },
-      { "line": 6, "strike": ["loop", "eloop"], "show": ["cls", "e3"], "hi": ["cls", "e3"], "caption": "New first step: classify" },
-      { "line": 8, "show": ["back", "e4"], "hi": ["back", "e4"], "caption": "Transient: back off" },
-      { "line": 10, "show": ["budget", "e5"], "hi": ["budget", "e5"], "caption": "max_tokens: bigger budget" },
-      { "line": 12, "show": ["safe", "e6"], "hi": ["safe", "e6"], "caption": "Refusal: safety path" },
-      { "line": 14, "show": ["shrink", "e7"], "hi": ["shrink", "e7"], "caption": "Context overflow: shrink" },
-      { "line": 15, "show": ["alert", "e8"], "warn": ["alert", "e8"], "caption": "Deterministic: alert" },
-      { "line": 17, "show": ["cb", "e9"], "hi": ["cb", "e9"], "caption": "Sustained: open the breaker" },
-      { "line": 19, "show": ["fb", "e10", "e11"], "hi": ["fb", "e10"], "caption": "Fallback only with parity" },
-      { "line": 21, "ok": ["cls", "back", "budget", "safe", "shrink", "cb", "fb"], "caption": "Classify, then route" }
+      {
+        "line": 0,
+        "show": [
+          "agent",
+          "wrap",
+          "api",
+          "e1",
+          "e2"
+        ],
+        "hi": [
+          "agent"
+        ],
+        "caption": "Nightly mapping run"
+      },
+      {
+        "line": 2,
+        "show": [
+          "loop",
+          "eloop"
+        ],
+        "bad": [
+          "loop"
+        ],
+        "hi": [
+          "eloop"
+        ],
+        "caption": "Old wrapper: retry everything"
+      },
+      {
+        "line": 4,
+        "warn": [
+          "api"
+        ],
+        "caption": "Three failure classes at once"
+      },
+      {
+        "line": 6,
+        "strike": [
+          "loop",
+          "eloop"
+        ],
+        "show": [
+          "cls",
+          "e3"
+        ],
+        "hi": [
+          "cls",
+          "e3"
+        ],
+        "caption": "New first step: classify"
+      },
+      {
+        "line": 8,
+        "show": [
+          "back",
+          "e4"
+        ],
+        "hi": [
+          "back",
+          "e4"
+        ],
+        "caption": "Transient: back off"
+      },
+      {
+        "line": 10,
+        "show": [
+          "budget",
+          "e5"
+        ],
+        "hi": [
+          "budget",
+          "e5"
+        ],
+        "caption": "max_tokens: bigger budget"
+      },
+      {
+        "line": 12,
+        "show": [
+          "safe",
+          "e6"
+        ],
+        "hi": [
+          "safe",
+          "e6"
+        ],
+        "caption": "Refusal: safety path"
+      },
+      {
+        "line": 14,
+        "show": [
+          "shrink",
+          "e7"
+        ],
+        "hi": [
+          "shrink",
+          "e7"
+        ],
+        "caption": "Context overflow: shrink"
+      },
+      {
+        "line": 15,
+        "show": [
+          "alert",
+          "e8"
+        ],
+        "warn": [
+          "alert",
+          "e8"
+        ],
+        "caption": "Deterministic: alert"
+      },
+      {
+        "line": 17,
+        "show": [
+          "cb",
+          "e9"
+        ],
+        "hi": [
+          "cb",
+          "e9"
+        ],
+        "caption": "Sustained: open the breaker"
+      },
+      {
+        "line": 19,
+        "show": [
+          "fb",
+          "e10",
+          "e11"
+        ],
+        "hi": [
+          "fb",
+          "e10"
+        ],
+        "caption": "Fallback only with parity"
+      },
+      {
+        "line": 21,
+        "ok": [
+          "cls",
+          "back",
+          "budget",
+          "safe",
+          "shrink",
+          "cb",
+          "fb"
+        ],
+        "caption": "Classify, then route"
+      }
     ]
   },
   "narration": [
@@ -211,94 +598,309 @@
     "看到对所有失败加重试、或永久切到 fallback 的选项，直接排除。找出按失败类别分别处理的那个选项。"
   ],
   "cards": [
-    { "q": "A response comes back HTTP 200 with `stop_reason: refusal`. Is it a success for your retry logic?", "a": "No. It is a policy decision by the model. Route it to a safety path or a policy-approved fallback model. Do not retry the same model.", "zh": "不是成功。是模型的策略决定，转安全路径或允许的 fallback 模型，不在同一模型重试。" },
-    { "q": "Which HTTP errors should get backoff and retry?", "a": "429 `rate_limit_error`, 529 `overloaded_error`, and 504 `timeout_error`. Honor `retry-after`. Not 400, 401, 403, 404, 413, or a spend-cap 429.", "zh": "429、529、504 退避重试；400、401、403、404、413 和花费上限 429 不重试。" },
-    { "q": "Why does retrying a `max_tokens` stop with the same parameters fail?", "a": "Truncation is deterministic: the same budget cuts off the same answer. Raise `max_tokens` or ask for less.", "zh": "截断是确定性的，同样预算会同样截断。提高 max_tokens 或缩小要求。" },
-    { "q": "What does a circuit breaker add beyond retries?", "a": "It stops calling a failing dependency for a cool-down, serves a degraded answer, then probes and restores the primary. It makes failover temporary.", "zh": "冷却期内停止调用、提供降级回答、探测后恢复主路径，让切换成为临时的。" },
-    { "q": "Your fallback to Bedrock returns 200 but the output fails validation. First suspect?", "a": "Feature parity. The request uses a feature the target platform does not support.", "zh": "功能对等问题：请求用到了目标平台不支持的功能。" },
-    { "q": "How many times do the official SDKs retry 429 and 5xx by default?", "a": "Twice (`max_retries`). Do not stack blind retries on top; add classification the SDK cannot do.", "zh": "默认两次。不要在上面叠加盲目重试，要补 SDK 做不到的分类。" }
+    {
+      "q": "A response comes back HTTP 200 with `stop_reason: refusal`. Is it a success for your retry logic?",
+      "a": "No. It is a policy decision by the model. Route it to a safety path or a policy-approved fallback model. Do not retry the same model.",
+      "zh": "不是成功。是模型的策略决定，转安全路径或允许的 fallback 模型，不在同一模型重试。"
+    },
+    {
+      "q": "Which HTTP errors should get backoff and retry?",
+      "a": "429 `rate_limit_error`, 529 `overloaded_error`, and 504 `timeout_error`. Honor `retry-after`. Not 400, 401, 403, 404, 413, or a spend-cap 429.",
+      "zh": "429、529、504 退避重试；400、401、403、404、413 和花费上限 429 不重试。"
+    },
+    {
+      "q": "Why does retrying a `max_tokens` stop with the same parameters fail?",
+      "a": "Truncation is deterministic: the same budget cuts off the same answer. Raise `max_tokens` or ask for less.",
+      "zh": "截断是确定性的，同样预算会同样截断。提高 max_tokens 或缩小要求。"
+    },
+    {
+      "q": "What does a circuit breaker add beyond retries?",
+      "a": "It stops calling a failing dependency for a cool-down, serves a degraded answer, then probes and restores the primary. It makes failover temporary.",
+      "zh": "冷却期内停止调用、提供降级回答、探测后恢复主路径，让切换成为临时的。"
+    },
+    {
+      "q": "Your fallback to Bedrock returns 200 but the output fails validation. First suspect?",
+      "a": "Feature parity. The request uses a feature the target platform does not support.",
+      "zh": "功能对等问题：请求用到了目标平台不支持的功能。"
+    },
+    {
+      "q": "How many times do the official SDKs retry 429 and 5xx by default?",
+      "a": "Twice (`max_retries`). Do not stack blind retries on top; add classification the SDK cannot do.",
+      "zh": "默认两次。不要在上面叠加盲目重试，要补 SDK 做不到的分类。"
+    }
   ],
   "items": [
     {
       "id": "D2.1-q1",
       "tag": "D2 · Reliability Engineering",
-      "stem": "The CVN 79 cost capture agent calls the first-party Claude API through a wrapper that retries any failed call five times with exponential backoff, then sends it to a smaller fallback model. After a prompt update that asks for fuller rationale on each contract line, nightly cost rises 2.8x and 14% of morning reconciliations fail validation. The SLO is 99% of lines mapped by 06:00. The platform team also reports that a database index was rebuilt the same evening.",
-      "evidence": ["traces: 61% of retried calls ended stop_reason=max_tokens on every attempt, primary and fallback", "traces: 7% of retried calls ended stop_reason=refusal, 5/5 attempts", "traces: 32% were 429 rate_limit_error that succeeded on attempt 2 or 3", "db: get_cost_lines p95 latency unchanged after index rebuild"],
+      "stem": "The CVN 79 cost capture agent calls the first-party Claude API through a wrapper that retries any failed call five times with exponential backoff, then sends it to a smaller fallback model. After a prompt update that asks for fuller rationale on each contract line, nightly cost rises 2.8x and 14% of morning reconciliations fail validation. The SLO is 99% of lines mapped by 06:00. The platform team also reports that a database index was rebuilt the same evening. About 300 analysts use the tool.",
+      "evidence": [
+        "traces: 61% of retried calls ended stop_reason=max_tokens on every attempt, primary and fallback",
+        "traces: 7% of retried calls ended stop_reason=refusal, 5/5 attempts",
+        "traces: 32% were 429 rate_limit_error that succeeded on attempt 2 or 3",
+        "db: get_cost_lines p95 latency unchanged after index rebuild"
+      ],
       "ask": "Which change most directly restores reliability within the SLO?",
       "select": 1,
       "pattern": "P1",
       "options": [
-        { "t": "Branch on the failure class: back off only on 429, raise the output budget on max_tokens stops, and send refusals to the safety path.", "ok": true, "why": "The evidence shows three classes. Only the 429s benefit from backoff. The max_tokens stops are caused by the longer rationale and need a bigger budget; refusals need their own path. This removes the waste and the bad fallback answers." },
-        { "t": "Increase retries to eight and widen the backoff window so more of the failing lines succeed before the 06:00 deadline.", "ok": false, "mis": "M2", "why": "Truncation and refusal fail identically on every attempt, so more retries multiply the 2.8x cost without fixing them." },
-        { "t": "Route all mapping traffic to the fallback model permanently, since it is cheaper and answers the retried requests.", "ok": false, "mis": "M12", "why": "The fallback also truncates on max_tokens, and a permanent detour lowers quality. It treats a classification problem as a model problem." },
-        { "t": "Roll back the database index rebuild, since it is the other change made the same evening as the regression.", "ok": false, "mis": "M15", "why": "get_cost_lines latency is unchanged, so the index explains none of the failures. The traces point at stop reasons, not the database." }
+        {
+          "t": "Branch on the failure class: back off only on 429, raise the output budget on max_tokens stops, and send refusals to the safety path.",
+          "ok": true,
+          "why": "The evidence shows three classes. Only the 429s benefit from backoff. The max_tokens stops are caused by the longer rationale and need a bigger budget; refusals need their own path. This removes the waste and the bad fallback answers."
+        },
+        {
+          "t": "Increase retries to eight and widen the backoff window so more of the failing lines succeed before the 06:00 deadline.",
+          "ok": false,
+          "mis": "M2",
+          "why": "Truncation and refusal fail identically on every attempt, so more retries multiply the 2.8x cost without fixing them."
+        },
+        {
+          "t": "Route all mapping traffic to the fallback model permanently, since it is cheaper and answers the retried requests.",
+          "ok": false,
+          "mis": "M12",
+          "why": "The fallback also truncates on max_tokens, and a permanent detour lowers quality. It treats a classification problem as a model problem."
+        },
+        {
+          "t": "Roll back the database index rebuild, since it is the other change made the same evening as the regression.",
+          "ok": false,
+          "mis": "M15",
+          "why": "get_cost_lines latency is unchanged, so the index explains none of the failures. The traces point at stop reasons, not the database."
+        }
       ],
-      "takeaway": "Count the classes in the evidence first. The fix that routes each class differently beats any fix that changes the retry count or the model."
+      "takeaway": "Count the classes in the evidence first. The fix that routes each class differently beats any fix that changes the retry count or the model.",
+      "reasoning": [
+        [
+          "Count the failure classes in the evidence: max_tokens, refusal, 429.",
+          "数一下证据里的失败类别：max_tokens、refusal、429。"
+        ],
+        [
+          "Rule: each class gets its own handler; only 429s are retried with backoff.",
+          "规则：每类失败各有处理方式；只有 429 才退避重试。"
+        ],
+        [
+          "Act: branch the wrapper by class instead of changing retry counts or models.",
+          "行动：按类别给包装层分支，而不是改重试次数或换模型。"
+        ]
+      ],
+      "takeawayZh": "先数清证据里的失败类别。按类别分流的修复，胜过任何改重试次数或换模型的修复。"
     },
     {
       "id": "D2.1-q2",
       "tag": "D2 · Reliability Engineering",
       "stem": "FM Insight runs the CVN 79 agent on the first-party API with a failover route to the same Claude model on Amazon Bedrock. During a regional capacity event the wrapper fails over automatically. Requests on the Bedrock route return HTTP 200, but 30% of results are rejected by recon_checker as incomplete, and cost per line on that route is higher than expected. The primary request uses server-side fallback via the `fallbacks` parameter, uploads contract PDFs once through the Files API and references them by file ID, and relies on automatic prompt caching.",
-      "evidence": ["bedrock route: HTTP 200, no error spans", "recon_checker: 30% incomplete on bedrock route, 0.4% on primary", "usage on bedrock route: cache_read_input_tokens = 0 on every call", "on-call note: 'same model, same API, should be identical'"],
+      "evidence": [
+        "bedrock route: HTTP 200, no error spans",
+        "recon_checker: 30% incomplete on bedrock route, 0.4% on primary",
+        "usage on bedrock route: cache_read_input_tokens = 0 on every call",
+        "on-call note: 'same model, same API, should be identical'"
+      ],
       "ask": "Which TWO actions should the team take before relying on this failover path again?",
       "select": 2,
       "pattern": "P1",
       "options": [
-        { "t": "Inventory every feature the request uses and confirm each one on Bedrock, adding a parity check to the failover decision.", "ok": true, "why": "The 200s with bad output mean a feature was silently unavailable. Parity is feature by feature, so check before routing." },
-        { "t": "Replace Files API references and server-side fallback on the Bedrock route with supported alternatives, such as inline documents and client-side fallback.", "ok": true, "why": "Bedrock lacks the Files API and server-side fallback, which explains incomplete results. Supported equivalents restore correctness." },
-        { "t": "Raise max_tokens on the Bedrock route, since incomplete outputs usually mean the answer was truncated.", "ok": false, "why": "No max_tokens stops are reported. The evidence points to missing features, not truncation. This is classifying by guess." },
-        { "t": "Accept the on-call note and route all traffic to Bedrock until the primary region fully stabilizes.", "ok": false, "mis": "M9", "why": "Same model does not mean same features. Sending everything there spreads the 30% failure rate to all traffic." }
+        {
+          "t": "Inventory every feature the request uses and confirm each one on Bedrock, adding a parity check to the failover decision.",
+          "ok": true,
+          "why": "The 200s with bad output mean a feature was silently unavailable. Parity is feature by feature, so check before routing."
+        },
+        {
+          "t": "Replace Files API references and server-side fallback on the Bedrock route with supported alternatives, such as inline documents and client-side fallback.",
+          "ok": true,
+          "why": "Bedrock lacks the Files API and server-side fallback, which explains incomplete results. Supported equivalents restore correctness."
+        },
+        {
+          "t": "Raise max_tokens on the Bedrock route, since incomplete outputs usually mean the answer was truncated.",
+          "ok": false,
+          "why": "No max_tokens stops are reported. The evidence points to missing features, not truncation. This is classifying by guess."
+        },
+        {
+          "t": "Accept the on-call note and route all traffic to Bedrock until the primary region fully stabilizes.",
+          "ok": false,
+          "mis": "M9",
+          "why": "Same model does not mean same features. Sending everything there spreads the 30% failure rate to all traffic."
+        }
       ],
-      "takeaway": "A failover that returns 200 with wrong output is a parity failure. Check features per platform before you route."
+      "takeaway": "A failover that returns 200 with wrong output is a parity failure. Check features per platform before you route.",
+      "reasoning": [
+        [
+          "Classify: a silent failover failure, with HTTP 200 and wrong output.",
+          "分类：无声的故障切换失败：HTTP 200，但输出错误。"
+        ],
+        [
+          "Rule: check every feature the request uses on each platform before routing to it.",
+          "规则：路由前逐项核实请求用到的每个功能在该平台是否可用。"
+        ],
+        [
+          "Act: parity inventory plus supported alternatives on the failover route.",
+          "行动：做功能对照清单，并在备用路由上换用受支持的替代方案。"
+        ]
+      ],
+      "takeawayZh": "返回 200 但输出错误的故障切换是功能差异问题。路由前按平台核对功能。"
     },
     {
       "id": "D2.1-q3",
       "tag": "D2 · Reliability Engineering",
-      "stem": "At 03:40 the CVN 79 agent's API calls start failing with HTTP 429 across all workers. The wrapper retries with exponential backoff and jitter, honoring retry-after when present. After 25 minutes nothing has succeeded and the job is still retrying. Finance has asked for no cost surprises this quarter, and the morning report is due at 06:00. The dashboard also shows that a new tenant was added to the shared workspace yesterday.",
-      "evidence": ["errors: 429, error type enforced_spend_limit_reached, 100% of failures", "headers: no retry-after on any 429", "workspace: new tenant onboarded 2026-11-26, traffic +6%", "retries attempted: 4,210 in 25 minutes"],
+      "stem": "At 03:40 the CVN 79 agent's API calls start failing with HTTP 429 across all workers. The wrapper retries with exponential backoff and jitter, honoring retry-after when present. After 25 minutes nothing has succeeded and the job is still retrying. Finance has asked for no cost surprises this quarter, and the morning report is due at 06:00. The dashboard also shows that a new tenant was added to the shared workspace yesterday. The batch serves the CVN 79 monthly report, which is due tomorrow, and the platform runs on the first-party API.",
+      "evidence": [
+        "errors: 429, error type enforced_spend_limit_reached, 100% of failures",
+        "headers: no retry-after on any 429",
+        "workspace: new tenant onboarded 2026-11-26, traffic +6%",
+        "retries attempted: 4,210 in 25 minutes"
+      ],
       "ask": "What should the wrapper do first?",
       "select": 1,
       "pattern": "P1",
       "options": [
-        { "t": "Stop retrying this error class, alert a human about the spend limit, and mark the affected lines deferred for the report.", "ok": true, "why": "A spend-cap 429 has no retry-after and keeps failing until access resumes. Retrying cannot succeed; a human must act on the limit. Deferring is the honest degraded answer." },
-        { "t": "Widen the maximum backoff to 10 minutes so the retries stop overloading the API while waiting for capacity to return.", "ok": false, "mis": "M2", "why": "This is not a capacity problem. The spend cap does not clear with time inside the window; slower retries still fail." },
-        { "t": "Fail over to the Bedrock route, which has its own capacity and will let the job finish before 06:00.", "ok": false, "why": "Moving spend to another platform to dodge a deliberate spend limit is the cost surprise finance asked to avoid, and it skips the parity check." },
-        { "t": "Throttle the new tenant's traffic at the gateway, since it was added yesterday and raised traffic by 6%.", "ok": false, "mis": "M15", "why": "A 6% traffic rise does not explain a 100% failure rate with a spend-limit error type. Per-tenant quotas are good practice but not the first move here." }
+        {
+          "t": "Stop retrying this error class, alert a human about the spend limit, and mark the affected lines deferred for the report.",
+          "ok": true,
+          "why": "A spend-cap 429 has no retry-after and keeps failing until access resumes. Retrying cannot succeed; a human must act on the limit. Deferring is the honest degraded answer."
+        },
+        {
+          "t": "Widen the maximum backoff to 10 minutes so the retries stop overloading the API while waiting for capacity to return.",
+          "ok": false,
+          "mis": "M2",
+          "why": "This is not a capacity problem. The spend cap does not clear with time inside the window; slower retries still fail."
+        },
+        {
+          "t": "Fail over to the Bedrock route, which has its own capacity and will let the job finish before 06:00.",
+          "ok": false,
+          "why": "Moving spend to another platform to dodge a deliberate spend limit is the cost surprise finance asked to avoid, and it skips the parity check."
+        },
+        {
+          "t": "Throttle the new tenant's traffic at the gateway, since it was added yesterday and raised traffic by 6%.",
+          "ok": false,
+          "mis": "M15",
+          "why": "A 6% traffic rise does not explain a 100% failure rate with a spend-limit error type. Per-tenant quotas are good practice but not the first move here."
+        }
       ],
-      "takeaway": "Read the error type, not just the status code. A spend-cap 429 is deterministic: alert, do not retry."
+      "takeaway": "Read the error type, not just the status code. A spend-cap 429 is deterministic: alert, do not retry.",
+      "reasoning": [
+        [
+          "Read the error type: enforced_spend_limit_reached, with no retry-after.",
+          "读错误类型：enforced_spend_limit_reached，没有 retry-after。"
+        ],
+        [
+          "Rule: a spend-cap 429 is deterministic; alert a human, do not retry.",
+          "规则：消费上限导致的 429 是确定性的；通知人工，不要重试。"
+        ],
+        [
+          "Act: stop retries, alert, defer affected lines. The new tenant is a distractor.",
+          "行动：停止重试，告警，延后受影响的条目。新租户是干扰信息。"
+        ]
+      ],
+      "takeawayZh": "看错误类型，不只看状态码。消费上限的 429 是确定性的：告警，不要重试。"
     },
     {
       "id": "D2.1-q4",
       "tag": "D2 · Reliability Engineering",
       "stem": "The CVN 79 agent serves analysts during business hours with an SLO of 99.5% of requests answered within 20 seconds. For eight minutes the primary model returns intermittent 529 overloaded_error responses. The team's retry policy is correct and classified, but each stuck request still burns its full retry budget before the user sees anything, and p95 latency rises to 48 seconds. A fallback route to a smaller Claude model with verified feature parity exists. Last month a similar event lasted 40 minutes.",
-      "evidence": ["errors: 529 overloaded_error, 38% of calls, fluctuating", "p95 latency: 48 s (SLO 20 s)", "fallback route: parity check passed, quality score 0.91 vs 0.95 primary"],
+      "evidence": [
+        "errors: 529 overloaded_error, 38% of calls, fluctuating",
+        "p95 latency: 48 s (SLO 20 s)",
+        "fallback route: parity check passed, quality score 0.91 vs 0.95 primary"
+      ],
       "ask": "Which design best keeps the SLO through events like this?",
       "select": 1,
       "pattern": "P1",
       "options": [
-        { "t": "Add a circuit breaker that opens on a sustained 529 rate, serves the fallback route during a cool-down, and probes to restore the primary.", "ok": true, "why": "The breaker stops waiting on a struggling dependency, keeps latency inside the SLO with a parity-checked degraded route, and returns to the primary automatically." },
-        { "t": "Move all analyst traffic to the smaller model permanently, since its quality score is close to the primary's.", "ok": false, "mis": "M12", "why": "A permanent detour gives up quality for every request to solve an occasional event. The breaker makes the detour temporary." },
-        { "t": "Increase the retry count on 529 so that more requests eventually reach the primary model during the overload window.", "ok": false, "mis": "M2", "why": "More retries make each stuck request slower, which is exactly what pushed p95 to 48 seconds." },
-        { "t": "Disable retries on 529 and return the error to the analyst immediately so failures become visible.", "ok": false, "why": "This trades latency for a 38% error rate. It surfaces failure instead of handling it, when a safe fallback exists." }
+        {
+          "t": "Add a circuit breaker that opens on a sustained 529 rate, serves the fallback route during a cool-down, and probes to restore the primary.",
+          "ok": true,
+          "why": "The breaker stops waiting on a struggling dependency, keeps latency inside the SLO with a parity-checked degraded route, and returns to the primary automatically."
+        },
+        {
+          "t": "Move all analyst traffic to the smaller model permanently, since its quality score is close to the primary's.",
+          "ok": false,
+          "mis": "M12",
+          "why": "A permanent detour gives up quality for every request to solve an occasional event. The breaker makes the detour temporary."
+        },
+        {
+          "t": "Increase the retry count on 529 so that more requests eventually reach the primary model during the overload window.",
+          "ok": false,
+          "mis": "M2",
+          "why": "More retries make each stuck request slower, which is exactly what pushed p95 to 48 seconds."
+        },
+        {
+          "t": "Disable retries on 529 and return the error to the analyst immediately so failures become visible.",
+          "ok": false,
+          "why": "This trades latency for a 38% error rate. It surfaces failure instead of handling it, when a safe fallback exists."
+        }
       ],
-      "takeaway": "Sustained transient failure calls for a circuit breaker and a temporary, parity-checked degraded path."
+      "takeaway": "Sustained transient failure calls for a circuit breaker and a temporary, parity-checked degraded path.",
+      "reasoning": [
+        [
+          "Classify: sustained transient overload (529) breaking the latency SLO.",
+          "分类：持续的暂时性过载（529）突破了延迟 SLO。"
+        ],
+        [
+          "Rule: a circuit breaker serves a parity-checked degraded path and probes to recover.",
+          "规则：熔断器切到已核对功能的降级路径，并探测恢复。"
+        ],
+        [
+          "Act: breaker with cool-down and probes; the fallback is temporary.",
+          "行动：熔断器加冷却和探测；备用路径只是临时的。"
+        ]
+      ],
+      "takeawayZh": "持续的暂时性故障需要熔断器和临时、经过功能核对的降级路径。"
     },
     {
       "id": "D2.1-q5",
       "tag": "D2 · Reliability Engineering",
-      "stem": "A reviewer audits the CVN 79 wrapper before an ATO renewal. The wrapper checks only for thrown exceptions: if the SDK raises, it retries; if not, it returns the response to the agent loop as a success. The official SDK is configured with default retry settings. In last week's traces, 2% of 'successful' calls produced empty cost mappings that later failed recon_checker. The reviewer also notes the wrapper logs full prompt text, which is a separate finding.",
-      "evidence": ["traces: 'successful' calls with empty mapping: stop_reason refusal (61%), max_tokens (31%), model_context_window_exceeded (8%)", "sdk: max_retries default"],
+      "stem": "A reviewer audits the CVN 79 wrapper before an ATO renewal. The wrapper checks only for thrown exceptions: if the SDK raises, it retries; if not, it returns the response to the agent loop as a success. The official SDK is configured with default retry settings. In last week's traces, 2% of 'successful' calls produced empty cost mappings that later failed recon_checker. The reviewer also notes the wrapper logs full prompt text, which is a separate finding. The wrapper serves 14 analyst tools.",
+      "evidence": [
+        "traces: 'successful' calls with empty mapping: stop_reason refusal (61%), max_tokens (31%), model_context_window_exceeded (8%)",
+        "sdk: max_retries default"
+      ],
       "ask": "Which TWO findings best explain the empty mappings and should be fixed in the wrapper?",
       "select": 2,
       "pattern": "P1",
       "options": [
-        { "t": "The wrapper treats every HTTP 200 as success and never reads stop_reason, so refusals and truncations pass through as results.", "ok": true, "why": "All three stop reasons in the evidence arrive as 200s. Not reading stop_reason is the root cause of the empty mappings." },
-        { "t": "Context-window stops are not handled; those calls need a smaller input, such as clearing old tool results, before resending.", "ok": true, "why": "8% of the empties are model_context_window_exceeded. The docs say to treat it as truncated; the fix is a smaller input." },
-        { "t": "The SDK's default retry count is too low; raising max_retries would let more of these calls complete normally.", "ok": false, "mis": "M2", "why": "The SDK never retried these because they were not errors. More SDK retries cannot affect a 200 with a refusal." },
-        { "t": "Logging full prompt text causes the failures, because it adds latency that pushes calls past their timeout.", "ok": false, "why": "Logging is a real privacy finding (see D3.1) but it explains none of the stop reasons in the evidence." }
+        {
+          "t": "The wrapper treats every HTTP 200 as success and never reads stop_reason, so refusals and truncations pass through as results.",
+          "ok": true,
+          "why": "All three stop reasons in the evidence arrive as 200s. Not reading stop_reason is the root cause of the empty mappings."
+        },
+        {
+          "t": "Context-window stops are not handled; those calls need a smaller input, such as clearing old tool results, before resending.",
+          "ok": true,
+          "why": "8% of the empties are model_context_window_exceeded. The docs say to treat it as truncated; the fix is a smaller input."
+        },
+        {
+          "t": "The SDK's default retry count is too low; raising max_retries would let more of these calls complete normally.",
+          "ok": false,
+          "mis": "M2",
+          "why": "The SDK never retried these because they were not errors. More SDK retries cannot affect a 200 with a refusal."
+        },
+        {
+          "t": "Logging full prompt text causes the failures, because it adds latency that pushes calls past their timeout.",
+          "ok": false,
+          "why": "Logging is a real privacy finding (see D3.1) but it explains none of the stop reasons in the evidence."
+        }
       ],
-      "takeaway": "A 200 is not proof of success. Read stop_reason, and give each stop class its own handler."
+      "takeaway": "A 200 is not proof of success. Read stop_reason, and give each stop class its own handler.",
+      "reasoning": [
+        [
+          "Classify: 'successful' 200s that are really refusals, truncations, and context overflows.",
+          "分类：所谓成功的 200，其实是拒绝、截断和上下文溢出。"
+        ],
+        [
+          "Rule: a 200 is not success; read stop_reason and handle each class.",
+          "规则：200 不等于成功；读取 stop_reason，并逐类处理。"
+        ],
+        [
+          "Act: check stop_reason in the wrapper and shrink input on context-window stops.",
+          "行动：在包装层检查 stop_reason，上下文窗口溢出时缩小输入。"
+        ]
+      ],
+      "takeawayZh": "200 不代表成功。读 stop_reason，每类停止原因各有处理方式。"
     }
   ],
-  "links": ["D2.2", "D3.1", "D4.1", "D7.1"]
+  "links": [
+    "D2.2",
+    "D3.1",
+    "D4.1",
+    "D7.1"
+  ]
 }

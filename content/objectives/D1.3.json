@@ -9,7 +9,8 @@
   "hook": "You already know how to choose an architecture on a whiteboard. This objective asks something different: given a system that is already running, and its cost, reliability, and quality data, should it change shape? The data decides, not the diagram.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "The agent that always took the same path",
       "body": [
         "The CVN 79 intake step was built as an agent: it reads a new contract document, decides which tools to call, and produces a structured record. After six months, the team pulls 40,000 traces. In 97% of them, the agent did exactly the same thing: call `get_cost_lines`, call `search_fmr` once, extract eight fields, stop. It costs $0.11 per document, sometimes loops, and 2% of runs skip a step.",
@@ -19,7 +20,8 @@
       "zh": "CVN 79 的接收步骤做成了 agent：读新合同、决定调用哪些工具、输出结构化记录。六个月后拉出 4 万条 trace，97% 都做完全相同的事：get_cost_lines、一次 search_fmr、抽取 8 个字段、结束。每份文档 0.11 美元，偶尔循环，2% 的运行漏步。按固定顺序执行同样三步的 workflow 成本约三分之一、不会漏步、更易测试；剩下 3% 的特殊修改仍需判断。数据说：常见路径退回 workflow，只有路径无法预定义的情况保留 agent。这就是规模化架构选择。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: workflows, agents, harnesses",
       "body": [
         "**Workflows** follow predefined paths: prompt chaining (step after step), routing (classify, then send to a specialized path), parallelization (independent calls at once). The code decides the path. **Agents** decide their own path at run time: which tool next, when to stop. Use an agent only where the path cannot be predefined.",
@@ -30,7 +32,8 @@
       "zh": "workflow 走预定义路径：prompt 链、路由、并行化，由代码决定路径；agent 在运行时自己决定路径，只在路径无法预定义时使用。harness 选项：Client SDK（自己写循环）；Agent SDK（Claude Code 循环作为库在你的进程里，带内置工具、hook、子 agent、MCP、权限、会话、skill、插件）；Claude Code headless（-p 加 JSON 输出）；Managed Agents（托管 harness、有状态会话和沙箱）。SDK tool runner 自动化工具循环直到没有 tool use 或达到 max_iterations，省代码不省 token 或延迟。可复用标准：skill（渐进披露：元数据约 100 token 常驻、正文触发时 5k 以内、附带文件读到才计费）、插件、共享 MCP。skill 放流程，FMR 这类按版本的文本放带引用的检索索引。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to decide with production data",
       "body": [
         "**Read the traces for path variety.** If almost every run takes the same steps in the same order, the agent is paying for decisions nobody needs. Move that path to a workflow and route only the exceptions to an agent. If runs genuinely vary and fixed paths keep failing on new cases, the opposite move (workflow to agent) may be right.",
@@ -41,7 +44,8 @@
       "zh": "看 trace 的路径多样性：几乎每次都走同样步骤，agent 就在为没人需要的决策付费，常见路径改 workflow，只把例外交给 agent；如果运行确实多变、固定路径在新情况上屡屡失败，反向迁移才对。按成本、可靠性、质量三轴比较，用 shadow 或 canary 拿数字决定。按约束选 harness：ZDR 或只用自有基础设施选 Client SDK 或 Agent SDK；需要托管沙箱且数据规则允许选 Managed Agents；从其他语言或 CI 驱动用 headless；手写循环冗长易错用 tool runner 并设 max_iterations。重复的东西标准化为 skill，锁版本、过评测；记忆可自由改，skill 只能经评测门禁和人工审核改。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why the data decides",
       "body": [
         "**Flexibility has a price.** An agent spends tokens deciding what to do next, and every decision is a chance to decide wrong. Where the path is known, that price buys nothing.",
@@ -51,7 +55,8 @@
       "zh": "灵活是有代价的：agent 要花 token 决定下一步，每个决策都可能出错；路径已知时这份代价买不到任何东西。运行中的系统有设计评审没有的证据：trace 显示系统实际在做什么，为了\"灵活\"把稳定 workflow 改成 agent 就是无视证据。这不是事故中的重新设计：架构演进是计划内变更，和其他发布一样走门禁、canary、回滚；如果系统正在出问题，先缓解。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 agent",
       "body": [
         "The intake step becomes a routing workflow: a cheap classifier decides whether a document is a standard award or an unusual modification. Standard awards follow a fixed chain (`get_cost_lines` → `search_fmr` → extract → validate). Unusual modifications go to the agent. After a two-week canary, cost per document falls from $0.11 to $0.04, skipped steps fall to zero on the workflow path, and task success is unchanged.",
@@ -61,7 +66,8 @@
       "zh": "接收步骤改成路由 workflow：便宜的分类器判断是标准授予还是特殊修改。标准授予走固定链（get_cost_lines→search_fmr→抽取→校验），特殊修改交给 agent。两周 canary 后，每份文档成本从 0.11 降到 0.04 美元，workflow 路径漏步为零，任务成功率不变。harness 是 FM Insight 自己进程中的 Agent SDK，因为 CUI 必须留在边界内且服务端工具关闭。cvn-cost-mapping 流程是带版本的 skill，FMR 文本在检索索引而不在 skill 里。换模型厂商同理：循环、工具、门禁、状态、评测与厂商无关，模型放在一条网关路由后，切换前重跑评测并重新校准 judge。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Stems give production numbers for a running system and ask whether to evolve it. If traces show a fixed path, move to a workflow (or route). If data shows the workflow failing on varied inputs, consider an agent for those inputs only. Always decide with cost, reliability, and quality data, rolled out progressively.",
@@ -72,48 +78,286 @@
     }
   ],
   "rules": [
-    { "en": "Use an agent only where the path cannot be predefined; chaining, routing, and parallelization are workflows.", "zh": "只有路径无法预定义时才用 agent；链、路由、并行化都是 workflow。" },
-    { "en": "If traces show the agent takes the same path almost every time, move that path to a workflow and route exceptions to an agent.", "zh": "trace 显示 agent 几乎每次走同一路径，就把该路径改为 workflow，例外交给 agent。" },
-    { "en": "Decide architecture changes on cost, reliability, and quality data, and roll them out with a gate and canary.", "zh": "架构变更依据成本、可靠性、质量数据决定，并通过门禁和 canary 发布。" },
-    { "en": "Choose the harness by constraint: own process for ZDR; Managed Agents for hosted sandboxes where allowed; headless -p for other languages and CI.", "zh": "按约束选 harness：ZDR 用自有进程；允许时用 Managed Agents 获得托管沙箱；其他语言和 CI 用 headless -p。" },
-    { "en": "The tool runner saves code, not tokens or latency; set max_iterations.", "zh": "tool runner 省代码不省 token 或延迟；要设 max_iterations。" },
-    { "en": "Skills hold procedures; edition-dated corpora go in a retrieval index with citations.", "zh": "skill 放流程；按版本的文本放带引用的检索索引。" },
-    { "en": "Keep the harness model-agnostic; a vendor or model swap is a configuration change with re-run evals and judge re-calibration.", "zh": "harness 保持与模型无关；换厂商或模型是配置变更，要重跑评测并重新校准 judge。" }
+    {
+      "en": "Use an agent only where the path cannot be predefined; chaining, routing, and parallelization are workflows.",
+      "zh": "只有路径无法预定义时才用 agent；链、路由、并行化都是 workflow。"
+    },
+    {
+      "en": "If traces show the agent takes the same path almost every time, move that path to a workflow and route exceptions to an agent.",
+      "zh": "trace 显示 agent 几乎每次走同一路径，就把该路径改为 workflow，例外交给 agent。"
+    },
+    {
+      "en": "Decide architecture changes on cost, reliability, and quality data, and roll them out with a gate and canary.",
+      "zh": "架构变更依据成本、可靠性、质量数据决定，并通过门禁和 canary 发布。"
+    },
+    {
+      "en": "Choose the harness by constraint: own process for ZDR; Managed Agents for hosted sandboxes where allowed; headless -p for other languages and CI.",
+      "zh": "按约束选 harness：ZDR 用自有进程；允许时用 Managed Agents 获得托管沙箱；其他语言和 CI 用 headless -p。"
+    },
+    {
+      "en": "The tool runner saves code, not tokens or latency; set max_iterations.",
+      "zh": "tool runner 省代码不省 token 或延迟；要设 max_iterations。"
+    },
+    {
+      "en": "Skills hold procedures; edition-dated corpora go in a retrieval index with citations.",
+      "zh": "skill 放流程；按版本的文本放带引用的检索索引。"
+    },
+    {
+      "en": "Keep the harness model-agnostic; a vendor or model swap is a configuration change with re-run evals and judge re-calibration.",
+      "zh": "harness 保持与模型无关；换厂商或模型是配置变更，要重跑评测并重新校准 judge。"
+    }
   ],
   "traps": [
-    { "trap": "Rebuild a stable workflow as an agent for flexibility.", "move": "Let cost, reliability, and quality data decide.", "why": "Flexibility costs tokens and adds failure points where none are needed.", "mis": "M13" },
-    { "trap": "Adopt the tool runner to cut cost or latency.", "move": "Use it to remove loop boilerplate; set max_iterations.", "why": "It sends the same requests as a hand-written loop." },
-    { "trap": "Put the FMR regulation text into a skill.", "move": "Skill for the procedure; FMR in a cited retrieval index.", "why": "Skills hold procedures, not edition-dated corpora." },
-    { "trap": "Choose Managed Agents for a ZDR workload.", "move": "Agent SDK or Client SDK in your own process.", "why": "Managed Agents is not ZDR eligible (except self-hosted)." },
-    { "trap": "Keep the judge threshold after switching model vendors.", "move": "Re-run the suite and re-calibrate the judge.", "why": "Old numbers measured the old model." }
+    {
+      "trap": "Rebuild a stable workflow as an agent for flexibility.",
+      "move": "Let cost, reliability, and quality data decide.",
+      "why": "Flexibility costs tokens and adds failure points where none are needed.",
+      "mis": "M13"
+    },
+    {
+      "trap": "Adopt the tool runner to cut cost or latency.",
+      "move": "Use it to remove loop boilerplate; set max_iterations.",
+      "why": "It sends the same requests as a hand-written loop."
+    },
+    {
+      "trap": "Put the FMR regulation text into a skill.",
+      "move": "Skill for the procedure; FMR in a cited retrieval index.",
+      "why": "Skills hold procedures, not edition-dated corpora."
+    },
+    {
+      "trap": "Choose Managed Agents for a ZDR workload.",
+      "move": "Agent SDK or Client SDK in your own process.",
+      "why": "Managed Agents is not ZDR eligible (except self-hosted)."
+    },
+    {
+      "trap": "Keep the judge threshold after switching model vendors.",
+      "move": "Re-run the suite and re-calibrate the judge.",
+      "why": "Old numbers measured the old model."
+    }
   ],
-  "cues": ["traces show the same path every time", "cost per task", "rebuild as an agent", "zero-data-retention", "hosted sandbox", "drive Claude Code from another language", "hand-written loop is long", "switch model vendor"],
+  "cues": [
+    "traces show the same path every time",
+    "cost per task",
+    "rebuild as an agent",
+    "zero-data-retention",
+    "hosted sandbox",
+    "drive Claude Code from another language",
+    "hand-written loop is long",
+    "switch model vendor"
+  ],
   "scene": {
     "title": "Evolve with data: workflow + agent",
     "nodes": [
-      { "id": "doc", "x": 100, "y": 270, "w": 150, "label": "New document", "kind": "user" },
-      { "id": "agent0", "x": 360, "y": 90, "w": 190, "label": "Agent for everything", "sub": "$0.11 · 2% skip", "kind": "model" },
-      { "id": "traces", "x": 660, "y": 90, "w": 200, "label": "40k traces", "sub": "97% same path", "kind": "store" },
-      { "id": "route", "x": 360, "y": 270, "w": 170, "label": "Router", "sub": "standard or unusual", "kind": "gate" },
-      { "id": "wf", "x": 660, "y": 230, "w": 230, "label": "Workflow chain", "sub": "tools → extract → validate", "kind": "tool" },
-      { "id": "ag", "x": 660, "y": 360, "w": 200, "label": "Agent", "sub": "3% unusual", "kind": "model" },
-      { "id": "can", "x": 900, "y": 300, "w": 150, "label": "Canary", "sub": "$0.04 · 0 skips", "kind": "alert" },
-      { "id": "rebuild", "x": 360, "y": 470, "w": 220, "label": "Multi-agent rebuild", "sub": "no data asked for it", "kind": "alert" }
+      {
+        "id": "doc",
+        "x": 100,
+        "y": 270,
+        "w": 150,
+        "label": "New document",
+        "kind": "user"
+      },
+      {
+        "id": "agent0",
+        "x": 360,
+        "y": 90,
+        "w": 190,
+        "label": "Agent for everything",
+        "sub": "$0.11 · 2% skip",
+        "kind": "model"
+      },
+      {
+        "id": "traces",
+        "x": 660,
+        "y": 90,
+        "w": 200,
+        "label": "40k traces",
+        "sub": "97% same path",
+        "kind": "store"
+      },
+      {
+        "id": "route",
+        "x": 360,
+        "y": 270,
+        "w": 170,
+        "label": "Router",
+        "sub": "standard or unusual",
+        "kind": "gate"
+      },
+      {
+        "id": "wf",
+        "x": 660,
+        "y": 230,
+        "w": 230,
+        "label": "Workflow chain",
+        "sub": "tools → extract → validate",
+        "kind": "tool"
+      },
+      {
+        "id": "ag",
+        "x": 660,
+        "y": 360,
+        "w": 200,
+        "label": "Agent",
+        "sub": "3% unusual",
+        "kind": "model"
+      },
+      {
+        "id": "can",
+        "x": 900,
+        "y": 300,
+        "w": 150,
+        "label": "Canary",
+        "sub": "$0.04 · 0 skips",
+        "kind": "alert"
+      },
+      {
+        "id": "rebuild",
+        "x": 360,
+        "y": 470,
+        "w": 220,
+        "label": "Multi-agent rebuild",
+        "sub": "no data asked for it",
+        "kind": "alert"
+      }
     ],
     "edges": [
-      { "id": "e0", "from": "doc", "to": "agent0", "dashed": true }, { "id": "e1", "from": "agent0", "to": "traces", "label": "read" },
-      { "id": "e2", "from": "doc", "to": "route" }, { "id": "e3", "from": "route", "to": "wf", "label": "97%" }, { "id": "e4", "from": "route", "to": "ag", "label": "3%" },
-      { "id": "e5", "from": "wf", "to": "can" }, { "id": "e6", "from": "ag", "to": "can" }, { "id": "e7", "from": "doc", "to": "rebuild", "dashed": true }
+      {
+        "id": "e0",
+        "from": "doc",
+        "to": "agent0",
+        "dashed": true
+      },
+      {
+        "id": "e1",
+        "from": "agent0",
+        "to": "traces",
+        "label": "read"
+      },
+      {
+        "id": "e2",
+        "from": "doc",
+        "to": "route"
+      },
+      {
+        "id": "e3",
+        "from": "route",
+        "to": "wf",
+        "label": "97%"
+      },
+      {
+        "id": "e4",
+        "from": "route",
+        "to": "ag",
+        "label": "3%"
+      },
+      {
+        "id": "e5",
+        "from": "wf",
+        "to": "can"
+      },
+      {
+        "id": "e6",
+        "from": "ag",
+        "to": "can"
+      },
+      {
+        "id": "e7",
+        "from": "doc",
+        "to": "rebuild",
+        "dashed": true
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["doc", "agent0", "e0"], "hi": ["agent0"] },
-      { "line": 1, "show": ["traces", "e1"], "hi": ["traces"], "caption": "97% take the same path" },
-      { "line": 3, "warn": ["agent0"], "caption": "Paying for decisions nobody needs" },
-      { "line": 5, "strike": ["agent0", "e0"], "show": ["route", "e2", "wf", "e3"], "hi": ["wf"], "caption": "Common path → workflow" },
-      { "line": 6, "show": ["ag", "e4"], "hi": ["ag"], "caption": "Exceptions → agent" },
-      { "line": 7, "show": ["can", "e5", "e6"], "ok": ["can"], "caption": "Decide on cost, reliability, quality" },
-      { "line": 9, "show": ["rebuild", "e7"], "strike": ["rebuild", "e7"], "caption": "Smallest change the data supports" },
-      { "line": 14, "ok": ["route", "wf", "ag"], "caption": "Data decides the shape" }
+      {
+        "line": 0,
+        "show": [
+          "doc",
+          "agent0",
+          "e0"
+        ],
+        "hi": [
+          "agent0"
+        ]
+      },
+      {
+        "line": 1,
+        "show": [
+          "traces",
+          "e1"
+        ],
+        "hi": [
+          "traces"
+        ],
+        "caption": "97% take the same path"
+      },
+      {
+        "line": 3,
+        "warn": [
+          "agent0"
+        ],
+        "caption": "Paying for decisions nobody needs"
+      },
+      {
+        "line": 5,
+        "strike": [
+          "agent0",
+          "e0"
+        ],
+        "show": [
+          "route",
+          "e2",
+          "wf",
+          "e3"
+        ],
+        "hi": [
+          "wf"
+        ],
+        "caption": "Common path → workflow"
+      },
+      {
+        "line": 6,
+        "show": [
+          "ag",
+          "e4"
+        ],
+        "hi": [
+          "ag"
+        ],
+        "caption": "Exceptions → agent"
+      },
+      {
+        "line": 7,
+        "show": [
+          "can",
+          "e5",
+          "e6"
+        ],
+        "ok": [
+          "can"
+        ],
+        "caption": "Decide on cost, reliability, quality"
+      },
+      {
+        "line": 9,
+        "show": [
+          "rebuild",
+          "e7"
+        ],
+        "strike": [
+          "rebuild",
+          "e7"
+        ],
+        "caption": "Smallest change the data supports"
+      },
+      {
+        "line": 14,
+        "ok": [
+          "route",
+          "wf",
+          "ag"
+        ],
+        "caption": "Data decides the shape"
+      }
     ]
   },
   "narration": [
@@ -151,55 +395,188 @@
     "考试中，读生产数据，选择它所支持的最小演进。"
   ],
   "cards": [
-    { "q": "When should a running agent be moved back to a workflow?", "a": "When traces show it takes the same path almost every time; route only exceptions to an agent.", "zh": "trace 显示几乎每次同一路径时。" },
-    { "q": "Does the SDK tool runner reduce tokens or latency?", "a": "No. It saves code; it sends the same requests as a hand-written loop. Set max_iterations.", "zh": "不会，只省代码。" },
-    { "q": "Harness for a ZDR workload?", "a": "Client SDK or Agent SDK in your own process (not hosted Managed Agents).", "zh": "自己进程中的 Client SDK 或 Agent SDK。" },
-    { "q": "How do you drive Claude Code's loop from another language or CI?", "a": "Headless mode: `-p` with `--output-format json`.", "zh": "headless：-p 加 JSON 输出。" },
-    { "q": "Skill or retrieval index for the FMR text?", "a": "Retrieval index with citations; skills hold procedures.", "zh": "检索索引；skill 放流程。" }
+    {
+      "q": "When should a running agent be moved back to a workflow?",
+      "a": "When traces show it takes the same path almost every time; route only exceptions to an agent.",
+      "zh": "trace 显示几乎每次同一路径时。"
+    },
+    {
+      "q": "Does the SDK tool runner reduce tokens or latency?",
+      "a": "No. It saves code; it sends the same requests as a hand-written loop. Set max_iterations.",
+      "zh": "不会，只省代码。"
+    },
+    {
+      "q": "Harness for a ZDR workload?",
+      "a": "Client SDK or Agent SDK in your own process (not hosted Managed Agents).",
+      "zh": "自己进程中的 Client SDK 或 Agent SDK。"
+    },
+    {
+      "q": "How do you drive Claude Code's loop from another language or CI?",
+      "a": "Headless mode: `-p` with `--output-format json`.",
+      "zh": "headless：-p 加 JSON 输出。"
+    },
+    {
+      "q": "Skill or retrieval index for the FMR text?",
+      "a": "Retrieval index with citations; skills hold procedures.",
+      "zh": "检索索引；skill 放流程。"
+    }
   ],
   "items": [
     {
-      "id": "D1.3-q1", "tag": "D1 · Architecture Selection",
-      "stem": "The CVN 79 intake step runs as an agent that decides which tools to call for each new contract document. Six months of traces (40,000 runs) show 97% follow the same sequence: `get_cost_lines`, one `search_fmr` call, extract eight fields, stop. The other 3%, unusual modifications, vary widely. Cost is $0.11 per document, 1.5% of runs loop until the budget cap, and 2% skip validation. An architect proposes a new multi-agent design with a planner and three specialist agents.",
-      "evidence": ["path variety: 97% identical sequence", "loops: 1.5% · skipped validation: 2%"],
+      "id": "D1.3-q1",
+      "tag": "D1 · Architecture Selection",
+      "stem": "The CVN 79 intake step runs as an agent that decides which tools to call for each new contract document. Six months of traces (40,000 runs) show 97% follow the same sequence: `get_cost_lines`, one `search_fmr` call, extract eight fields, stop. The other 3%, unusual modifications, vary widely. Cost is $0.11 per document, 1.5% of runs loop until the budget cap, and 2% skip validation. An architect proposes a new multi-agent design with a planner and three specialist agents. The program office wants cost cut before next quarter.",
+      "evidence": [
+        "path variety: 97% identical sequence",
+        "loops: 1.5% · skipped validation: 2%"
+      ],
       "ask": "Which change does the data best support?",
       "select": 1,
       "options": [
-        { "t": "Route standard documents through a fixed workflow chain and send only unusual modifications to the agent, validated by a canary on cost, reliability, and task success.", "ok": true, "why": "The traces show a predefined path for almost all documents; a workflow removes loops and skipped steps there, and the agent stays where judgment is needed." },
-        { "t": "Adopt the multi-agent planner design so every document gets specialist handling.", "ok": false, "mis": "M13", "why": "It adds decisions and cost to a path the data shows needs none." },
-        { "t": "Keep the agent but move to the SDK tool runner to cut cost and latency.", "ok": false, "why": "The tool runner sends the same requests; it saves code, not tokens." },
-        { "t": "Keep the agent and lower its effort level across all documents.", "ok": false, "why": "It may cut tokens but does not remove the loops and skipped steps on a path that does not need decisions." }
+        {
+          "t": "Route standard documents through a fixed workflow and send only unusual ones to the agent, behind a canary.",
+          "ok": true,
+          "why": "The traces show a predefined path for almost all documents; a workflow removes loops and skipped steps there, and the agent stays where judgment is needed."
+        },
+        {
+          "t": "Adopt the multi-agent planner design so every document gets dedicated specialist handling.",
+          "ok": false,
+          "mis": "M13",
+          "why": "It adds decisions and cost to a path the data shows needs none."
+        },
+        {
+          "t": "Keep the agent but move to the SDK tool runner to cut cost and latency.",
+          "ok": false,
+          "why": "The tool runner sends the same requests; it saves code, not tokens."
+        },
+        {
+          "t": "Keep the agent design but lower its effort level across every incoming document type.",
+          "ok": false,
+          "why": "It may cut tokens but does not remove the loops and skipped steps on a path that does not need decisions."
+        }
       ],
-      "takeaway": "When the traces show one path, make it a workflow. Keep agents for genuine variety."
+      "takeaway": "When the traces show one path, make it a workflow. Keep agents for genuine variety.",
+      "reasoning": [
+        [
+          "Read the traces: 97% of runs follow one path.",
+          "看 trace：97% 的运行走同一条路径。"
+        ],
+        [
+          "Rule: one dominant path is a workflow; keep agents for genuine variety, and validate with a canary.",
+          "规则：主要路径固定就做成 workflow；agent 留给真正多变的情况，并用 canary 验证。"
+        ],
+        [
+          "Act: hybrid routing. The multi-agent planner is the redesign trap.",
+          "行动：混合路由。多 agent 规划器是重新设计的陷阱。"
+        ]
+      ],
+      "takeawayZh": "trace 显示只有一条路径时，做成 workflow。agent 留给真正的多样性。"
     },
     {
-      "id": "D1.3-q2", "tag": "D1 · Architecture Selection",
-      "stem": "Three FM Insight teams are each building agents. Team A must keep CUI in its own environment under ZDR and needs hooks, subagents, and permissions. Team B wants to run Claude Code's loop from a Java batch service that parses results. Team C, with non-sensitive data, wants hosted sandboxes and server-side sessions that persist across long pauses without running its own infrastructure.",
-      "evidence": ["A: ZDR, own environment", "B: Java caller", "C: hosted, long pauses"],
+      "id": "D1.3-q2",
+      "tag": "D1 · Architecture Selection",
+      "stem": "Three FM Insight teams are each building agents. Team A must keep CUI in its own environment under ZDR and needs hooks, subagents, and permissions. Team B wants to run Claude Code's loop from a Java batch service that parses results. Team C, with non-sensitive data, wants hosted sandboxes and server-side sessions that persist across long pauses without running its own infrastructure. All three teams use the first-party API, and the platform lead wants one recommendation per team by Friday.",
+      "evidence": [
+        "A: ZDR, own environment",
+        "B: Java caller",
+        "C: hosted, long pauses"
+      ],
       "ask": "Which TWO harness assignments are appropriate?",
       "select": 2,
       "options": [
-        { "t": "Team A: the Agent SDK in its own process; Team B: Claude Code headless with -p and --output-format json.", "ok": true, "why": "The Agent SDK gives hooks, subagents, and permissions in A's own process; headless JSON output is how another language drives the loop." },
-        { "t": "Team C: Claude Managed Agents, since its sessions keep history, sandbox state, and outputs server-side.", "ok": true, "why": "C's data rules allow a hosted harness, which provides exactly the sandboxes and persistent sessions it needs." },
-        { "t": "Team A: Claude Managed Agents with self-hosted sandboxes, keeping tool execution in its environment.", "ok": false, "why": "Tool inputs and outputs still flow to Managed Agents on Anthropic's side; not compatible with A's ZDR requirement." },
-        { "t": "Team B: the Client SDK tool runner, because it lowers token cost for batch services.", "ok": false, "why": "The tool runner saves code, not tokens, and B wants Claude Code's loop from Java." }
+        {
+          "t": "Team A: the Agent SDK in its own process; Team B: Claude Code headless with -p and --output-format json.",
+          "ok": true,
+          "why": "The Agent SDK gives hooks, subagents, and permissions in A's own process; headless JSON output is how another language drives the loop."
+        },
+        {
+          "t": "Team C: Claude Managed Agents, since its sessions keep history, sandbox state, and outputs server-side.",
+          "ok": true,
+          "why": "C's data rules allow a hosted harness, which provides exactly the sandboxes and persistent sessions it needs."
+        },
+        {
+          "t": "Team A: Claude Managed Agents with self-hosted sandboxes, keeping tool execution in its environment.",
+          "ok": false,
+          "why": "Tool inputs and outputs still flow to Managed Agents on Anthropic's side; not compatible with A's ZDR requirement."
+        },
+        {
+          "t": "Team B: the Client SDK tool runner, because it lowers token cost for batch services.",
+          "ok": false,
+          "why": "The tool runner saves code, not tokens, and B wants Claude Code's loop from Java."
+        }
       ],
-      "takeaway": "Pick the harness by constraint: data boundary, caller language, hosting needs."
+      "takeaway": "Pick the harness by constraint: data boundary, caller language, hosting needs.",
+      "reasoning": [
+        [
+          "List each team's binding constraint: data boundary, caller language, hosting.",
+          "列出每个团队的硬约束：数据边界、调用语言、托管方式。"
+        ],
+        [
+          "Rule: pick the harness by constraint, not by preference.",
+          "规则：按约束选 harness，而不是按偏好。"
+        ],
+        [
+          "Act: A gets the Agent SDK, B gets headless Claude Code, C gets Managed Agents.",
+          "行动：A 用 Agent SDK，B 用 headless Claude Code，C 用 Managed Agents。"
+        ]
+      ],
+      "takeawayZh": "按约束选 harness：数据边界、调用语言、托管需求。"
     },
     {
-      "id": "D1.3-q3", "tag": "D1 · Architecture Selection",
-      "stem": "Several FM Insight teams have each written their own instructions for mapping contract lines to cost elements, and their agents disagree on 8% of shared lines. The platform team proposes a shared Skill that contains the mapping procedure and the full text of the relevant FMR volumes, so every agent has everything in one place. The FMR is updated several times a year, and answers must cite the edition used.",
-      "evidence": ["disagreement across teams: 8%", "FMR updates: several per year"],
+      "id": "D1.3-q3",
+      "tag": "D1 · Architecture Selection",
+      "stem": "Several FM Insight teams have each written their own instructions for mapping contract lines to cost elements, and their agents disagree on 8% of shared lines. The platform team proposes a shared Skill that contains the mapping procedure and the full text of the relevant FMR volumes, so every agent has everything in one place. The FMR is updated several times a year, and answers must cite the edition used. The mapping feeds audited cost reports. Audit reviews the mapping each quarter.",
+      "evidence": [
+        "disagreement across teams: 8%",
+        "FMR updates: several per year"
+      ],
       "ask": "What is the best way to standardize?",
       "select": 1,
       "options": [
-        { "t": "Package the mapping procedure as a versioned Skill shared through a plugin after review and eval, and keep the FMR text in a retrieval index that returns edition-cited passages.", "ok": true, "why": "Skills hold procedures; edition-dated corpora belong in a cited index that can be updated without changing the skill." },
-        { "t": "Put the procedure and the full FMR text in one Skill, since progressive disclosure keeps unused files out of context.", "ok": false, "why": "Progressive disclosure helps cost, but the FMR changes by edition and must be cited; a skill is the wrong store for it." },
-        { "t": "Let each team keep its own instructions and add a judge to resolve disagreements at run time.", "ok": false, "why": "It adds cost and leaves the root cause, inconsistent procedures, in place." },
-        { "t": "Allow each team's agent to edit the shared Skill when it finds a better mapping.", "ok": false, "why": "Skills change only through the eval gate and a human reviewer, not by agents in production." }
+        {
+          "t": "Ship the procedure as a reviewed, versioned Skill, and keep the FMR in an index with edition citations.",
+          "ok": true,
+          "why": "Skills hold procedures; edition-dated corpora belong in a cited index that can be updated without changing the skill."
+        },
+        {
+          "t": "Put the procedure and the full FMR text in one Skill, since progressive disclosure keeps unused files out of context.",
+          "ok": false,
+          "why": "Progressive disclosure helps cost, but the FMR changes by edition and must be cited; a skill is the wrong store for it."
+        },
+        {
+          "t": "Let each team keep its own instructions and add a judge to resolve disagreements at run time.",
+          "ok": false,
+          "why": "It adds cost and leaves the root cause, inconsistent procedures, in place."
+        },
+        {
+          "t": "Allow each team's agent to edit the shared Skill when it finds a better mapping.",
+          "ok": false,
+          "why": "Skills change only through the eval gate and a human reviewer, not by agents in production."
+        }
       ],
-      "takeaway": "Standardize procedures as reviewed, versioned Skills; keep corpora in cited indexes."
+      "takeaway": "Standardize procedures as reviewed, versioned Skills; keep corpora in cited indexes.",
+      "reasoning": [
+        [
+          "Separate two things: a procedure (how to map) and a corpus (the FMR text).",
+          "区分两件事：流程（怎么映射）和语料（FMR 原文）。"
+        ],
+        [
+          "Rule: procedures become reviewed, versioned Skills; changing corpora live in cited indexes.",
+          "规则：流程做成经过审查、有版本的 Skill；会变的语料放在带引用的索引里。"
+        ],
+        [
+          "Act: Skill via plugin, FMR in an edition-cited index.",
+          "行动：Skill 通过 plugin 分发，FMR 放进带版本引用的索引。"
+        ]
+      ],
+      "takeawayZh": "流程标准化为审查过、有版本的 Skill；语料放在可引用的索引里。"
     }
   ],
-  "links": ["D1.1", "D1.2", "D8.4", "D2.3", "D6.1"]
+  "links": [
+    "D1.1",
+    "D1.2",
+    "D8.4",
+    "D2.3",
+    "D6.1"
+  ]
 }

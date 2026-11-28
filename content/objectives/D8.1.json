@@ -9,7 +9,8 @@
   "hook": "Eight coding agents can do a week of work in an afternoon, or produce eight branches that cannot be merged. The difference is how you split the work and where each agent works. This mission is about running coding agents in parallel without them stepping on each other.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "Eight agents, one file",
       "body": [
         "The FM Insight team needs to migrate the CVN 79 codebase from an old cost-line client library to a new one: about 140 call sites in 60 files. A developer launches eight Claude Code agents in parallel, each told to \"migrate a share of the call sites.\" All eight work in the same checkout.",
@@ -19,7 +20,8 @@
       "zh": "FM Insight 团队要把 CVN 79 代码从旧成本行客户端库迁移到新库：60 个文件约 140 处调用。开发者并行启动 8 个 Claude Code agent，各自\"迁移一部分\"，全在同一个工作目录。一小时内 agent 互相覆盖修改，5 个同时改共享适配器 cost_client.py，测试因别人的改动失败，最终合并 31 处冲突。第二次一个下午完成：先由一个 agent 按模块边界规划拆分并单独完成共享适配器改动，然后 8 个 agent 各有自己的 git worktree 和一个模块，跑本模块测试后开 PR，合并几乎无冲突。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: worktrees and fan-out",
       "body": [
         "**A git worktree** is an additional working directory attached to the same repository, checked out to its own branch. Several worktrees can exist at once, so several agents can each edit, build, and test their own copy of the code without touching anyone else's files. Claude Code supports worktrees for parallel sessions, and the `WorktreeCreate` and `WorktreeRemove` hooks can replace the default git worktree behavior when an organization needs custom setup.",
@@ -29,7 +31,8 @@
       "zh": "git worktree 是同一仓库的额外工作目录，检出到自己的分支，多个 worktree 可同时存在，让多个 agent 各自编辑、构建、测试而不碰别人的文件。Claude Code 支持并行会话使用 worktree，WorktreeCreate 和 WorktreeRemove hook 可替换默认行为。fan-out 是把大任务拆成独立子任务并行，再 fan-in 合并结果，与子 agent 隔离上下文是同一思路。并行收益几乎完全取决于子任务有多独立。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to decompose and merge",
       "body": [
         "**1. Plan the split first, along module boundaries.** Group the work so that each subtask owns a set of files no other subtask needs to edit. Module, package, or service boundaries are usually the natural seams.",
@@ -42,7 +45,8 @@
       "zh": "一、先按模块边界规划拆分，让每个子任务拥有别人不需要改的文件；二、先落地共享改动（适配器、共享类型、配置），再 fan-out，并行改共享文件是冲突的主要来源；三、每个 agent 一个 worktree 一个分支，隔离并让测试结果可归属；四、每个 worker 在自己的 worktree 跑测试证明结果，Stop hook exit 2 可让 agent 一直工作到测试通过；五、按确定顺序合并，每次合并后跑全量测试，谨慎解决冲突；六、合理控制规模：任务无法再拆或共享依赖是瓶颈时，加 agent 没用。"
     },
     {
-      "id": "fleet", "kind": "how",
+      "id": "fleet",
+      "kind": "how",
       "title": "Diagnosing fleet failures from telemetry",
       "body": [
         "When many agents run, failures show up as patterns in fleet telemetry, and the same cohort thinking as D3.3 applies. Claude Code exports OpenTelemetry metrics such as session count, lines of code, pull requests, commits, cost, and token usage, which can be split by session, repository, and team.",
@@ -54,7 +58,8 @@
       "zh": "多 agent 运行时，失败表现为集群遥测中的模式，与 D3.3 的群组思维相同。Claude Code 导出 session 数、代码行数、PR 数、提交数、成本、token 等指标。许多 agent 在同一文件冲突：拆分不好，修计划而不是修 agent。大多数 agent 同时超时或重试上升：共享依赖出问题（CI、限流、包仓库），加 agent 会更糟。某个 agent 成本极高或会话很长：子任务太大、不清楚或陷入循环，拆分或给明确目标和预算。PR 很多合并很少：验证是瓶颈。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why it is designed this way",
       "body": [
         "**Conflicts are a planning failure that shows up at merge time.** By the time two agents have both edited the same function, the expensive part has already happened: both did work, and one of them has to redo it. Fixing the plan avoids the work instead of resolving it.",
@@ -64,7 +69,8 @@
       "zh": "冲突是在合并时暴露的规划失败，等两个 agent 都改了同一函数时代价已经发生，修计划能避免而不是事后解决。隔离让证据可信：共享目录里失败的测试可能来自任何 agent，worktree 里只可能来自所有者。共享瓶颈反向扩展：并行 agent 成倍增加 CI 和限流压力，饱和时所有 agent 一起变慢，加 agent 只会更慢。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 codebase",
       "body": [
         "The CVN 79 agent's own code is a normal repository: the harness, tool implementations (`get_cost_lines`, `post_valuation_draft`), the `recon_checker` definition, the `cvn-cost-mapping` skill, and the eval suite. Engineering work on it is done by a small fleet of Claude Code agents supervised by the team.",
@@ -74,7 +80,8 @@
       "zh": "CVN 79 agent 的代码就是一个普通仓库：harness、工具实现、recon_checker 定义、cvn-cost-mapping skill 和评测套件，由团队监督的一小组 Claude Code agent 开发。客户端库迁移时，每个包一个 worktree，先落地新的 cost_client 适配器，给每个 agent 设会话预算；集群遥测通过 managed settings 导出，看板显示每个 worktree 的成本和 PR。中途 CI 等待时间涨了三倍，看板显示所有 agent 的测试步骤都在等同一个 runner 池，团队暂停了四个 agent 而不是再加。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Stems describe a parallel run with a symptom: merge conflicts, flaky tests, high cost, slowdowns. Classify the symptom first. Conflicts on shared files point to decomposition and shared-change sequencing. Fleet-wide timeouts point to a shared dependency. High cost in one agent points to a badly scoped subtask.",
@@ -84,49 +91,305 @@
     }
   ],
   "rules": [
-    { "en": "Split work along module boundaries so each subtask owns files no other subtask edits.", "zh": "按模块边界拆分，让每个子任务拥有其他子任务不改的文件。" },
-    { "en": "Land shared changes (adapters, shared types, config) once, before fanning out.", "zh": "共享改动（适配器、共享类型、配置）在 fan-out 前一次性落地。" },
-    { "en": "Give each agent its own git worktree and branch.", "zh": "每个 agent 有自己的 git worktree 和分支。" },
-    { "en": "Each worker runs its tests in its worktree before reporting done; merge through the full suite in a defined order.", "zh": "每个 worker 在自己的 worktree 跑测试后才报告完成；按确定顺序合并并跑全量测试。" },
-    { "en": "Many agents conflicting on the same files means bad decomposition; fix the plan.", "zh": "许多 agent 在同一文件冲突说明拆分不好，修计划。" },
-    { "en": "Fleet-wide timeouts or retries mean a shared dependency (CI, rate limits); adding agents makes it worse.", "zh": "全集群超时或重试说明共享依赖出问题，加 agent 会更糟。" }
+    {
+      "en": "Split work along module boundaries so each subtask owns files no other subtask edits.",
+      "zh": "按模块边界拆分，让每个子任务拥有其他子任务不改的文件。"
+    },
+    {
+      "en": "Land shared changes (adapters, shared types, config) once, before fanning out.",
+      "zh": "共享改动（适配器、共享类型、配置）在 fan-out 前一次性落地。"
+    },
+    {
+      "en": "Give each agent its own git worktree and branch.",
+      "zh": "每个 agent 有自己的 git worktree 和分支。"
+    },
+    {
+      "en": "Each worker runs its tests in its worktree before reporting done; merge through the full suite in a defined order.",
+      "zh": "每个 worker 在自己的 worktree 跑测试后才报告完成；按确定顺序合并并跑全量测试。"
+    },
+    {
+      "en": "Many agents conflicting on the same files means bad decomposition; fix the plan.",
+      "zh": "许多 agent 在同一文件冲突说明拆分不好，修计划。"
+    },
+    {
+      "en": "Fleet-wide timeouts or retries mean a shared dependency (CI, rate limits); adding agents makes it worse.",
+      "zh": "全集群超时或重试说明共享依赖出问题，加 agent 会更糟。"
+    }
   ],
   "traps": [
-    { "trap": "Add more agents to finish faster when the fleet is slowing down.", "move": "Check the shared dependency (CI, rate limits) first.", "why": "More agents add load to the bottleneck." },
-    { "trap": "Run all agents in one checkout to keep them in sync.", "move": "One worktree and branch per agent.", "why": "Shared checkouts cause overwrites and unattributable test failures." },
-    { "trap": "Let each agent edit the shared adapter as needed.", "move": "Land the shared change first, once.", "why": "Parallel edits to shared files are the main conflict source." },
-    { "trap": "Give every agent the whole repository and the full plan in context.", "move": "Give each agent its task, constraints, and the files it owns.", "why": "Extra context costs tokens and invites edits outside its scope.", "mis": "M8" },
-    { "trap": "Have an agent auto-resolve merge conflicts by keeping its own side.", "move": "Resolve deliberately through tests; fix decomposition if conflicts recur.", "why": "It silently deletes other agents' work." }
+    {
+      "trap": "Add more agents to finish faster when the fleet is slowing down.",
+      "move": "Check the shared dependency (CI, rate limits) first.",
+      "why": "More agents add load to the bottleneck."
+    },
+    {
+      "trap": "Run all agents in one checkout to keep them in sync.",
+      "move": "One worktree and branch per agent.",
+      "why": "Shared checkouts cause overwrites and unattributable test failures."
+    },
+    {
+      "trap": "Let each agent edit the shared adapter as needed.",
+      "move": "Land the shared change first, once.",
+      "why": "Parallel edits to shared files are the main conflict source."
+    },
+    {
+      "trap": "Give every agent the whole repository and the full plan in context.",
+      "move": "Give each agent its task, constraints, and the files it owns.",
+      "why": "Extra context costs tokens and invites edits outside its scope.",
+      "mis": "M8"
+    },
+    {
+      "trap": "Have an agent auto-resolve merge conflicts by keeping its own side.",
+      "move": "Resolve deliberately through tests; fix decomposition if conflicts recur.",
+      "why": "It silently deletes other agents' work."
+    }
   ],
-  "cues": ["parallel agents", "same file edited by several agents", "merge conflicts", "worktree", "timeouts across all agents", "CI queue", "one agent's cost is 10x"],
+  "cues": [
+    "parallel agents",
+    "same file edited by several agents",
+    "merge conflicts",
+    "worktree",
+    "timeouts across all agents",
+    "CI queue",
+    "one agent's cost is 10x"
+  ],
   "scene": {
     "title": "Fan-out on isolated worktrees",
     "nodes": [
-      { "id": "plan", "x": 500, "y": 60, "w": 220, "label": "Plan the split", "sub": "module boundaries", "kind": "gate" },
-      { "id": "shared", "x": 500, "y": 175, "w": 220, "label": "Land shared adapter", "sub": "cost_client, once", "kind": "tool" },
-      { "id": "w1", "x": 140, "y": 310, "w": 150, "label": "worktree · ingest", "sub": "tests ✓", "kind": "box" },
-      { "id": "w2", "x": 380, "y": 310, "w": 150, "label": "worktree · mapping", "sub": "tests ✓", "kind": "box" },
-      { "id": "w3", "x": 620, "y": 310, "w": 150, "label": "worktree · recon", "sub": "tests ✓", "kind": "box" },
-      { "id": "w4", "x": 860, "y": 310, "w": 150, "label": "worktree · drafting", "sub": "tests ✓", "kind": "box" },
-      { "id": "merge", "x": 500, "y": 460, "w": 220, "label": "Merge through tests", "sub": "integration branch", "kind": "gate" },
-      { "id": "ci", "x": 140, "y": 470, "w": 180, "label": "Shared CI runners", "sub": "wait 3x", "kind": "alert" },
-      { "id": "one", "x": 860, "y": 470, "w": 180, "label": "One shared checkout", "sub": "31 conflicts", "kind": "alert" }
+      {
+        "id": "plan",
+        "x": 500,
+        "y": 60,
+        "w": 220,
+        "label": "Plan the split",
+        "sub": "module boundaries",
+        "kind": "gate"
+      },
+      {
+        "id": "shared",
+        "x": 500,
+        "y": 175,
+        "w": 220,
+        "label": "Land shared adapter",
+        "sub": "cost_client, once",
+        "kind": "tool"
+      },
+      {
+        "id": "w1",
+        "x": 140,
+        "y": 310,
+        "w": 150,
+        "label": "worktree · ingest",
+        "sub": "tests ✓",
+        "kind": "box"
+      },
+      {
+        "id": "w2",
+        "x": 380,
+        "y": 310,
+        "w": 150,
+        "label": "worktree · mapping",
+        "sub": "tests ✓",
+        "kind": "box"
+      },
+      {
+        "id": "w3",
+        "x": 620,
+        "y": 310,
+        "w": 150,
+        "label": "worktree · recon",
+        "sub": "tests ✓",
+        "kind": "box"
+      },
+      {
+        "id": "w4",
+        "x": 860,
+        "y": 310,
+        "w": 150,
+        "label": "worktree · drafting",
+        "sub": "tests ✓",
+        "kind": "box"
+      },
+      {
+        "id": "merge",
+        "x": 500,
+        "y": 460,
+        "w": 220,
+        "label": "Merge through tests",
+        "sub": "integration branch",
+        "kind": "gate"
+      },
+      {
+        "id": "ci",
+        "x": 140,
+        "y": 470,
+        "w": 180,
+        "label": "Shared CI runners",
+        "sub": "wait 3x",
+        "kind": "alert"
+      },
+      {
+        "id": "one",
+        "x": 860,
+        "y": 470,
+        "w": 180,
+        "label": "One shared checkout",
+        "sub": "31 conflicts",
+        "kind": "alert"
+      }
     ],
     "edges": [
-      { "id": "e0", "from": "plan", "to": "shared" },
-      { "id": "e1", "from": "shared", "to": "w1" }, { "id": "e2", "from": "shared", "to": "w2" }, { "id": "e3", "from": "shared", "to": "w3" }, { "id": "e4", "from": "shared", "to": "w4" },
-      { "id": "f1", "from": "w1", "to": "merge" }, { "id": "f2", "from": "w2", "to": "merge" }, { "id": "f3", "from": "w3", "to": "merge" }, { "id": "f4", "from": "w4", "to": "merge" },
-      { "id": "c1", "from": "w1", "to": "ci", "dashed": true }
+      {
+        "id": "e0",
+        "from": "plan",
+        "to": "shared"
+      },
+      {
+        "id": "e1",
+        "from": "shared",
+        "to": "w1"
+      },
+      {
+        "id": "e2",
+        "from": "shared",
+        "to": "w2"
+      },
+      {
+        "id": "e3",
+        "from": "shared",
+        "to": "w3"
+      },
+      {
+        "id": "e4",
+        "from": "shared",
+        "to": "w4"
+      },
+      {
+        "id": "f1",
+        "from": "w1",
+        "to": "merge"
+      },
+      {
+        "id": "f2",
+        "from": "w2",
+        "to": "merge"
+      },
+      {
+        "id": "f3",
+        "from": "w3",
+        "to": "merge"
+      },
+      {
+        "id": "f4",
+        "from": "w4",
+        "to": "merge"
+      },
+      {
+        "id": "c1",
+        "from": "w1",
+        "to": "ci",
+        "dashed": true
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["one"], "bad": ["one"], "caption": "Eight agents, one checkout" },
-      { "line": 3, "strike": ["one"], "show": ["plan"], "hi": ["plan"], "caption": "Plan along module boundaries" },
-      { "line": 5, "show": ["shared", "e0"], "hi": ["shared"], "caption": "Shared change first" },
-      { "line": 7, "show": ["w1", "w2", "w3", "w4", "e1", "e2", "e3", "e4"], "hi": ["w1", "w2", "w3", "w4"], "caption": "One worktree per agent" },
-      { "line": 9, "ok": ["w1", "w2", "w3", "w4"], "caption": "Each proves its tests" },
-      { "line": 10, "show": ["merge", "f1", "f2", "f3", "f4"], "hi": ["merge"], "caption": "Merge through the suite" },
-      { "line": 12, "show": ["ci", "c1"], "warn": ["ci"], "caption": "Fleet-wide slowdown = shared dependency" },
-      { "line": 15, "ok": ["plan", "shared", "merge"], "caption": "Fix the plan, not the agents" }
+      {
+        "line": 0,
+        "show": [
+          "one"
+        ],
+        "bad": [
+          "one"
+        ],
+        "caption": "Eight agents, one checkout"
+      },
+      {
+        "line": 3,
+        "strike": [
+          "one"
+        ],
+        "show": [
+          "plan"
+        ],
+        "hi": [
+          "plan"
+        ],
+        "caption": "Plan along module boundaries"
+      },
+      {
+        "line": 5,
+        "show": [
+          "shared",
+          "e0"
+        ],
+        "hi": [
+          "shared"
+        ],
+        "caption": "Shared change first"
+      },
+      {
+        "line": 7,
+        "show": [
+          "w1",
+          "w2",
+          "w3",
+          "w4",
+          "e1",
+          "e2",
+          "e3",
+          "e4"
+        ],
+        "hi": [
+          "w1",
+          "w2",
+          "w3",
+          "w4"
+        ],
+        "caption": "One worktree per agent"
+      },
+      {
+        "line": 9,
+        "ok": [
+          "w1",
+          "w2",
+          "w3",
+          "w4"
+        ],
+        "caption": "Each proves its tests"
+      },
+      {
+        "line": 10,
+        "show": [
+          "merge",
+          "f1",
+          "f2",
+          "f3",
+          "f4"
+        ],
+        "hi": [
+          "merge"
+        ],
+        "caption": "Merge through the suite"
+      },
+      {
+        "line": 12,
+        "show": [
+          "ci",
+          "c1"
+        ],
+        "warn": [
+          "ci"
+        ],
+        "caption": "Fleet-wide slowdown = shared dependency"
+      },
+      {
+        "line": 15,
+        "ok": [
+          "plan",
+          "shared",
+          "merge"
+        ],
+        "caption": "Fix the plan, not the agents"
+      }
     ]
   },
   "narration": [
@@ -166,55 +429,190 @@
     "考试中先给集群症状分类，然后修计划或共享依赖，而不是改 agent 数量。"
   ],
   "cards": [
-    { "q": "What is a git worktree, and why use one per agent?", "a": "An extra working directory on its own branch of the same repo. It stops agents overwriting each other and makes test failures attributable.", "zh": "同一仓库的额外工作目录和分支；防止互相覆盖，测试失败可归属。" },
-    { "q": "What should happen to changes every subtask needs?", "a": "Land them once, before fanning out.", "zh": "fan-out 前一次性落地。" },
-    { "q": "Many agents conflict on the same files. Diagnosis?", "a": "Bad decomposition. Redraw boundaries or land the shared change first.", "zh": "拆分不好。" },
-    { "q": "Timeouts rise across nearly all agents at once. Diagnosis?", "a": "A shared dependency: CI capacity or rate limits. Do not add agents.", "zh": "共享依赖问题，不要加 agent。" },
-    { "q": "One agent's cost is 10x the others. Likely cause?", "a": "Its subtask is too big or unclear, or it is looping. Split it, clarify it, budget it.", "zh": "子任务太大、不清楚或在循环。" }
+    {
+      "q": "What is a git worktree, and why use one per agent?",
+      "a": "An extra working directory on its own branch of the same repo. It stops agents overwriting each other and makes test failures attributable.",
+      "zh": "同一仓库的额外工作目录和分支；防止互相覆盖，测试失败可归属。"
+    },
+    {
+      "q": "What should happen to changes every subtask needs?",
+      "a": "Land them once, before fanning out.",
+      "zh": "fan-out 前一次性落地。"
+    },
+    {
+      "q": "Many agents conflict on the same files. Diagnosis?",
+      "a": "Bad decomposition. Redraw boundaries or land the shared change first.",
+      "zh": "拆分不好。"
+    },
+    {
+      "q": "Timeouts rise across nearly all agents at once. Diagnosis?",
+      "a": "A shared dependency: CI capacity or rate limits. Do not add agents.",
+      "zh": "共享依赖问题，不要加 agent。"
+    },
+    {
+      "q": "One agent's cost is 10x the others. Likely cause?",
+      "a": "Its subtask is too big or unclear, or it is looping. Split it, clarify it, budget it.",
+      "zh": "子任务太大、不清楚或在循环。"
+    }
   ],
   "items": [
     {
-      "id": "D8.1-q1", "tag": "D8 · Parallel Agent Orchestration",
-      "stem": "The FM Insight team runs 8 Claude Code agents in parallel to migrate CVN 79 services to a new cost-line client, each in its own worktree. After two hours, 6 of 8 pull requests conflict with each other, and the conflicts are concentrated in `cost_client.py` and `types/cost.py`, which every agent edited to add helpers. Per-agent cost is similar. CI times are normal. The lead proposes adding 4 more agents to finish the remaining call sites faster.",
-      "evidence": ["conflicting files: cost_client.py (6 PRs), types/cost.py (5 PRs)", "CI queue time: normal", "cost per agent: $11-$14"],
+      "id": "D8.1-q1",
+      "tag": "D8 · Parallel Agent Orchestration",
+      "stem": "The FM Insight team runs 8 Claude Code agents in parallel to migrate CVN 79 services to a new cost-line client, each in its own worktree. After two hours, 6 of 8 pull requests conflict with each other, and the conflicts are concentrated in `cost_client.py` and `types/cost.py`, which every agent edited to add helpers. Per-agent cost is similar. CI times are normal. The lead proposes adding 4 more agents to finish the remaining call sites faster. The release is due in two weeks, and each agent costs $11 to $14 per task.",
+      "evidence": [
+        "conflicting files: cost_client.py (6 PRs), types/cost.py (5 PRs)",
+        "CI queue time: normal",
+        "cost per agent: $11-$14"
+      ],
       "ask": "What change most directly reduces the conflicts?",
       "select": 1,
       "options": [
-        { "t": "Make the shared client and type changes once in a single branch, merge it, then rebase the agents onto it and restrict each to its module.", "ok": true, "why": "Conflicts concentrate in shared files every agent edited. Landing the shared change first removes the overlap at its source." },
-        { "t": "Add 4 more agents so the remaining call sites finish before more conflicts accumulate.", "ok": false, "why": "More agents editing the same shared files produce more conflicts." },
-        { "t": "Instruct each agent to resolve merge conflicts automatically by preferring its own version.", "ok": false, "why": "That silently discards other agents' work in the shared files." },
-        { "t": "Move all agents back into a single checkout so they can see each other's edits in real time.", "ok": false, "why": "Shared checkouts cause overwrites and unattributable test failures; isolation is not the problem." }
+        {
+          "t": "Make the shared client and type changes once in a single branch, merge it, then rebase the agents onto it and restrict each to its module.",
+          "ok": true,
+          "why": "Conflicts concentrate in shared files every agent edited. Landing the shared change first removes the overlap at its source."
+        },
+        {
+          "t": "Add 4 more agents so the remaining call sites finish before more conflicts accumulate.",
+          "ok": false,
+          "why": "More agents editing the same shared files produce more conflicts."
+        },
+        {
+          "t": "Instruct each agent to resolve merge conflicts automatically by preferring its own version.",
+          "ok": false,
+          "why": "That silently discards other agents' work in the shared files."
+        },
+        {
+          "t": "Move all agents back into a single checkout so they can see each other's edits in real time.",
+          "ok": false,
+          "why": "Shared checkouts cause overwrites and unattributable test failures; isolation is not the problem."
+        }
       ],
-      "takeaway": "Conflicts on shared files are a planning problem. Land the shared change first."
+      "takeaway": "Conflicts on shared files are a planning problem. Land the shared change first.",
+      "reasoning": [
+        [
+          "Locate the conflicts: two shared files edited by many PRs.",
+          "定位冲突：两个共享文件被许多 PR 修改。"
+        ],
+        [
+          "Rule: conflicts on shared files are a planning problem; land the shared change first.",
+          "规则：共享文件冲突是规划问题；先合入共享变更。"
+        ],
+        [
+          "Act: one shared-change branch, merge, rebase agents, restrict to modules.",
+          "行动：用一个分支完成共享变更，合入后让各 agent rebase，并限定在各自模块。"
+        ]
+      ],
+      "takeawayZh": "共享文件冲突是规划问题。先把共享变更合进去。"
     },
     {
-      "id": "D8.1-q2", "tag": "D8 · Parallel Agent Orchestration",
-      "stem": "A 12-agent fleet working on CVN 79 test coverage shows, over the last 40 minutes, session duration and retry counts rising for 11 of 12 agents at the same time. Fleet telemetry shows each agent's time is spent waiting on test runs. The shared CI runner pool has 6 runners. Token usage per agent is normal, and no agent is editing files outside its assigned module. The team is behind schedule.",
-      "evidence": ["agents with rising wait time: 11/12", "CI runner pool: 6 runners, 100% busy", "conflicts: none"],
+      "id": "D8.1-q2",
+      "tag": "D8 · Parallel Agent Orchestration",
+      "stem": "A 12-agent fleet working on CVN 79 test coverage shows, over the last 40 minutes, session duration and retry counts rising for 11 of 12 agents at the same time. Fleet telemetry shows each agent's time is spent waiting on test runs. The shared CI runner pool has 6 runners. Token usage per agent is normal, and no agent is editing files outside its assigned module. The team is behind schedule. The fleet supports a release due Friday. Managers want throughput back.",
+      "evidence": [
+        "agents with rising wait time: 11/12",
+        "CI runner pool: 6 runners, 100% busy",
+        "conflicts: none"
+      ],
       "ask": "What is the most likely cause, and the right response?",
       "select": 1,
       "options": [
-        { "t": "The shared CI runner pool is saturated; reduce concurrent agents or add runner capacity rather than adding agents.", "ok": true, "why": "A slowdown hitting almost every agent at once, with runners at 100%, is a shared dependency. More agents add load to it." },
-        { "t": "The task decomposition is wrong; redraw module boundaries to reduce overlap between agents.", "ok": false, "why": "There are no conflicts and no out-of-scope edits. Decomposition is fine." },
-        { "t": "The agents' subtasks are too large; split each into two and launch 12 more agents.", "ok": false, "why": "It doubles demand on a saturated runner pool." },
-        { "t": "Raise each agent's test timeout and retry limit so runs stop failing while waiting.", "ok": false, "mis": "M2", "why": "It hides the wait and keeps load on the bottleneck." }
+        {
+          "t": "The shared CI runner pool is saturated; reduce concurrent agents or add runner capacity rather than adding agents.",
+          "ok": true,
+          "why": "A slowdown hitting almost every agent at once, with runners at 100%, is a shared dependency. More agents add load to it."
+        },
+        {
+          "t": "The task decomposition is wrong; redraw module boundaries to reduce overlap between agents.",
+          "ok": false,
+          "why": "There are no conflicts and no out-of-scope edits. Decomposition is fine."
+        },
+        {
+          "t": "The agents' subtasks are too large; split each into two and launch 12 more agents.",
+          "ok": false,
+          "why": "It doubles demand on a saturated runner pool."
+        },
+        {
+          "t": "Raise each agent's test timeout and retry limit so runs stop failing while waiting.",
+          "ok": false,
+          "mis": "M2",
+          "why": "It hides the wait and keeps load on the bottleneck."
+        }
       ],
-      "takeaway": "Fleet-wide symptoms point to a shared dependency. Do not scale into a bottleneck."
+      "takeaway": "Fleet-wide symptoms point to a shared dependency. Do not scale into a bottleneck.",
+      "reasoning": [
+        [
+          "Classify: 11 of 12 agents wait, the CI pool is 100% busy, no conflicts.",
+          "分类：12 个 agent 中 11 个在等待，CI 池 100% 繁忙，没有冲突。"
+        ],
+        [
+          "Rule: fleet-wide symptoms point to a shared dependency.",
+          "规则：全体出现的症状指向共享依赖。"
+        ],
+        [
+          "Act: fewer concurrent agents or more runners; never add agents into a bottleneck.",
+          "行动：减少并发 agent 或增加 runner；不要往瓶颈里加 agent。"
+        ]
+      ],
+      "takeawayZh": "全体出现的症状指向共享依赖。不要往瓶颈里扩容 agent。"
     },
     {
-      "id": "D8.1-q3", "tag": "D8 · Parallel Agent Orchestration",
-      "stem": "The team plans a large CVN 79 refactor with parallel Claude Code agents. Each agent will migrate one of 10 packages. The orchestration script currently gives every agent the full repository map, the complete migration plan for all 10 packages, and permission to edit any file. In a pilot, two agents edited packages assigned to others while 'helping', and per-agent input tokens were 4x the estimate. Each package has its own tests.",
-      "evidence": ["pilot: 2 out-of-scope edits", "input tokens per agent: 4x estimate"],
+      "id": "D8.1-q3",
+      "tag": "D8 · Parallel Agent Orchestration",
+      "stem": "The team plans a large CVN 79 refactor with parallel Claude Code agents. Each agent will migrate one of 10 packages. The orchestration script currently gives every agent the full repository map, the complete migration plan for all 10 packages, and permission to edit any file. In a pilot, two agents edited packages assigned to others while 'helping', and per-agent input tokens were 4x the estimate. Each package has its own tests. The full run will cover 24 packages, and the pilot cost four times the estimate.",
+      "evidence": [
+        "pilot: 2 out-of-scope edits",
+        "input tokens per agent: 4x estimate"
+      ],
       "ask": "Which TWO changes should the team make before the full run?",
       "select": 2,
       "options": [
-        { "t": "Give each agent only its own package's task, constraints, and the interfaces it depends on, instead of the full plan and repository map.", "ok": true, "why": "Context isolation lowers token use and removes the prompt to work on other packages." },
-        { "t": "Run each agent in its own worktree and limit its edits to its package, with its package tests required to pass before it reports done.", "ok": true, "why": "Isolation plus a scoped write boundary prevents out-of-scope edits, and tests make each result provable." },
-        { "t": "Give agents more context about the other packages so they can coordinate their edits directly.", "ok": false, "mis": "M8", "why": "More shared context caused the problem in the pilot." },
-        { "t": "Increase the agents' turn limits so they finish their own package before drifting into others.", "ok": false, "why": "Drift is caused by scope and context, not by running out of turns." }
+        {
+          "t": "Give each agent only its own package's task, constraints, and the interfaces it depends on, instead of the full plan and repository map.",
+          "ok": true,
+          "why": "Context isolation lowers token use and removes the prompt to work on other packages."
+        },
+        {
+          "t": "Run each agent in its own worktree and limit its edits to its package, with its package tests required to pass before it reports done.",
+          "ok": true,
+          "why": "Isolation plus a scoped write boundary prevents out-of-scope edits, and tests make each result provable."
+        },
+        {
+          "t": "Give agents more context about the other packages so they can coordinate their edits directly.",
+          "ok": false,
+          "mis": "M8",
+          "why": "More shared context caused the problem in the pilot."
+        },
+        {
+          "t": "Increase the agents' turn limits so they finish their own package before drifting into others.",
+          "ok": false,
+          "why": "Drift is caused by scope and context, not by running out of turns."
+        }
       ],
-      "takeaway": "Each worker gets its task, its inputs, and its own workspace. Nothing more."
+      "takeaway": "Each worker gets its task, its inputs, and its own workspace. Nothing more.",
+      "reasoning": [
+        [
+          "Classify: oversized context and out-of-scope edits in the pilot.",
+          "分类：试点中上下文过大，且出现越界修改。"
+        ],
+        [
+          "Rule: each worker gets its task, its inputs, and its own workspace.",
+          "规则：每个 worker 只拿自己的任务、输入和工作区。"
+        ],
+        [
+          "Act: trim inputs, use worktrees, scope edits, require package tests.",
+          "行动：精简输入，用 worktree，限定修改范围，要求包内测试通过。"
+        ]
+      ],
+      "takeawayZh": "每个 worker 只拿到自己的任务、输入和工作区，别的都不给。"
     }
   ],
-  "links": ["D1.1", "D8.2", "D8.3", "D8.4", "D3.3"]
+  "links": [
+    "D1.1",
+    "D8.2",
+    "D8.3",
+    "D8.4",
+    "D3.3"
+  ]
 }

@@ -9,7 +9,8 @@
   "hook": "Your dashboard is all green: 99.97% availability, no 5xx errors, latency inside target. Meanwhile, one answer in five is wrong. An LLM service can be fully up and badly broken at the same time. This mission teaches you to measure the part that breaks quietly.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "Green dashboard, wrong answers",
       "body": [
         "Two weeks after a model update, the CVN 79 analyst team stops trusting the agent. Their complaint: mappings for shipyard labor lines are often wrong. The on-call engineer opens the dashboard: availability 99.97%, error rate 0.03%, p95 latency 9 seconds against a 20-second target. Nothing has alerted. In the engineer's world, nothing is wrong.",
@@ -19,7 +20,8 @@
       "zh": "模型升级两周后，CVN 79 分析员不再信任 agent，说船厂人工行的映射经常出错。值班工程师看看板：可用性 99.97%、错误率 0.03%、p95 延迟 9 秒，没有任何告警。这就是 LLM 运维的核心事实：质量回归返回 HTTP 200。为 Web 服务设计的监控是必要的，但对最重要的失败视而不见。解决办法是把质量当作一等 SLI，持续度量，设定目标和告警，和延迟一样。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: SLI, SLO, error budget, burn rate",
       "body": [
         "**An SLI (service level indicator)** is a measured ratio of good events to total events. Examples: share of requests answered under 20 seconds; share of sampled answers that a calibrated judge rates correct.",
@@ -30,7 +32,8 @@
       "zh": "SLI 是好事件占总事件的比例，例如 20 秒内回答的请求比例、被已校准 judge 判为正确的抽样回答比例。SLO 是 SLI 在一个窗口内的目标。错误预算是 SLO 允许失误的部分。burn rate 是相对匀速消耗预算的速度。按 burn rate 告警而不是按单个错误告警：单个错答是噪声，持续一小时 burn rate 为 10 才是事故。多窗口告警兼顾速度和抗噪。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to monitor an LLM service: the five SLIs",
       "body": [
         "A production Claude service needs at least five kinds of signal. The first three you already know; the last two are what make it an LLM service.",
@@ -40,19 +43,44 @@
         "Dashboards follow the same split: one panel per SLI, each against its SLO line, sliced by tenant, task type, prompt version, and model version. Slicing matters because an average can stay flat while one slice collapses."
       ],
       "table": {
-        "head": ["SLI", "Example for CVN 79", "Alert on"],
+        "head": [
+          "SLI",
+          "Example for CVN 79",
+          "Alert on"
+        ],
         "rows": [
-          ["Availability", "share of runs with a valid result", "burn rate vs 99.9%"],
-          ["Latency", "analyst TTFT < 3 s; nightly run done by 06:00", "burn rate vs target"],
-          ["Cost", "$ per mapped line, per tenant", "spike vs 7-day baseline"],
-          ["Quality", "calibrated judge on 5% sample, per category", "burn rate vs 95%"],
-          ["Behavior", "output length, refusal rate, tool calls/request, category mix", "shift vs pre-change baseline"]
+          [
+            "Availability",
+            "share of runs with a valid result",
+            "burn rate vs 99.9%"
+          ],
+          [
+            "Latency",
+            "analyst TTFT < 3 s; nightly run done by 06:00",
+            "burn rate vs target"
+          ],
+          [
+            "Cost",
+            "$ per mapped line, per tenant",
+            "spike vs 7-day baseline"
+          ],
+          [
+            "Quality",
+            "calibrated judge on 5% sample, per category",
+            "burn rate vs 95%"
+          ],
+          [
+            "Behavior",
+            "output length, refusal rate, tool calls/request, category mix",
+            "shift vs pre-change baseline"
+          ]
         ]
       },
       "zh": "LLM 服务至少需要五类信号：可用性、延迟（流式看 TTFT，批处理看总延迟）、成本（按请求和租户，含缓存字段）、质量（已对照人工标注校准的在线 judge 抽样打分，或任务指标）、行为（输出长度、拒绝率、每请求工具调用数、max_tokens 停止占比、类别分布）。行为信号不是质量，但突然变化就值得排查。看板按 SLI 分面板，对照 SLO 线，并按租户、任务类型、prompt 版本、模型版本切分，因为平均值可能不变而某个切片已经崩溃。"
     },
     {
-      "id": "drift", "kind": "how",
+      "id": "drift",
+      "kind": "how",
       "title": "Drift after model updates",
       "body": [
         "A model update is the most common cause of silent behavioral change. The new model may be better on average and worse on your specific task, or it may write longer answers, call tools more often, or refuse a category it used to answer.",
@@ -63,7 +91,8 @@
       "zh": "模型更新是静默行为变化最常见的原因。方法是变更前采基线，变更后按任务类型对比质量、输出长度、拒绝率、工具调用率和 stop reason 构成；总体看不出的变化常在某个任务类型里很明显。同时注意 judge 本身是否也更新了，分数变化可能是 judge 漂移；保留一小批人工标注集在 judge 更换后复核。配合渐进发布：先 canary 对比，全量后继续在线监控。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why it is designed this way",
       "body": [
         "**Error rate measures the transport, not the answer.** An HTTP 200 means bytes arrived. For a deterministic web service that is close to correctness. For an LLM it says nothing about whether the content is right.",
@@ -74,7 +103,8 @@
       "zh": "错误率衡量的是传输而不是答案；按 burn rate 告警符合用户的真实感受；行为信号早、便宜、精确，是烟雾报警器而不是判决；切片能发现平均值掩盖的问题：占流量 10% 的切片从 95% 跌到 60%，总体只降 3.5 个点。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 agent",
       "body": [
         "CVN 79 samples 5% of mapped lines for an online judge that was calibrated against 400 analyst-labeled lines. The quality SLO is 95% correct over 7 days, sliced by cost category. Behavior panels track mean output tokens, refusal share, `search_fmr` calls per line, and the mix of predicted cost elements.",
@@ -84,7 +114,8 @@
       "zh": "CVN 79 对 5% 的映射行做在线 judge 评分，judge 已用 400 条分析员标注校准；质量 SLO 为 7 天 95%，按成本类别切分；行为面板跟踪平均输出 token、拒绝占比、每行 search_fmr 调用数和预测类别构成。异常用量单独告警：某租户每小时 token 暴涨 5 倍或单次运行超过 200 次模型调用就标记为可能的循环，并用每次运行的预算上限防止耗尽花费。在故事中，切片视图会显示人工类质量从 94% 跌到 71%，而总体只降 4 个点。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Stems describe a service whose infrastructure metrics are healthy while users complain. The trap options alert on HTTP errors, tighten latency SLOs, or add more availability probes. The right answer adds a quality SLI with a calibrated measurement and burn-rate alerting, or compares behavior against a pre-change baseline.",
@@ -95,53 +126,324 @@
     }
   ],
   "rules": [
-    { "en": "Quality regressions return HTTP 200. Make quality its own SLI with an SLO and an alert.", "zh": "质量回归返回 200，要把质量设为独立的 SLI，配 SLO 和告警。" },
-    { "en": "Alert on SLO burn rate over multiple windows, not on single errors.", "zh": "按多窗口 SLO burn rate 告警，而不是单个错误。" },
-    { "en": "Measure quality with a judge calibrated against human labels, or a task metric where one exists.", "zh": "用已对照人工标注校准的 judge 或任务指标度量质量。" },
-    { "en": "Track behavior signals (output length, refusal rate, tool-call rate, stop-reason mix, category mix) as early warnings, not as quality.", "zh": "把行为信号作为早期预警，而不是质量本身。" },
-    { "en": "After any model or prompt change, compare against a pre-change baseline split by task type.", "zh": "任何模型或 prompt 变更后，按任务类型对照变更前基线。" },
-    { "en": "Slice every SLI by tenant, task type, prompt version, and model version; averages hide collapsing slices.", "zh": "每个 SLI 按租户、任务类型、prompt 版本、模型版本切分；平均值会掩盖崩溃的切片。" },
-    { "en": "Alert on anomalous usage per tenant and per run, and cap budgets so a runaway loop cannot drain spend.", "zh": "按租户和运行对异常用量告警，并设预算上限防止失控循环耗尽花费。" }
+    {
+      "en": "Quality regressions return HTTP 200. Make quality its own SLI with an SLO and an alert.",
+      "zh": "质量回归返回 200，要把质量设为独立的 SLI，配 SLO 和告警。"
+    },
+    {
+      "en": "Alert on SLO burn rate over multiple windows, not on single errors.",
+      "zh": "按多窗口 SLO burn rate 告警，而不是单个错误。"
+    },
+    {
+      "en": "Measure quality with a judge calibrated against human labels, or a task metric where one exists.",
+      "zh": "用已对照人工标注校准的 judge 或任务指标度量质量。"
+    },
+    {
+      "en": "Track behavior signals (output length, refusal rate, tool-call rate, stop-reason mix, category mix) as early warnings, not as quality.",
+      "zh": "把行为信号作为早期预警，而不是质量本身。"
+    },
+    {
+      "en": "After any model or prompt change, compare against a pre-change baseline split by task type.",
+      "zh": "任何模型或 prompt 变更后，按任务类型对照变更前基线。"
+    },
+    {
+      "en": "Slice every SLI by tenant, task type, prompt version, and model version; averages hide collapsing slices.",
+      "zh": "每个 SLI 按租户、任务类型、prompt 版本、模型版本切分；平均值会掩盖崩溃的切片。"
+    },
+    {
+      "en": "Alert on anomalous usage per tenant and per run, and cap budgets so a runaway loop cannot drain spend.",
+      "zh": "按租户和运行对异常用量告警，并设预算上限防止失控循环耗尽花费。"
+    }
   ],
   "traps": [
-    { "trap": "Alert only on HTTP error rate and availability.", "move": "Add a quality SLI with burn-rate alerting.", "why": "A wrong answer is a successful HTTP request." },
-    { "trap": "Use average output length as the quality metric.", "move": "Use length as a behavior signal; measure quality with a calibrated judge or task metric.", "why": "Length moves for many reasons unrelated to correctness." },
-    { "trap": "Canary passed, so turn off online monitoring after full rollout.", "move": "Keep the online judge and behavior baselines on at 100%.", "why": "Rare slices may not appear in a small canary." },
-    { "trap": "Page on every individual low judge score.", "move": "Alert on burn rate over fast and slow windows.", "why": "Single scores are noisy; sustained burn is the incident." },
-    { "trap": "Treat a score drop after a judge model update as an agent regression.", "move": "Re-check the judge against human labels first.", "why": "The judge may have drifted, not the agent.", "mis": "M15" }
+    {
+      "trap": "Alert only on HTTP error rate and availability.",
+      "move": "Add a quality SLI with burn-rate alerting.",
+      "why": "A wrong answer is a successful HTTP request."
+    },
+    {
+      "trap": "Use average output length as the quality metric.",
+      "move": "Use length as a behavior signal; measure quality with a calibrated judge or task metric.",
+      "why": "Length moves for many reasons unrelated to correctness."
+    },
+    {
+      "trap": "Canary passed, so turn off online monitoring after full rollout.",
+      "move": "Keep the online judge and behavior baselines on at 100%.",
+      "why": "Rare slices may not appear in a small canary."
+    },
+    {
+      "trap": "Page on every individual low judge score.",
+      "move": "Alert on burn rate over fast and slow windows.",
+      "why": "Single scores are noisy; sustained burn is the incident."
+    },
+    {
+      "trap": "Treat a score drop after a judge model update as an agent regression.",
+      "move": "Re-check the judge against human labels first.",
+      "why": "The judge may have drifted, not the agent.",
+      "mis": "M15"
+    }
   ],
-  "cues": ["availability 99.9x% but users complain", "errors flat, quality dropped", "after a model update", "only one task type affected", "one tenant's tokens spiked", "agent ran 400 model calls in one run"],
+  "cues": [
+    "availability 99.9x% but users complain",
+    "errors flat, quality dropped",
+    "after a model update",
+    "only one task type affected",
+    "one tenant's tokens spiked",
+    "agent ran 400 model calls in one run"
+  ],
   "scene": {
     "title": "Five SLIs for an LLM service",
     "nodes": [
-      { "id": "svc", "x": 500, "y": 70, "w": 200, "label": "CVN 79 service", "sub": "live traffic", "kind": "box" },
-      { "id": "avail", "x": 110, "y": 230, "w": 150, "label": "Availability", "sub": "99.97% ✓", "kind": "alert" },
-      { "id": "lat", "x": 300, "y": 230, "w": 150, "label": "Latency", "sub": "p95 9 s ✓", "kind": "alert" },
-      { "id": "cost", "x": 490, "y": 230, "w": 150, "label": "Cost", "sub": "$/line", "kind": "alert" },
-      { "id": "qual", "x": 690, "y": 230, "w": 160, "label": "Quality", "sub": "calibrated judge", "kind": "gate" },
-      { "id": "beh", "x": 890, "y": 230, "w": 160, "label": "Behavior", "sub": "length · refusals", "kind": "alert" },
-      { "id": "slice", "x": 690, "y": 380, "w": 200, "label": "Slice: shipyard labor", "sub": "94% → 71%", "kind": "box" },
-      { "id": "burn", "x": 400, "y": 470, "w": 200, "label": "Burn-rate alert", "sub": "fast + slow window", "kind": "gate" },
-      { "id": "base", "x": 890, "y": 380, "w": 170, "label": "Pre-update baseline", "sub": "same task types", "kind": "store" },
-      { "id": "oncall", "x": 140, "y": 470, "w": 150, "label": "On-call", "sub": "paged", "kind": "user" }
+      {
+        "id": "svc",
+        "x": 500,
+        "y": 70,
+        "w": 200,
+        "label": "CVN 79 service",
+        "sub": "live traffic",
+        "kind": "box"
+      },
+      {
+        "id": "avail",
+        "x": 110,
+        "y": 230,
+        "w": 150,
+        "label": "Availability",
+        "sub": "99.97% ✓",
+        "kind": "alert"
+      },
+      {
+        "id": "lat",
+        "x": 300,
+        "y": 230,
+        "w": 150,
+        "label": "Latency",
+        "sub": "p95 9 s ✓",
+        "kind": "alert"
+      },
+      {
+        "id": "cost",
+        "x": 490,
+        "y": 230,
+        "w": 150,
+        "label": "Cost",
+        "sub": "$/line",
+        "kind": "alert"
+      },
+      {
+        "id": "qual",
+        "x": 690,
+        "y": 230,
+        "w": 160,
+        "label": "Quality",
+        "sub": "calibrated judge",
+        "kind": "gate"
+      },
+      {
+        "id": "beh",
+        "x": 890,
+        "y": 230,
+        "w": 160,
+        "label": "Behavior",
+        "sub": "length · refusals",
+        "kind": "alert"
+      },
+      {
+        "id": "slice",
+        "x": 690,
+        "y": 380,
+        "w": 200,
+        "label": "Slice: shipyard labor",
+        "sub": "94% → 71%",
+        "kind": "box"
+      },
+      {
+        "id": "burn",
+        "x": 400,
+        "y": 470,
+        "w": 200,
+        "label": "Burn-rate alert",
+        "sub": "fast + slow window",
+        "kind": "gate"
+      },
+      {
+        "id": "base",
+        "x": 890,
+        "y": 380,
+        "w": 170,
+        "label": "Pre-update baseline",
+        "sub": "same task types",
+        "kind": "store"
+      },
+      {
+        "id": "oncall",
+        "x": 140,
+        "y": 470,
+        "w": 150,
+        "label": "On-call",
+        "sub": "paged",
+        "kind": "user"
+      }
     ],
     "edges": [
-      { "id": "e1", "from": "svc", "to": "avail" }, { "id": "e2", "from": "svc", "to": "lat" }, { "id": "e3", "from": "svc", "to": "cost" },
-      { "id": "e4", "from": "svc", "to": "qual" }, { "id": "e5", "from": "svc", "to": "beh" },
-      { "id": "e6", "from": "qual", "to": "slice" }, { "id": "e7", "from": "beh", "to": "base", "label": "compare" },
-      { "id": "e8", "from": "slice", "to": "burn" }, { "id": "e9", "from": "burn", "to": "oncall" }
+      {
+        "id": "e1",
+        "from": "svc",
+        "to": "avail"
+      },
+      {
+        "id": "e2",
+        "from": "svc",
+        "to": "lat"
+      },
+      {
+        "id": "e3",
+        "from": "svc",
+        "to": "cost"
+      },
+      {
+        "id": "e4",
+        "from": "svc",
+        "to": "qual"
+      },
+      {
+        "id": "e5",
+        "from": "svc",
+        "to": "beh"
+      },
+      {
+        "id": "e6",
+        "from": "qual",
+        "to": "slice"
+      },
+      {
+        "id": "e7",
+        "from": "beh",
+        "to": "base",
+        "label": "compare"
+      },
+      {
+        "id": "e8",
+        "from": "slice",
+        "to": "burn"
+      },
+      {
+        "id": "e9",
+        "from": "burn",
+        "to": "oncall"
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["svc"], "hi": ["svc"] },
-      { "line": 1, "show": ["avail", "lat", "e1", "e2"], "ok": ["avail", "lat"], "caption": "Classic SLIs: all green" },
-      { "line": 2, "warn": ["svc"], "caption": "Quality regression = HTTP 200" },
-      { "line": 5, "show": ["cost", "e3"], "hi": ["cost"], "caption": "Cost from all token fields" },
-      { "line": 6, "show": ["qual", "e4"], "hi": ["qual"], "caption": "Quality: calibrated judge" },
-      { "line": 8, "show": ["beh", "e5"], "hi": ["beh"], "caption": "Behavior: early smoke" },
-      { "line": 11, "show": ["slice", "e6"], "bad": ["slice"], "caption": "The slice collapses" },
-      { "line": 13, "show": ["burn", "e8", "oncall", "e9"], "hi": ["burn", "e9"], "caption": "Page on burn rate" },
-      { "line": 15, "show": ["base", "e7"], "hi": ["base", "e7"], "caption": "Compare to baseline" },
-      { "line": 18, "ok": ["qual", "beh", "burn", "base"], "caption": "Quality is an SLI" }
+      {
+        "line": 0,
+        "show": [
+          "svc"
+        ],
+        "hi": [
+          "svc"
+        ]
+      },
+      {
+        "line": 1,
+        "show": [
+          "avail",
+          "lat",
+          "e1",
+          "e2"
+        ],
+        "ok": [
+          "avail",
+          "lat"
+        ],
+        "caption": "Classic SLIs: all green"
+      },
+      {
+        "line": 2,
+        "warn": [
+          "svc"
+        ],
+        "caption": "Quality regression = HTTP 200"
+      },
+      {
+        "line": 5,
+        "show": [
+          "cost",
+          "e3"
+        ],
+        "hi": [
+          "cost"
+        ],
+        "caption": "Cost from all token fields"
+      },
+      {
+        "line": 6,
+        "show": [
+          "qual",
+          "e4"
+        ],
+        "hi": [
+          "qual"
+        ],
+        "caption": "Quality: calibrated judge"
+      },
+      {
+        "line": 8,
+        "show": [
+          "beh",
+          "e5"
+        ],
+        "hi": [
+          "beh"
+        ],
+        "caption": "Behavior: early smoke"
+      },
+      {
+        "line": 11,
+        "show": [
+          "slice",
+          "e6"
+        ],
+        "bad": [
+          "slice"
+        ],
+        "caption": "The slice collapses"
+      },
+      {
+        "line": 13,
+        "show": [
+          "burn",
+          "e8",
+          "oncall",
+          "e9"
+        ],
+        "hi": [
+          "burn",
+          "e9"
+        ],
+        "caption": "Page on burn rate"
+      },
+      {
+        "line": 15,
+        "show": [
+          "base",
+          "e7"
+        ],
+        "hi": [
+          "base",
+          "e7"
+        ],
+        "caption": "Compare to baseline"
+      },
+      {
+        "line": 18,
+        "ok": [
+          "qual",
+          "beh",
+          "burn",
+          "base"
+        ],
+        "caption": "Quality is an SLI"
+      }
     ]
   },
   "narration": [
@@ -187,84 +489,301 @@
     "考试中，基础设施全绿而用户投诉时，选把质量设为独立指标、已校准、切分、按 burn rate 告警的答案。"
   ],
   "cards": [
-    { "q": "Why can an LLM service have 99.97% availability and still be failing?", "a": "Quality regressions return HTTP 200. Availability and error rate measure transport, not correctness.", "zh": "质量回归返回 200；可用性只衡量传输。" },
-    { "q": "What is a burn-rate alert and why prefer it?", "a": "It fires when the error budget is being spent much faster than the even pace, over fast and slow windows. It catches sustained harm and ignores single noisy failures.", "zh": "错误预算消耗远快于匀速时触发；抓持续伤害、忽略单个噪声。" },
-    { "q": "Name four behavior signals that move right after a model update.", "a": "Output length, refusal rate, tool calls per request, max_tokens stop share (also category mix).", "zh": "输出长度、拒绝率、每请求工具调用数、max_tokens 停止占比。" },
-    { "q": "Is output length a quality metric?", "a": "No. It is a behavior signal: useful as an early warning, not as a verdict on correctness.", "zh": "不是，是行为信号。" },
-    { "q": "Quality scores drop right after the judge's model was upgraded. First step?", "a": "Re-check the judge against the human-labeled set; it may be judge drift, not agent regression.", "zh": "先用人工标注集复核 judge。" },
-    { "q": "Why slice SLIs by task type and tenant?", "a": "A slice can collapse while the overall average barely moves.", "zh": "切片可能崩溃而总体平均几乎不变。" }
+    {
+      "q": "Why can an LLM service have 99.97% availability and still be failing?",
+      "a": "Quality regressions return HTTP 200. Availability and error rate measure transport, not correctness.",
+      "zh": "质量回归返回 200；可用性只衡量传输。"
+    },
+    {
+      "q": "What is a burn-rate alert and why prefer it?",
+      "a": "It fires when the error budget is being spent much faster than the even pace, over fast and slow windows. It catches sustained harm and ignores single noisy failures.",
+      "zh": "错误预算消耗远快于匀速时触发；抓持续伤害、忽略单个噪声。"
+    },
+    {
+      "q": "Name four behavior signals that move right after a model update.",
+      "a": "Output length, refusal rate, tool calls per request, max_tokens stop share (also category mix).",
+      "zh": "输出长度、拒绝率、每请求工具调用数、max_tokens 停止占比。"
+    },
+    {
+      "q": "Is output length a quality metric?",
+      "a": "No. It is a behavior signal: useful as an early warning, not as a verdict on correctness.",
+      "zh": "不是，是行为信号。"
+    },
+    {
+      "q": "Quality scores drop right after the judge's model was upgraded. First step?",
+      "a": "Re-check the judge against the human-labeled set; it may be judge drift, not agent regression.",
+      "zh": "先用人工标注集复核 judge。"
+    },
+    {
+      "q": "Why slice SLIs by task type and tenant?",
+      "a": "A slice can collapse while the overall average barely moves.",
+      "zh": "切片可能崩溃而总体平均几乎不变。"
+    }
   ],
   "items": [
     {
-      "id": "D3.2-q1", "tag": "D3 · Production Monitoring and Alerting",
+      "id": "D3.2-q1",
+      "tag": "D3 · Production Monitoring and Alerting",
       "stem": "The CVN 79 service on the first-party API has SLOs for availability (99.9%) and p95 latency (20 s), with alerts on 5xx error rate. Two weeks after moving to a newer Claude model, analysts say mappings of shipyard labor lines are often wrong. Labor lines are about 12% of traffic. Availability is 99.97%, p95 is 9 s, and 5xx rate is 0.03%. A 5% sample of traffic is already scored by an online judge that was calibrated against 400 analyst labels; its overall average moved from 0.93 to 0.90.",
-      "evidence": ["online judge overall: 0.93 → 0.90", "judge by category (not on dashboard): labor 0.94 → 0.71; material 0.93 → 0.93", "no alert fired"],
+      "evidence": [
+        "online judge overall: 0.93 → 0.90",
+        "judge by category (not on dashboard): labor 0.94 → 0.71; material 0.93 → 0.93",
+        "no alert fired"
+      ],
       "ask": "Which change would most directly have caught this regression within a day?",
       "select": 1,
       "options": [
-        { "t": "Make judge-scored quality an SLI sliced by cost category, with a burn-rate alert per slice against a quality SLO.", "ok": true, "why": "The calibrated judge already measured the drop, but only in a slice the dashboard did not show and with no alert. A sliced quality SLO with burn-rate alerting turns the existing signal into a page." },
-        { "t": "Tighten the latency SLO to p95 of 12 s so smaller performance changes after model updates trigger alerts.", "ok": false, "why": "Latency is healthy and unrelated to wrong mappings. Tightening it adds noise and still misses quality." },
-        { "t": "Add an alert on 4xx errors as well as 5xx, since the new model may reject some labor-line requests.", "ok": false, "why": "The requests succeed and return wrong content. No HTTP error signal captures that." },
-        { "t": "Replace the online judge with a larger model, since its overall average barely moved during a real regression.", "ok": false, "mis": "M3", "why": "The judge detected the regression in the labor slice. The problem is aggregation and alerting, not the judge." }
+        {
+          "t": "Make judge-scored quality an SLI sliced by cost category, with a burn-rate alert per slice against a quality SLO.",
+          "ok": true,
+          "why": "The calibrated judge already measured the drop, but only in a slice the dashboard did not show and with no alert. A sliced quality SLO with burn-rate alerting turns the existing signal into a page."
+        },
+        {
+          "t": "Tighten the latency SLO to p95 of 12 s so smaller performance changes after model updates trigger alerts.",
+          "ok": false,
+          "why": "Latency is healthy and unrelated to wrong mappings. Tightening it adds noise and still misses quality."
+        },
+        {
+          "t": "Add an alert on 4xx errors as well as 5xx, since the new model may reject some labor-line requests.",
+          "ok": false,
+          "why": "The requests succeed and return wrong content. No HTTP error signal captures that."
+        },
+        {
+          "t": "Replace the online judge with a larger model, since its overall average barely moved during a real regression.",
+          "ok": false,
+          "mis": "M3",
+          "why": "The judge detected the regression in the labor slice. The problem is aggregation and alerting, not the judge."
+        }
       ],
-      "takeaway": "A quality signal without a slice and an alert is invisible. Slice the quality SLI and alert on burn rate."
+      "takeaway": "A quality signal without a slice and an alert is invisible. Slice the quality SLI and alert on burn rate.",
+      "reasoning": [
+        [
+          "Classify: a category collapse hidden in an overall average without alerts.",
+          "分类：一个类别的崩溃被总体平均掩盖，且没有告警。"
+        ],
+        [
+          "Rule: slice the quality SLI and alert on burn rate per slice.",
+          "规则：按切片拆分质量 SLI，并对每个切片做 burn rate 告警。"
+        ],
+        [
+          "Act: per-category quality SLI with burn-rate alerts.",
+          "行动：按类别设质量 SLI，加 burn rate 告警。"
+        ]
+      ],
+      "takeawayZh": "没有切片和告警的质量信号等于看不见。拆分质量 SLI，按 burn rate 告警。"
     },
     {
-      "id": "D3.2-q2", "tag": "D3 · Production Monitoring and Alerting",
-      "stem": "FM Insight plans to move the CVN 79 agent to a newer Claude model next week through a 10% canary. The quality SLI comes from an online judge that samples 5% of traffic, so the canary slice yields about 60 judged answers per day. The team wants a signal that will show a behavioral change within the first hour of the canary, before enough judged samples exist. Last month a prompt change produced longer answers that ran into max_tokens.",
-      "evidence": ["canary: 10% of ~12,000 requests/day", "judged samples in canary: ~60/day"],
+      "id": "D3.2-q2",
+      "tag": "D3 · Production Monitoring and Alerting",
+      "stem": "FM Insight plans to move the CVN 79 agent to a newer Claude model next week through a 10% canary. The quality SLI comes from an online judge that samples 5% of traffic, so the canary slice yields about 60 judged answers per day. The team wants a signal that will show a behavioral change within the first hour of the canary, before enough judged samples exist. Last month a prompt change produced longer answers that ran into max_tokens. The release manager must decide by noon.",
+      "evidence": [
+        "canary: 10% of ~12,000 requests/day",
+        "judged samples in canary: ~60/day"
+      ],
       "ask": "Which TWO signals should the team compare between canary and control in the first hour?",
-      "select": 2, "pattern": "P5",
+      "select": 2,
+      "pattern": "P5",
       "options": [
-        { "t": "Mean output tokens and the share of responses that stop with max_tokens.", "ok": true, "why": "Both are exact, free, available on every request, and move immediately if the new model writes longer answers, as happened last month." },
-        { "t": "Refusal rate and tool calls per request, compared for the same task types.", "ok": true, "why": "Behavior shifts in refusals or tool usage appear within minutes and point to where quality may change." },
-        { "t": "The overall 28-day availability SLO compliance for each slice.", "ok": false, "why": "A 28-day window cannot show anything in the first hour, and availability is not where model behavior changes." },
-        { "t": "User thumbs-down rate in the canary slice, as the primary quality signal.", "ok": false, "why": "Feedback is sparse and biased; in one hour a 10% slice yields almost none. It is secondary evidence at best." }
+        {
+          "t": "Mean output tokens and the share of responses that stop with max_tokens.",
+          "ok": true,
+          "why": "Both are exact, free, available on every request, and move immediately if the new model writes longer answers, as happened last month."
+        },
+        {
+          "t": "Refusal rate and tool calls per request, compared for the same task types.",
+          "ok": true,
+          "why": "Behavior shifts in refusals or tool usage appear within minutes and point to where quality may change."
+        },
+        {
+          "t": "The overall 28-day availability SLO compliance for each slice.",
+          "ok": false,
+          "why": "A 28-day window cannot show anything in the first hour, and availability is not where model behavior changes."
+        },
+        {
+          "t": "User thumbs-down rate in the canary slice, as the primary quality signal.",
+          "ok": false,
+          "why": "Feedback is sparse and biased; in one hour a 10% slice yields almost none. It is secondary evidence at best."
+        }
       ],
-      "takeaway": "Behavior signals are the fast smoke detectors for model changes. Quality confirms later."
+      "takeaway": "Behavior signals are the fast smoke detectors for model changes. Quality confirms later.",
+      "reasoning": [
+        [
+          "Classify: canary judgments are too few to compare quality in the first hour.",
+          "分类：canary 的评判样本太少，第一个小时内无法比较质量。"
+        ],
+        [
+          "Rule: behavior signals such as length, max_tokens stops, refusals, and tool calls are fast smoke detectors.",
+          "规则：长度、max_tokens 停止、拒绝、工具调用等行为信号是快速的烟雾报警器。"
+        ],
+        [
+          "Act: compare behavior signals per task type; confirm with quality later.",
+          "行动：按任务类型比较行为信号；之后再用质量指标确认。"
+        ]
+      ],
+      "takeawayZh": "行为信号是模型变更的快速烟雾报警器。质量指标稍后确认。"
     },
     {
-      "id": "D3.2-q3", "tag": "D3 · Production Monitoring and Alerting",
-      "stem": "The CVN 79 quality SLO is 95% correct over 7 days, measured by a calibrated online judge. The current alert pages whenever any single judged answer scores below 0.5. On-call is paged about 30 times a week, nearly all for isolated bad answers on unusual lines; the team has started ignoring the pages. Last quarter a real regression ran for two days before anyone acted, because it looked like the usual noise.",
-      "evidence": ["pages/week: ~30", "real incidents last quarter: 1, detected after 2 days"],
+      "id": "D3.2-q3",
+      "tag": "D3 · Production Monitoring and Alerting",
+      "stem": "The CVN 79 quality SLO is 95% correct over 7 days, measured by a calibrated online judge. The current alert pages whenever any single judged answer scores below 0.5. On-call is paged about 30 times a week, nearly all for isolated bad answers on unusual lines; the team has started ignoring the pages. Last quarter a real regression ran for two days before anyone acted, because it looked like the usual noise. Two engineers left the on-call rotation last quarter, citing alert fatigue.",
+      "evidence": [
+        "pages/week: ~30",
+        "real incidents last quarter: 1, detected after 2 days"
+      ],
       "ask": "How should the team redesign the alert?",
       "select": 1,
       "options": [
-        { "t": "Alert on the error-budget burn rate of the quality SLO, using a fast window for sharp drops and a slow window for sustained leaks.", "ok": true, "why": "Burn-rate alerts stay quiet for isolated bad answers and fire quickly when the budget is being consumed fast, which is what a real regression does." },
-        { "t": "Raise the single-answer threshold from 0.5 to 0.3 so that only very bad answers page on-call.", "ok": false, "mis": "M4", "why": "It cuts pages but still alerts on individual noise, and a regression made of 0.4 answers would never page." },
-        { "t": "Keep the per-answer alert but route it to a low-priority channel instead of paging.", "ok": false, "why": "It hides the noise and the real regression together. The detection design is the problem." },
-        { "t": "Replace the judge with human review of every flagged answer before paging.", "ok": false, "why": "It adds hours of delay and does not change what triggers an alert." }
+        {
+          "t": "Alert on the error-budget burn rate of the quality SLO, using a fast window for sharp drops and a slow window for sustained leaks.",
+          "ok": true,
+          "why": "Burn-rate alerts stay quiet for isolated bad answers and fire quickly when the budget is being consumed fast, which is what a real regression does."
+        },
+        {
+          "t": "Raise the single-answer threshold from 0.5 to 0.3 so that only very bad answers page on-call.",
+          "ok": false,
+          "mis": "M4",
+          "why": "It cuts pages but still alerts on individual noise, and a regression made of 0.4 answers would never page."
+        },
+        {
+          "t": "Keep the per-answer alert but route it to a low-priority channel instead of paging.",
+          "ok": false,
+          "why": "It hides the noise and the real regression together. The detection design is the problem."
+        },
+        {
+          "t": "Replace the judge with human review of every flagged answer before paging.",
+          "ok": false,
+          "why": "It adds hours of delay and does not change what triggers an alert."
+        }
       ],
-      "takeaway": "Page on how fast the error budget burns, not on single events."
+      "takeaway": "Page on how fast the error budget burns, not on single events.",
+      "reasoning": [
+        [
+          "Classify: event-based paging that is noisy and slow to catch real incidents.",
+          "分类：按事件告警，噪音大，而且发现真实事故很慢。"
+        ],
+        [
+          "Rule: page on error-budget burn rate with fast and slow windows.",
+          "规则：按错误预算消耗速度告警，设快、慢两个窗口。"
+        ],
+        [
+          "Act: replace the alert with multi-window burn-rate alerts.",
+          "行动：换成多窗口的 burn rate 告警。"
+        ]
+      ],
+      "takeawayZh": "按错误预算的消耗速度告警，而不是单个事件。"
     },
     {
-      "id": "D3.2-q4", "tag": "D3 · Production Monitoring and Alerting",
-      "stem": "At 14:20 the CVN 79 cost dashboard shows token spend for one tenant, the shipbuilding program office, rising 6x within 40 minutes. Other tenants are flat. Traces show one run that has made 380 model calls so far, repeatedly calling `get_cost_lines` with the same arguments and re-asking the model to map the same 12 lines. There is no per-run budget. A colleague suggests opening a ticket to raise the organization's spend limit so the run can finish.",
-      "evidence": ["run r-8812: 380 model calls, 12 distinct inputs", "tenant tokens/hr: 6x baseline", "org spend: 61% of monthly limit"],
+      "id": "D3.2-q4",
+      "tag": "D3 · Production Monitoring and Alerting",
+      "stem": "At 14:20 the CVN 79 cost dashboard shows token spend for one tenant, the shipbuilding program office, rising 6x within 40 minutes. Other tenants are flat. Traces show one run that has made 380 model calls so far, repeatedly calling `get_cost_lines` with the same arguments and re-asking the model to map the same 12 lines. There is no per-run budget. A colleague suggests opening a ticket to raise the organization's spend limit so the run can finish. It is 02:30, and on-call has full access to the platform's run controls.",
+      "evidence": [
+        "run r-8812: 380 model calls, 12 distinct inputs",
+        "tenant tokens/hr: 6x baseline",
+        "org spend: 61% of monthly limit"
+      ],
       "ask": "What should on-call do first, and what control should be added after?",
-      "select": 1, "pattern": "P4",
+      "select": 1,
+      "pattern": "P4",
       "options": [
-        { "t": "Stop run r-8812 now, then add a per-run budget cap and an anomaly alert on calls per run and tokens per tenant.", "ok": true, "why": "The run is looping on unchanged input. Stopping it is the mitigation; a budget cap and usage alert prevent the next one from draining spend (unbounded consumption)." },
-        { "t": "Raise the organization spend limit so the run can finish and the program office gets its report.", "ok": false, "why": "It funds a loop. The run is not making progress; more budget only buys more repetitions." },
-        { "t": "Lower the model's effort for this tenant so each repeated call costs fewer tokens.", "ok": false, "why": "It makes each loop iteration cheaper but does not end the loop." },
-        { "t": "Redesign the agent loop to use a workflow, so mapping cannot repeat, before taking action on the running job.", "ok": false, "mis": "M13", "why": "A redesign may be right later, but the run keeps burning money while you design." }
+        {
+          "t": "Stop run r-8812 now, then add a per-run budget cap and an anomaly alert on calls per run and tokens per tenant.",
+          "ok": true,
+          "why": "The run is looping on unchanged input. Stopping it is the mitigation; a budget cap and usage alert prevent the next one from draining spend (unbounded consumption)."
+        },
+        {
+          "t": "Raise the organization spend limit so the run can finish and the program office gets its report.",
+          "ok": false,
+          "why": "It funds a loop. The run is not making progress; more budget only buys more repetitions."
+        },
+        {
+          "t": "Lower the model's effort for this tenant so each repeated call costs fewer tokens.",
+          "ok": false,
+          "why": "It makes each loop iteration cheaper but does not end the loop."
+        },
+        {
+          "t": "Redesign the agent loop to use a workflow, so mapping cannot repeat, before taking action on the running job.",
+          "ok": false,
+          "mis": "M13",
+          "why": "A redesign may be right later, but the run keeps burning money while you design."
+        }
       ],
-      "takeaway": "Anomalous usage is a monitoring signal and a mitigation trigger: stop the runaway, then cap budgets per run and tenant."
+      "takeaway": "Anomalous usage is a monitoring signal and a mitigation trigger: stop the runaway, then cap budgets per run and tenant.",
+      "reasoning": [
+        [
+          "Classify: a runaway run, visible as anomalous usage.",
+          "分类：失控的运行，表现为异常用量。"
+        ],
+        [
+          "Rule: anomalous usage triggers mitigation first, then bounded budgets.",
+          "规则：异常用量先触发止损，然后设预算上限。"
+        ],
+        [
+          "Act: stop r-8812, then add per-run caps and anomaly alerts.",
+          "行动：停止 r-8812，然后加单次运行上限和异常告警。"
+        ]
+      ],
+      "takeawayZh": "异常用量既是监控信号也是止损触发器：先停掉失控任务，再按运行和租户设上限。"
     },
     {
-      "id": "D3.2-q5", "tag": "D3 · Production Monitoring and Alerting",
-      "stem": "Three days after the online judge's underlying model was upgraded, the CVN 79 quality SLI fell from 0.94 to 0.86 across every category at once. The agent's prompt and model did not change. Behavior signals for the agent (output length, refusals, tool calls per request) are flat. The product owner wants to roll back last week's agent prompt change to be safe.",
-      "evidence": ["judge model upgraded: Nov 21", "agent prompt/model: unchanged since Nov 14", "agent behavior signals: flat", "SLI drop: uniform across categories"],
-      "ask": "What should the team do first?",
-      "select": 1, "pattern": "P2",
-      "options": [
-        { "t": "Re-score the human-labeled calibration set with the upgraded judge and compare its agreement with the previous judge before acting on the SLI.", "ok": true, "why": "The only change lines up with the judge, and the agent's behavior is flat. The measurement may have drifted; check the judge against human labels first." },
-        { "t": "Roll back the agent prompt change from Nov 14, since quality fell and rollback is reversible.", "ok": false, "mis": "M15", "why": "Rollback is fast, but the prompt change predates the drop by a week and agent behavior is flat. The evidence points at the measuring instrument." },
-        { "t": "Lower the quality SLO to 0.85 so the alert stops firing while the team investigates.", "ok": false, "mis": "M4", "why": "This hides the signal instead of determining whether it is real." },
-        { "t": "Switch the agent to a larger model to recover the lost quality points.", "ok": false, "why": "This changes a healthy component based on a possibly broken measurement." }
+      "id": "D3.2-q5",
+      "tag": "D3 · Production Monitoring and Alerting",
+      "stem": "Three days after the online judge's underlying model was upgraded, the CVN 79 quality SLI fell from 0.94 to 0.86 across every category at once. The agent's prompt and model did not change. Behavior signals for the agent (output length, refusals, tool calls per request) are flat. The product owner wants to roll back last week's agent prompt change to be safe. Leadership is asking whether the agent regressed. The quality SLO is 0.90 over 30 days, and the alert has paged three times this week.",
+      "evidence": [
+        "judge model upgraded: Nov 21",
+        "agent prompt/model: unchanged since Nov 14",
+        "agent behavior signals: flat",
+        "SLI drop: uniform across categories"
       ],
-      "takeaway": "When the yardstick changes, re-check the yardstick before measuring the thing with it."
+      "ask": "What should the team do first?",
+      "select": 1,
+      "pattern": "P2",
+      "options": [
+        {
+          "t": "Re-score the labeled calibration set with the upgraded judge and compare its agreement first.",
+          "ok": true,
+          "why": "The only change lines up with the judge, and the agent's behavior is flat. The measurement may have drifted; check the judge against human labels first."
+        },
+        {
+          "t": "Roll back the agent prompt change from Nov 14, since quality fell and rollback is reversible.",
+          "ok": false,
+          "mis": "M15",
+          "why": "Rollback is fast, but the prompt change predates the drop by a week and agent behavior is flat. The evidence points at the measuring instrument."
+        },
+        {
+          "t": "Lower the quality SLO to 0.85 so the alert stops firing while the team investigates.",
+          "ok": false,
+          "mis": "M4",
+          "why": "This hides the signal instead of determining whether it is real."
+        },
+        {
+          "t": "Switch the agent to a larger model to recover the lost quality points.",
+          "ok": false,
+          "why": "This changes a healthy component based on a possibly broken measurement."
+        }
+      ],
+      "takeaway": "When the yardstick changes, re-check the yardstick before measuring the thing with it.",
+      "reasoning": [
+        [
+          "Classify: the measuring instrument changed, the agent did not.",
+          "分类：变的是测量工具，不是 agent。"
+        ],
+        [
+          "Rule: when the yardstick changes, re-check it against human labels first.",
+          "规则：尺子变了，先用人工标注重新检查尺子。"
+        ],
+        [
+          "Act: re-score the calibration set with the new judge before acting.",
+          "行动：先用新 judge 重新评分校准集，再采取行动。"
+        ]
+      ],
+      "takeawayZh": "尺子变了，先检查尺子，再用它去量东西。"
     }
   ],
-  "links": ["D3.1", "D5.2", "D5.3", "D2.3", "D6.2"]
+  "links": [
+    "D3.1",
+    "D5.2",
+    "D5.3",
+    "D2.3",
+    "D6.2"
+  ]
 }

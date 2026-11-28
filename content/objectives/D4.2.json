@@ -9,7 +9,8 @@
   "hook": "During an incident, the best engineer in the room is often the one who resists designing the better system. Your users need the bleeding stopped now. The redesign can wait until tomorrow. This is the mission for your biggest exam risk.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "The architect in the war room",
       "body": [
         "At 09:10 the CVN 79 online judge drops from 0.93 to 0.71. A new mapping prompt went to 100% at 08:30. In the incident channel, a senior architect starts sketching: the single mapping prompt is fragile; it should be replaced by a classifier agent plus specialist agents per cost category, with a consensus step. It is a good design. It would take three weeks.",
@@ -19,7 +20,8 @@
       "zh": "09:10 在线 judge 分数从 0.93 降到 0.71，08:30 新映射 prompt 刚全量上线。事故频道里，资深架构师开始画图：单一 prompt 太脆弱，应改成分类 agent 加按成本类别的专家 agent，再加共识步骤。设计不错，需要三周。同时每分钟约 40 行被映射错，有些正流向 post_valuation_draft。值班工程师做了不那么有趣的事：回滚到上一版 prompt，15 分钟内看到分数恢复到 0.92，隔离 2310 行坏版本产出，发布状态更新。第二天团队再追问门禁为何漏掉。架构师的设计进了待办，这才是它该去的地方。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: operator order",
       "body": [
         "Incident response has a standard order, and the exam tests it directly as pattern **P4: operator order**.",
@@ -33,7 +35,8 @@
       "zh": "事故响应有标准顺序，考试作为答题模式 P4（运维者顺序）直接考：一、分类并确立指挥（故障、质量回归、成本、安全）；二、缓解，最快的可逆动作优先（回滚、关功能开关、熔断到降级路径、停止失控任务）；三、在显示问题的同一指标上确认恢复，回滚没让指标动说明变更不是原因；四、处理已产生的坏输出（隔离、重跑、标记）；五、按固定节奏沟通影响、已做、下一步和下次更新时间；六、事后学习：根因、回归用例、监控、无指责 postmortem，重新设计属于这一步。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How mitigation decisions are made",
       "body": [
         "**When a regression lines up with a release, roll back first.** Rollback is reversible and fast, and it is the strongest test of the hypothesis: if the metric recovers, the change was the cause. Root-cause analysis before any production change leaves users exposed for the whole investigation.",
@@ -45,7 +48,8 @@
       "zh": "回归与发布时间吻合就先回滚：可逆、快速，也是对假设最强的检验。根因分析放在任何生产变更之前，会让用户在整个调查期间持续受损。回滚需要准备：每次 prompt、模型、工具、skill 变更都要版本化，上一版一键可部署；否则只能在事故中热修线上 prompt，等于再加一个未测试的变更。只改可疑的那一层。临时降级优于永久改道。不要压制信号：事故中降低告警阈值或静音 judge 只是掩盖伤害。"
     },
     {
-      "id": "learn", "kind": "how",
+      "id": "learn",
+      "kind": "how",
       "title": "How to close the loop",
       "body": [
         "An incident is only finished when it has made the system harder to break the same way again. Three outputs are expected:",
@@ -57,7 +61,8 @@
       "zh": "只有当事故让系统更难以同样方式再坏时才算结束。三项产出：回归评测（把事故中的失败用例加标签加入回归套件，门禁漏检的原因往往就是缺这类用例）；监控覆盖（加上本可更早发现的监控，如按类别的质量 SLI、行为信号基线对比、交接载荷数量检查）；无指责 postmortem（经过、时间线、为何防线没拦住、行动项，不追究个人）。架构师的重设计现在可以拿事故数据来评估，它可能是对的长期方案，但不是对的第一步。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why operator order beats the better design",
       "body": [
         "**Time is the cost.** Every minute of a quality regression sends wrong answers to users, and in CVN 79 some of those answers become financial records. A reversible action that stops the harm in two minutes beats an excellent design that stops it in three weeks.",
@@ -68,7 +73,8 @@
       "zh": "时间就是代价：质量回归的每一分钟都把错误答案发给用户，在 CVN 79 里有些会成为财务记录。两分钟止损的可逆动作胜过三周止损的优秀设计。缓解本身就是检验假设。压力下做不出好架构，把设计放到复盘时用完整数据来做。这正是有经验的架构师在本考试中最大的风险：CCAR-P 奖励选对架构，CCDV-P 在系统正在出问题时奖励运维者的下一步。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 agent",
       "body": [
         "CVN 79 keeps every prompt version (`cvn-map v13`, `v14`, ...), the model setting, tool schema versions, and the `cvn-cost-mapping` skill version in a release registry with one-click rollback. Each mapped line records the prompt version that produced it, so quarantine is a query, not a guess.",
@@ -78,7 +84,8 @@
       "zh": "CVN 79 把每个 prompt 版本、模型设置、工具 schema 版本和 cvn-cost-mapping skill 版本都放在可一键回滚的发布登记里；每个映射行记录生成它的 prompt 版本，所以隔离只是一条查询。post_valuation_draft 的审批门是最后一道防线：事故中指挥官可一键暂停受影响合同的审批，确保修复确认前没有错误映射变成财务记录。postmortem 模板有固定章节，其中\"设计跟进\"一节就是分类加专家方案的去处。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "Watch for the qualifiers **\"first\"**, **\"most immediately\"**, **\"during the incident\"**. They make operator order decisive. The right option is the fastest reversible mitigation on the suspected layer, confirmed on the metric. Distractors: root cause before any change; redesign; hot-patch a live prompt; lower the alert threshold; permanent failover; change a healthy layer.",
@@ -89,51 +96,326 @@
     }
   ],
   "rules": [
-    { "en": "Operator order: classify and take command, mitigate, measure, contain, communicate, then learn. Redesign comes after.", "zh": "运维者顺序：分类并指挥、缓解、度量、处理已产生的坏输出、沟通，然后学习。重新设计在最后。" },
-    { "en": "When a regression lines up with a release, roll back first and confirm recovery on the metric that showed the problem.", "zh": "回归与发布吻合就先回滚，并在显示问题的指标上确认恢复。" },
-    { "en": "Change only the suspected layer; do not touch components the traces show are healthy.", "zh": "只改可疑的那一层，不动 trace 显示健康的组件。" },
-    { "en": "Contain outputs produced during the incident: quarantine, re-run, or flag them.", "zh": "处理事故期间产生的输出：隔离、重跑或标记。" },
-    { "en": "Communicate on a fixed cadence with impact, mitigation, next step, and next update time, under one incident commander.", "zh": "由一位事故指挥按固定节奏沟通影响、缓解、下一步和下次更新时间。" },
-    { "en": "Close the loop: regression cases from the incident, the monitor that would have caught it, a blameless postmortem.", "zh": "闭环：事故用例进回归、补上本可发现它的监控、写无指责 postmortem。" },
-    { "en": "Never silence or loosen the alert during an incident to make it stop firing.", "zh": "事故中绝不为了停止告警而静音或放宽它。" }
+    {
+      "en": "Operator order: classify and take command, mitigate, measure, contain, communicate, then learn. Redesign comes after.",
+      "zh": "运维者顺序：分类并指挥、缓解、度量、处理已产生的坏输出、沟通，然后学习。重新设计在最后。"
+    },
+    {
+      "en": "When a regression lines up with a release, roll back first and confirm recovery on the metric that showed the problem.",
+      "zh": "回归与发布吻合就先回滚，并在显示问题的指标上确认恢复。"
+    },
+    {
+      "en": "Change only the suspected layer; do not touch components the traces show are healthy.",
+      "zh": "只改可疑的那一层，不动 trace 显示健康的组件。"
+    },
+    {
+      "en": "Contain outputs produced during the incident: quarantine, re-run, or flag them.",
+      "zh": "处理事故期间产生的输出：隔离、重跑或标记。"
+    },
+    {
+      "en": "Communicate on a fixed cadence with impact, mitigation, next step, and next update time, under one incident commander.",
+      "zh": "由一位事故指挥按固定节奏沟通影响、缓解、下一步和下次更新时间。"
+    },
+    {
+      "en": "Close the loop: regression cases from the incident, the monitor that would have caught it, a blameless postmortem.",
+      "zh": "闭环：事故用例进回归、补上本可发现它的监控、写无指责 postmortem。"
+    },
+    {
+      "en": "Never silence or loosen the alert during an incident to make it stop firing.",
+      "zh": "事故中绝不为了停止告警而静音或放宽它。"
+    }
   ],
   "traps": [
-    { "trap": "Do the root-cause analysis before changing anything in production.", "move": "Roll back the suspected change first; root cause after recovery.", "why": "Users keep receiving bad answers during the investigation, and rollback is reversible." },
-    { "trap": "Redesign the component so this class of failure cannot happen again.", "move": "Mitigate now; take the design to the postmortem.", "why": "Redesign is slow and made under stress; it does not stop current harm.", "mis": "M13" },
-    { "trap": "Hot-patch the live prompt with a quick fix.", "move": "Roll back to the known-good version.", "why": "An untested change during an incident adds risk." },
-    { "trap": "Lower the alert threshold until the investigation is done.", "move": "Keep the signal; mitigate the harm.", "why": "Silencing hides harm without reducing it.", "mis": "M4" },
-    { "trap": "Route all traffic to the fallback model permanently.", "move": "Degrade temporarily; restore the primary when healthy.", "why": "Permanent rerouting is a new architecture decision made under stress.", "mis": "M12" }
+    {
+      "trap": "Do the root-cause analysis before changing anything in production.",
+      "move": "Roll back the suspected change first; root cause after recovery.",
+      "why": "Users keep receiving bad answers during the investigation, and rollback is reversible."
+    },
+    {
+      "trap": "Redesign the component so this class of failure cannot happen again.",
+      "move": "Mitigate now; take the design to the postmortem.",
+      "why": "Redesign is slow and made under stress; it does not stop current harm.",
+      "mis": "M13"
+    },
+    {
+      "trap": "Hot-patch the live prompt with a quick fix.",
+      "move": "Roll back to the known-good version.",
+      "why": "An untested change during an incident adds risk."
+    },
+    {
+      "trap": "Lower the alert threshold until the investigation is done.",
+      "move": "Keep the signal; mitigate the harm.",
+      "why": "Silencing hides harm without reducing it.",
+      "mis": "M4"
+    },
+    {
+      "trap": "Route all traffic to the fallback model permanently.",
+      "move": "Degrade temporarily; restore the primary when healthy.",
+      "why": "Permanent rerouting is a new architecture decision made under stress.",
+      "mis": "M12"
+    }
   ],
-  "cues": ["first", "during the incident", "regression right after a release", "product owner wants root cause first", "availability green, quality down", "what should be added after the incident"],
+  "cues": [
+    "first",
+    "during the incident",
+    "regression right after a release",
+    "product owner wants root cause first",
+    "availability green, quality down",
+    "what should be added after the incident"
+  ],
   "scene": {
     "title": "Operator order",
     "nodes": [
-      { "id": "c", "x": 100, "y": 120, "w": 140, "label": "1 · Classify", "sub": "quality regression", "kind": "gate" },
-      { "id": "m", "x": 280, "y": 120, "w": 140, "label": "2 · Mitigate", "sub": "roll back v14", "kind": "tool" },
-      { "id": "me", "x": 460, "y": 120, "w": 140, "label": "3 · Measure", "sub": "judge 0.71 → 0.92", "kind": "alert" },
-      { "id": "co", "x": 640, "y": 120, "w": 140, "label": "4 · Contain", "sub": "quarantine 2,310", "kind": "store" },
-      { "id": "cm", "x": 820, "y": 120, "w": 140, "label": "5 · Communicate", "sub": "cadence", "kind": "user" },
-      { "id": "l", "x": 820, "y": 320, "w": 150, "label": "6 · Learn", "sub": "cases · monitor · PM", "kind": "gate" },
-      { "id": "arch", "x": 300, "y": 330, "w": 220, "label": "Redesign: classifier + specialists", "sub": "3 weeks", "kind": "model" },
-      { "id": "harm", "x": 300, "y": 480, "w": 200, "label": "40 wrong lines / min", "sub": "→ valuation drafts", "kind": "alert" },
-      { "id": "back", "x": 620, "y": 470, "w": 180, "label": "Design backlog", "sub": "after the incident", "kind": "store" }
+      {
+        "id": "c",
+        "x": 100,
+        "y": 120,
+        "w": 140,
+        "label": "1 · Classify",
+        "sub": "quality regression",
+        "kind": "gate"
+      },
+      {
+        "id": "m",
+        "x": 280,
+        "y": 120,
+        "w": 140,
+        "label": "2 · Mitigate",
+        "sub": "roll back v14",
+        "kind": "tool"
+      },
+      {
+        "id": "me",
+        "x": 460,
+        "y": 120,
+        "w": 140,
+        "label": "3 · Measure",
+        "sub": "judge 0.71 → 0.92",
+        "kind": "alert"
+      },
+      {
+        "id": "co",
+        "x": 640,
+        "y": 120,
+        "w": 140,
+        "label": "4 · Contain",
+        "sub": "quarantine 2,310",
+        "kind": "store"
+      },
+      {
+        "id": "cm",
+        "x": 820,
+        "y": 120,
+        "w": 140,
+        "label": "5 · Communicate",
+        "sub": "cadence",
+        "kind": "user"
+      },
+      {
+        "id": "l",
+        "x": 820,
+        "y": 320,
+        "w": 150,
+        "label": "6 · Learn",
+        "sub": "cases · monitor · PM",
+        "kind": "gate"
+      },
+      {
+        "id": "arch",
+        "x": 300,
+        "y": 330,
+        "w": 220,
+        "label": "Redesign: classifier + specialists",
+        "sub": "3 weeks",
+        "kind": "model"
+      },
+      {
+        "id": "harm",
+        "x": 300,
+        "y": 480,
+        "w": 200,
+        "label": "40 wrong lines / min",
+        "sub": "→ valuation drafts",
+        "kind": "alert"
+      },
+      {
+        "id": "back",
+        "x": 620,
+        "y": 470,
+        "w": 180,
+        "label": "Design backlog",
+        "sub": "after the incident",
+        "kind": "store"
+      }
     ],
     "edges": [
-      { "id": "e1", "from": "c", "to": "m" }, { "id": "e2", "from": "m", "to": "me" }, { "id": "e3", "from": "me", "to": "co" }, { "id": "e4", "from": "co", "to": "cm" }, { "id": "e5", "from": "cm", "to": "l" },
-      { "id": "e6", "from": "arch", "to": "harm", "dashed": true, "label": "harm continues" }, { "id": "e7", "from": "l", "to": "back" }, { "id": "e8", "from": "arch", "to": "back", "dashed": true, "curve": -60 }
+      {
+        "id": "e1",
+        "from": "c",
+        "to": "m"
+      },
+      {
+        "id": "e2",
+        "from": "m",
+        "to": "me"
+      },
+      {
+        "id": "e3",
+        "from": "me",
+        "to": "co"
+      },
+      {
+        "id": "e4",
+        "from": "co",
+        "to": "cm"
+      },
+      {
+        "id": "e5",
+        "from": "cm",
+        "to": "l"
+      },
+      {
+        "id": "e6",
+        "from": "arch",
+        "to": "harm",
+        "dashed": true,
+        "label": "harm continues"
+      },
+      {
+        "id": "e7",
+        "from": "l",
+        "to": "back"
+      },
+      {
+        "id": "e8",
+        "from": "arch",
+        "to": "back",
+        "dashed": true,
+        "curve": -60
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["harm"], "bad": ["harm"], "caption": "Quality regression after a release" },
-      { "line": 1, "show": ["arch", "e6"], "warn": ["arch"], "caption": "The architect starts designing" },
-      { "line": 3, "bad": ["arch"], "caption": "Harm continues for 3 weeks" },
-      { "line": 4, "show": ["c"], "hi": ["c"], "caption": "Classify, take command" },
-      { "line": 5, "show": ["m", "e1"], "hi": ["m"], "caption": "Fastest reversible action" },
-      { "line": 7, "show": ["me", "e2"], "ok": ["me"], "caption": "Confirm on the same metric" },
-      { "line": 8, "show": ["co", "e3"], "hi": ["co"], "caption": "Contain the damage done" },
-      { "line": 9, "show": ["cm", "e4"], "hi": ["cm"], "caption": "Fixed-cadence updates" },
-      { "line": 10, "show": ["l", "e5"], "hi": ["l"], "caption": "Then learn" },
-      { "line": 12, "show": ["back", "e7", "e8"], "strike": ["arch", "e6"], "ok": ["back"], "caption": "Redesign goes to the backlog" },
-      { "line": 14, "ok": ["c", "m", "me", "co", "cm", "l"], "caption": "P4: operator order" }
+      {
+        "line": 0,
+        "show": [
+          "harm"
+        ],
+        "bad": [
+          "harm"
+        ],
+        "caption": "Quality regression after a release"
+      },
+      {
+        "line": 1,
+        "show": [
+          "arch",
+          "e6"
+        ],
+        "warn": [
+          "arch"
+        ],
+        "caption": "The architect starts designing"
+      },
+      {
+        "line": 3,
+        "bad": [
+          "arch"
+        ],
+        "caption": "Harm continues for 3 weeks"
+      },
+      {
+        "line": 4,
+        "show": [
+          "c"
+        ],
+        "hi": [
+          "c"
+        ],
+        "caption": "Classify, take command"
+      },
+      {
+        "line": 5,
+        "show": [
+          "m",
+          "e1"
+        ],
+        "hi": [
+          "m"
+        ],
+        "caption": "Fastest reversible action"
+      },
+      {
+        "line": 7,
+        "show": [
+          "me",
+          "e2"
+        ],
+        "ok": [
+          "me"
+        ],
+        "caption": "Confirm on the same metric"
+      },
+      {
+        "line": 8,
+        "show": [
+          "co",
+          "e3"
+        ],
+        "hi": [
+          "co"
+        ],
+        "caption": "Contain the damage done"
+      },
+      {
+        "line": 9,
+        "show": [
+          "cm",
+          "e4"
+        ],
+        "hi": [
+          "cm"
+        ],
+        "caption": "Fixed-cadence updates"
+      },
+      {
+        "line": 10,
+        "show": [
+          "l",
+          "e5"
+        ],
+        "hi": [
+          "l"
+        ],
+        "caption": "Then learn"
+      },
+      {
+        "line": 12,
+        "show": [
+          "back",
+          "e7",
+          "e8"
+        ],
+        "strike": [
+          "arch",
+          "e6"
+        ],
+        "ok": [
+          "back"
+        ],
+        "caption": "Redesign goes to the backlog"
+      },
+      {
+        "line": 14,
+        "ok": [
+          "c",
+          "m",
+          "me",
+          "co",
+          "cm",
+          "l"
+        ],
+        "caption": "P4: operator order"
+      }
     ]
   },
   "narration": [
@@ -171,70 +453,249 @@
     "考试中这是答题模式 P4：运维者顺序。发现自己在系统出问题时选重新设计，就再看一遍。"
   ],
   "cards": [
-    { "q": "List operator order for an incident.", "a": "Classify and take command → mitigate → measure → contain → communicate → learn (redesign after).", "zh": "分类指挥→缓解→度量→处理→沟通→学习。" },
-    { "q": "A quality regression lines up with a release. First move?", "a": "Roll back the change and confirm recovery on the metric that showed the problem.", "zh": "回滚并在原指标上确认恢复。" },
-    { "q": "What three outputs close the learning loop?", "a": "Regression cases from the incident, the monitor that would have caught it, a blameless postmortem.", "zh": "回归用例、监控、无指责 postmortem。" },
-    { "q": "Why not hot-patch the live prompt?", "a": "It adds an untested change to a broken system; roll back to the known-good version instead.", "zh": "在故障系统上再加未测试变更。" },
-    { "q": "What makes rollback possible?", "a": "Versioned prompts, models, tools, and skills with a one-action deploy of the previous version.", "zh": "版本化并能一键部署上一版。" },
-    { "q": "What must you do with outputs produced during the incident?", "a": "Contain them: quarantine, re-run, or flag.", "zh": "隔离、重跑或标记。" }
+    {
+      "q": "List operator order for an incident.",
+      "a": "Classify and take command → mitigate → measure → contain → communicate → learn (redesign after).",
+      "zh": "分类指挥→缓解→度量→处理→沟通→学习。"
+    },
+    {
+      "q": "A quality regression lines up with a release. First move?",
+      "a": "Roll back the change and confirm recovery on the metric that showed the problem.",
+      "zh": "回滚并在原指标上确认恢复。"
+    },
+    {
+      "q": "What three outputs close the learning loop?",
+      "a": "Regression cases from the incident, the monitor that would have caught it, a blameless postmortem.",
+      "zh": "回归用例、监控、无指责 postmortem。"
+    },
+    {
+      "q": "Why not hot-patch the live prompt?",
+      "a": "It adds an untested change to a broken system; roll back to the known-good version instead.",
+      "zh": "在故障系统上再加未测试变更。"
+    },
+    {
+      "q": "What makes rollback possible?",
+      "a": "Versioned prompts, models, tools, and skills with a one-action deploy of the previous version.",
+      "zh": "版本化并能一键部署上一版。"
+    },
+    {
+      "q": "What must you do with outputs produced during the incident?",
+      "a": "Contain them: quarantine, re-run, or flag.",
+      "zh": "隔离、重跑或标记。"
+    }
   ],
   "items": [
     {
-      "id": "D4.2-q1", "tag": "D4 · Incident Response and Learning Loops",
-      "stem": "At 10:05 the CVN 79 online quality score falls from 0.94 to 0.68, 35 minutes after mapping prompt v22 reached 100% of traffic. Availability and latency are normal. Traces show tools and the model healthy; only the prompt version differs from yesterday. v21 is deployable with one action. The product owner insists on a full root-cause analysis before any production change, so the team does not 'make things worse.' A senior engineer proposes splitting mapping into per-category agents.",
-      "evidence": ["quality by prompt version: v21 0.94 (yesterday) · v22 0.68", "rollback ETA: 2 minutes", "lines mapped since 09:30: ~1,400"],
-      "ask": "What should the incident commander do first?",
-      "select": 1, "pattern": "P4",
-      "options": [
-        { "t": "Roll back to v21 and confirm that the quality score recovers, then quarantine the lines mapped by v22.", "ok": true, "why": "Fastest reversible mitigation on the one changed layer, confirmed on the metric, followed by containment of bad outputs." },
-        { "t": "Complete the root-cause analysis of v22 first, as the product owner asked, then decide whether to roll back.", "ok": false, "why": "Users keep receiving wrong mappings during the analysis, while rollback is reversible and also tests the hypothesis." },
-        { "t": "Start building per-category mapping agents so a single prompt change cannot break all mappings again.", "ok": false, "mis": "M13", "why": "A redesign during an incident does nothing for current harm." },
-        { "t": "Edit v22 in place to add examples for the failing categories and redeploy it.", "ok": false, "why": "An untested hot patch on a broken release adds risk; roll back to the known-good version." }
+      "id": "D4.2-q1",
+      "tag": "D4 · Incident Response and Learning Loops",
+      "stem": "At 10:05 the CVN 79 online quality score falls from 0.94 to 0.68, 35 minutes after mapping prompt v22 reached 100% of traffic. Availability and latency are normal. Traces show tools and the model healthy; only the prompt version differs from yesterday. v21 is deployable with one action. The product owner insists on a full root-cause analysis before any production change, so the team does not 'make things worse.' A senior engineer proposes splitting mapping into per-category agents. About 60 analysts are affected.",
+      "evidence": [
+        "quality by prompt version: v21 0.94 (yesterday) · v22 0.68",
+        "rollback ETA: 2 minutes",
+        "lines mapped since 09:30: ~1,400"
       ],
-      "takeaway": "Roll back, confirm on the metric, contain. Analysis and redesign come after."
+      "ask": "What should the incident commander do first?",
+      "select": 1,
+      "pattern": "P4",
+      "options": [
+        {
+          "t": "Roll back to v21 and confirm that the quality score recovers, then quarantine the lines mapped by v22.",
+          "ok": true,
+          "why": "Fastest reversible mitigation on the one changed layer, confirmed on the metric, followed by containment of bad outputs."
+        },
+        {
+          "t": "Complete the root-cause analysis of v22 first, as the product owner asked, then decide whether to roll back.",
+          "ok": false,
+          "why": "Users keep receiving wrong mappings during the analysis, while rollback is reversible and also tests the hypothesis."
+        },
+        {
+          "t": "Start building per-category mapping agents so a single prompt change cannot break all mappings again.",
+          "ok": false,
+          "mis": "M13",
+          "why": "A redesign during an incident does nothing for current harm."
+        },
+        {
+          "t": "Edit v22 in place to add examples for the failing categories and redeploy it.",
+          "ok": false,
+          "why": "An untested hot patch on a broken release adds risk; roll back to the known-good version."
+        }
+      ],
+      "takeaway": "Roll back, confirm on the metric, contain. Analysis and redesign come after.",
+      "reasoning": [
+        [
+          "Classify: a regression tied to one reversible change.",
+          "分类：与一次可回滚变更相关的回归。"
+        ],
+        [
+          "Rule: roll back, confirm on the metric, contain the damage; analysis comes after.",
+          "规则：回滚，用指标确认，控制已造成的损害；分析之后再做。"
+        ],
+        [
+          "Act: revert to v21 and quarantine lines mapped by v22.",
+          "行动：回滚到 v21，隔离 v22 映射过的条目。"
+        ]
+      ],
+      "takeawayZh": "回滚，用指标确认，控制影响。分析和重新设计放在后面。"
     },
     {
-      "id": "D4.2-q2", "tag": "D4 · Incident Response and Learning Loops",
-      "stem": "The CVN 79 team resolved yesterday's incident by rolling back prompt v22; quality recovered. The CI gate had passed v22 at 99.4%. The investigation shows v22 failed on contract modifications that use the new FY27 line-item format, which make up 7% of traffic; the regression suite contains none. The online judge caught the drop within 30 minutes but alerted only on the overall average. A manager asks what should be added before v23 can ship.",
-      "evidence": ["suite: 0 FY27 modification cases", "judge per-category: FY27 modifications 0.31 during incident", "alert: overall average only"],
+      "id": "D4.2-q2",
+      "tag": "D4 · Incident Response and Learning Loops",
+      "stem": "The CVN 79 team resolved yesterday's incident by rolling back prompt v22; quality recovered. The CI gate had passed v22 at 99.4%. The investigation shows v22 failed on contract modifications that use the new FY27 line-item format, which make up 7% of traffic; the regression suite contains none. The online judge caught the drop within 30 minutes but alerted only on the overall average. A manager asks what should be added before v23 can ship. The incident lasted two days before an analyst noticed.",
+      "evidence": [
+        "suite: 0 FY27 modification cases",
+        "judge per-category: FY27 modifications 0.31 during incident",
+        "alert: overall average only"
+      ],
       "ask": "Which TWO additions best close the learning loop?",
       "select": 2,
       "options": [
-        { "t": "Add labeled FY27 modification cases from the incident to the regression suite, with a per-category floor in the release criteria.", "ok": true, "why": "The gate missed v22 because it had no such cases. The new cases and a category floor fix the escape." },
-        { "t": "Add a per-category quality SLI with burn-rate alerting, so a collapse in one category pages even when the average moves little.", "ok": true, "why": "This is the monitor that would have caught the incident faster." },
-        { "t": "Raise the CI pass threshold from 97% to 99.5% so marginal prompts are blocked.", "ok": false, "mis": "M4", "why": "v22 scored 99.4% on a suite without the failing cases. A stricter threshold on the same cases still passes the next one like it." },
-        { "t": "Recalibrate the online judge, since the incident was only detected after 30 minutes.", "ok": false, "why": "The judge detected it correctly. The gap was in aggregation and alerting, not the judge." }
+        {
+          "t": "Add labeled FY27 modification cases from the incident to the regression suite, with a per-category floor in the release criteria.",
+          "ok": true,
+          "why": "The gate missed v22 because it had no such cases. The new cases and a category floor fix the escape."
+        },
+        {
+          "t": "Add a per-category quality SLI with burn-rate alerting, so a collapse in one category pages even when the average moves little.",
+          "ok": true,
+          "why": "This is the monitor that would have caught the incident faster."
+        },
+        {
+          "t": "Raise the CI pass threshold from 97% to 99.5% so marginal prompts are blocked.",
+          "ok": false,
+          "mis": "M4",
+          "why": "v22 scored 99.4% on a suite without the failing cases. A stricter threshold on the same cases still passes the next one like it."
+        },
+        {
+          "t": "Recalibrate the online judge, since the incident was only detected after 30 minutes.",
+          "ok": false,
+          "why": "The judge detected it correctly. The gap was in aggregation and alerting, not the judge."
+        }
       ],
-      "takeaway": "Close the loop with the cases the gate lacked and the monitor that would have caught it."
+      "takeaway": "Close the loop with the cases the gate lacked and the monitor that would have caught it.",
+      "reasoning": [
+        [
+          "Find the two gaps: the suite lacked the cases, and the alert watched only the average.",
+          "找出两个缺口：测试集缺少这类用例，告警只看平均值。"
+        ],
+        [
+          "Rule: close the loop with the missing cases and the monitor that would have caught it.",
+          "规则：补上缺失的用例和本该发现问题的监控，闭合学习环。"
+        ],
+        [
+          "Act: add labeled cases with a floor, and a per-category burn-rate alert.",
+          "行动：加入带下限的标注用例，以及按类别的 burn rate 告警。"
+        ]
+      ],
+      "takeawayZh": "补上门禁缺少的用例和本该发现问题的监控，闭合学习环。"
     },
     {
-      "id": "D4.2-q3", "tag": "D4 · Incident Response and Learning Loops",
-      "stem": "During a 529 overloaded event on the primary Claude model, the CVN 79 analyst assistant's error rate rises to 35% and p95 latency to 50 s against a 20 s SLO. A parity-checked fallback route to a smaller model exists, scoring 0.90 quality versus 0.95 on the primary. The team lead proposes routing all analyst traffic to the fallback permanently, since overload events happened twice this quarter. The circuit breaker code exists but is disabled.",
-      "evidence": ["529 rate: 35%, fluctuating", "fallback quality: 0.90 · primary 0.95"],
+      "id": "D4.2-q3",
+      "tag": "D4 · Incident Response and Learning Loops",
+      "stem": "During a 529 overloaded event on the primary Claude model, the CVN 79 analyst assistant's error rate rises to 35% and p95 latency to 50 s against a 20 s SLO. A parity-checked fallback route to a smaller model exists, scoring 0.90 quality versus 0.95 on the primary. The team lead proposes routing all analyst traffic to the fallback permanently, since overload events happened twice this quarter. The circuit breaker code exists but is disabled. The overload began 20 minutes ago.",
+      "evidence": [
+        "529 rate: 35%, fluctuating",
+        "fallback quality: 0.90 · primary 0.95"
+      ],
       "ask": "What is the best mitigation during this event?",
-      "select": 1, "pattern": "P4",
+      "select": 1,
+      "pattern": "P4",
       "options": [
-        { "t": "Enable the circuit breaker so traffic degrades to the fallback route during the overload and returns to the primary when probes succeed.", "ok": true, "why": "A temporary, automatic, parity-checked degradation restores the SLO now without permanently giving up quality." },
-        { "t": "Route all analyst traffic to the fallback permanently to avoid future overload events.", "ok": false, "mis": "M12", "why": "It permanently lowers quality for an occasional event; a long-term routing decision should be made in the postmortem." },
-        { "t": "Increase retries on 529 so more requests reach the primary model during the event.", "ok": false, "mis": "M2", "why": "More retries raise latency further and add load to an overloaded service." },
-        { "t": "Pause the analyst assistant until the primary recovers and post a status update.", "ok": false, "why": "Communication is right, but a full stop removes service when a safe degraded path exists." }
+        {
+          "t": "Enable the circuit breaker so traffic degrades to the fallback route during the overload and returns to the primary when probes succeed.",
+          "ok": true,
+          "why": "A temporary, automatic, parity-checked degradation restores the SLO now without permanently giving up quality."
+        },
+        {
+          "t": "Route all analyst traffic to the fallback permanently to avoid future overload events.",
+          "ok": false,
+          "mis": "M12",
+          "why": "It permanently lowers quality for an occasional event; a long-term routing decision should be made in the postmortem."
+        },
+        {
+          "t": "Increase retries on 529 so more requests reach the primary model during the event.",
+          "ok": false,
+          "mis": "M2",
+          "why": "More retries raise latency further and add load to an overloaded service."
+        },
+        {
+          "t": "Pause the analyst assistant until the primary recovers and post a status update.",
+          "ok": false,
+          "why": "Communication is right, but a full stop removes service when a safe degraded path exists."
+        }
       ],
-      "takeaway": "Mitigate with temporary degradation; make permanent routing decisions after the incident."
+      "takeaway": "Mitigate with temporary degradation; make permanent routing decisions after the incident.",
+      "reasoning": [
+        [
+          "Classify: transient but sustained overload.",
+          "分类：暂时性但持续的过载。"
+        ],
+        [
+          "Rule: mitigate with temporary degradation; decide permanent routing after the incident.",
+          "规则：用临时降级止损；永久路由决策放到事故之后。"
+        ],
+        [
+          "Act: enable the circuit breaker to the fallback with probes.",
+          "行动：启用熔断器切到备用路由，并持续探测。"
+        ]
+      ],
+      "takeawayZh": "用临时降级止损；永久路由决策在事故之后再做。"
     },
     {
-      "id": "D4.2-q4", "tag": "D4 · Incident Response and Learning Loops",
-      "stem": "At 07:40, finance reports that 3 valuation drafts approved overnight for CVN 79 contain impossible totals. The incident commander has rolled back the overnight `cvn-cost-mapping` skill update, and the online judge confirms that new mappings are correct again. 1,860 lines were mapped by the bad skill version between 01:00 and 07:35, across 41 contracts; 3 drafts were approved and 12 are pending approval. Every mapped line records the skill version that produced it.",
-      "evidence": ["lines by bad skill version: 1,860 (41 contracts)", "drafts: 3 approved · 12 pending"],
-      "ask": "What should the incident commander do next?",
-      "select": 1, "pattern": "P4",
-      "options": [
-        { "t": "Pause approvals for the 41 affected contracts, query and quarantine the 1,860 lines by skill version, re-run them, and flag the 3 approved drafts to finance.", "ok": true, "why": "Mitigation stopped new harm; containment deals with bad outputs already in the system, using the version stamp to find them." },
-        { "t": "Close the incident, since the rollback worked and the judge confirms correct mappings.", "ok": false, "why": "Bad mappings and approved drafts are still in the system and may flow further." },
-        { "t": "Write the postmortem now while details are fresh, and handle the affected lines in the next nightly run.", "ok": false, "why": "Containment comes before learning; 12 pending drafts may be approved meanwhile." },
-        { "t": "Re-run all mappings from the last 30 days, since the full extent of the problem is unknown.", "ok": false, "why": "The extent is known precisely from the version stamp. A 30-day re-run is slow, costly, and touches healthy data." }
+      "id": "D4.2-q4",
+      "tag": "D4 · Incident Response and Learning Loops",
+      "stem": "At 07:40, finance reports that 3 valuation drafts approved overnight for CVN 79 contain impossible totals. The incident commander has rolled back the overnight `cvn-cost-mapping` skill update, and the online judge confirms that new mappings are correct again. 1,860 lines were mapped by the bad skill version between 01:00 and 07:35, across 41 contracts; 3 drafts were approved and 12 are pending approval. Every mapped line records the skill version that produced it. Finance closes the month in three days.",
+      "evidence": [
+        "lines by bad skill version: 1,860 (41 contracts)",
+        "drafts: 3 approved · 12 pending"
       ],
-      "takeaway": "After mitigation, contain what the incident already produced. Version stamps make it a query."
+      "ask": "What should the incident commander do next?",
+      "select": 1,
+      "pattern": "P4",
+      "options": [
+        {
+          "t": "Pause approvals for the 41 affected contracts, query and quarantine the 1,860 lines by skill version, re-run them, and flag the 3 approved drafts to finance.",
+          "ok": true,
+          "why": "Mitigation stopped new harm; containment deals with bad outputs already in the system, using the version stamp to find them."
+        },
+        {
+          "t": "Close the incident, since the rollback worked and the judge confirms correct mappings.",
+          "ok": false,
+          "why": "Bad mappings and approved drafts are still in the system and may flow further."
+        },
+        {
+          "t": "Write the postmortem now while details are fresh, and handle the affected lines in the next nightly run.",
+          "ok": false,
+          "why": "Containment comes before learning; 12 pending drafts may be approved meanwhile."
+        },
+        {
+          "t": "Re-run all mappings from the last 30 days, since the full extent of the problem is unknown.",
+          "ok": false,
+          "why": "The extent is known precisely from the version stamp. A 30-day re-run is slow, costly, and touches healthy data."
+        }
+      ],
+      "takeaway": "After mitigation, contain what the incident already produced. Version stamps make it a query.",
+      "reasoning": [
+        [
+          "Classify: mitigation is done, but bad output is already in the system.",
+          "分类：止损已完成，但错误输出已经进入系统。"
+        ],
+        [
+          "Rule: after mitigation, contain what the incident produced; version stamps make it a query.",
+          "规则：止损后，控制事故已产生的结果；版本标记让这变成一次查询。"
+        ],
+        [
+          "Act: pause, quarantine by skill version, re-run, and notify finance.",
+          "行动：暂停，按 skill 版本隔离，重新运行，并通知财务。"
+        ]
+      ],
+      "takeawayZh": "止损之后，控制事故已产生的结果。版本标记让它变成一次查询。"
     }
   ],
-  "links": ["D4.1", "D2.3", "D5.1", "D3.2", "D2.1"]
+  "links": [
+    "D4.1",
+    "D2.3",
+    "D5.1",
+    "D3.2",
+    "D2.1"
+  ]
 }

@@ -9,7 +9,8 @@
   "hook": "Coding agents can open twenty pull requests before lunch. Your reviewers cannot read twenty pull requests before lunch. When generation outpaces review, the tempting fix is to let an AI reviewer decide merges. This mission is about introducing it the safe way: watch first, calibrate, then gate.",
   "sections": [
     {
-      "id": "story", "kind": "story",
+      "id": "story",
+      "kind": "story",
       "title": "The reviewer that was fast",
       "body": [
         "After the CVN 79 team started using parallel agents (D8.1), open pull requests went from 6 a day to 35. Two senior engineers do all the reviews. The queue grows every day, and people start approving PRs after skimming them.",
@@ -19,7 +20,8 @@
       "zh": "CVN 79 团队用上并行 agent 后，每天打开的 PR 从 6 个增到 35 个，只有两名资深工程师评审，队列每天变长，大家开始扫一眼就批准。经理提议开启 AI 代码评审，并立即让它的结论决定是否合并：\"四分钟评审一个 PR，瓶颈解决了。\"一位资深工程师只问了一个问题：它和我们对哪些 PR 有真问题的判断一致率是多少？没人知道。这个问题就是本目标的全部。"
     },
     {
-      "id": "background", "kind": "background",
+      "id": "background",
+      "kind": "background",
       "title": "Background: verification when generation outpaces review",
       "body": [
         "**Verification** is everything that gives you evidence a change is correct before it merges: tests, type checks, linters, human review, AI review, and the agent's own proof (test output, diffs, logs).",
@@ -30,7 +32,8 @@
       "zh": "验证是合并前证明变更正确的一切证据：测试、类型检查、lint、人工评审、AI 评审和 agent 自己的证明。生成快于评审时，风险不是评审停止，而是评审变浅，橡皮图章式批准看似有监督实则没有。确定性检查免费扩展：用 Stop hook exit 2 让 Claude Code agent 一直工作到测试通过，TaskCompleted hook exit 2 阻止任务被标记完成。AI 代码评审能规模化地提供判断，但它是模型，有 precision（标出的问题中真的有多少）和 recall（真问题中标出多少），合并门禁依赖两者。"
     },
     {
-      "id": "how", "kind": "how",
+      "id": "how",
+      "kind": "how",
       "title": "How to introduce AI review: shadow, calibrate, gate",
       "body": [
         "**1. Shadow mode.** Turn the AI reviewer on in comment-only mode. It posts findings on PRs but cannot block or approve anything. Human review continues as before.",
@@ -42,7 +45,8 @@
       "zh": "一、shadow mode：只评论，不能阻止或批准，人工评审照常。二、对照人工评审校准：几周内比较 AI 发现与人工发现及后来证实的 bug，按变更类型计算 precision 和 recall，评审者对每条评论的反应是有用的标签。三、只有达到事先设定的目标才门禁，先在达标的类别门禁，未达标的类别继续由人评审。四、设计保留的人工监督：post_valuation_draft、审批逻辑、安全边界、评测标准等始终需要人；对 AI 放行的 PR 抽查以发现漂移。五、评审器更换模型或配置时重新校准。"
     },
     {
-      "id": "service", "kind": "how",
+      "id": "service",
+      "kind": "how",
       "title": "The managed Code Review service and its limits",
       "body": [
         "Claude Code offers a managed **Code Review** service. Multiple agents review the diff in parallel, a verification step filters false positives, and findings are posted as inline comments ranked by severity. Two facts matter for the exam: it **does not approve or block PRs** by itself; it comments. And it is **not available for organizations with Zero Data Retention.**",
@@ -52,7 +56,8 @@
       "zh": "Claude Code 提供托管的 Code Review 服务：多个 agent 并行审查 diff，验证步骤过滤误报，结果按严重度作为行内评论。考试要点：它本身不批准也不阻止 PR，只评论；ZDR 组织不可用。评审者可对每条评论点赞点踩，Anthropic 用这些反应调优。需要 ZDR 或在自己 CI 内运行的团队，可用开源的 Claude Code GitHub Action。所以把 AI 评审变成合并门禁是你自己的决定和配置，先 shadow 再校准的纪律同样适用。"
     },
     {
-      "id": "why", "kind": "why",
+      "id": "why",
+      "kind": "why",
       "title": "Why it is designed this way",
       "body": [
         "**Speed is not accuracy.** A reviewer that is fast and wrong merges bad code faster. Before a measurement gets authority, it must agree with the people it replaces. This is pattern **P2: calibrate before gating**, the same discipline as an LLM judge.",
@@ -62,7 +67,8 @@
       "zh": "快不等于准：又快又错的评审器只会更快地合并坏代码。度量获得权力前必须与它所替代的人一致，这是答题模式 P2：先校准再门禁。降低严重度阈值是用一种错误换另一种：recall 略升、precision 大降，开发者学会忽略它，比没有更糟。shadow mode 几乎没有代价：AI 照常评论，人保留权力，你获得决策所需的数据。"
     },
     {
-      "id": "case", "kind": "case",
+      "id": "case",
+      "kind": "case",
       "title": "In the CVN 79 codebase",
       "body": [
         "FM Insight operates under ZDR for this workload, so the managed Code Review service is not an option. The team runs the Claude Code GitHub Action in its own CI, in comment-only mode, for six weeks.",
@@ -72,7 +78,8 @@
       "zh": "FM Insight 这个工作负载在 ZDR 下，托管 Code Review 不可用，团队在自己的 CI 里以只评论模式运行 Claude Code GitHub Action 六周。对照两位资深工程师的评审和后续 bug 报告校准：测试和文档类 PR recall 92%、precision 81%；涉及成本计算或 post_valuation_draft 的变更 recall 只有 61%。于是只对测试和文档类 PR 启用 AI 门禁；涉及财务逻辑、审批门或评测标准的 PR 仍需人工批准，用 CODEOWNERS 强制。所有 agent PR 还必须通过全量测试。"
     },
     {
-      "id": "exam", "kind": "exam",
+      "id": "exam",
+      "kind": "exam",
       "title": "How the exam asks it",
       "body": [
         "The classic stem: review is the bottleneck, someone wants AI review to gate merges now. The right option runs it in shadow mode, compares it with human review, and gates only when precision and recall meet a target. Distractors: gate now because it is fast; lower the severity threshold to catch more; remove human review entirely; turn on the managed service for a ZDR organization.",
@@ -82,48 +89,294 @@
     }
   ],
   "rules": [
-    { "en": "Introduce AI code review in shadow (comment-only) mode first.", "zh": "AI 代码评审先以 shadow（只评论）模式引入。" },
-    { "en": "Calibrate it against human review: precision and recall, by kind of change.", "zh": "对照人工评审校准：按变更类型计算 precision 和 recall。" },
-    { "en": "Gate merges only where precision and recall meet a target set in advance.", "zh": "只在 precision 和 recall 达到事先目标的地方门禁合并。" },
-    { "en": "Keep mandatory human review for high-risk areas (financial logic, approval gates, security, eval criteria), and spot-check AI-approved PRs.", "zh": "高风险区域保留强制人工评审，并抽查 AI 放行的 PR。" },
-    { "en": "Make agents prove their work with deterministic checks: a Stop hook that exits 2 keeps the agent working until tests pass.", "zh": "让 agent 用确定性检查证明成果：Stop hook exit 2 让 agent 工作到测试通过。" },
-    { "en": "The managed Code Review service comments but does not approve or block PRs, and is not available under ZDR; the GitHub Action runs in your own CI.", "zh": "托管 Code Review 只评论不批准不阻止，ZDR 不可用；GitHub Action 在你自己的 CI 运行。" }
+    {
+      "en": "Introduce AI code review in shadow (comment-only) mode first.",
+      "zh": "AI 代码评审先以 shadow（只评论）模式引入。"
+    },
+    {
+      "en": "Calibrate it against human review: precision and recall, by kind of change.",
+      "zh": "对照人工评审校准：按变更类型计算 precision 和 recall。"
+    },
+    {
+      "en": "Gate merges only where precision and recall meet a target set in advance.",
+      "zh": "只在 precision 和 recall 达到事先目标的地方门禁合并。"
+    },
+    {
+      "en": "Keep mandatory human review for high-risk areas (financial logic, approval gates, security, eval criteria), and spot-check AI-approved PRs.",
+      "zh": "高风险区域保留强制人工评审，并抽查 AI 放行的 PR。"
+    },
+    {
+      "en": "Make agents prove their work with deterministic checks: a Stop hook that exits 2 keeps the agent working until tests pass.",
+      "zh": "让 agent 用确定性检查证明成果：Stop hook exit 2 让 agent 工作到测试通过。"
+    },
+    {
+      "en": "The managed Code Review service comments but does not approve or block PRs, and is not available under ZDR; the GitHub Action runs in your own CI.",
+      "zh": "托管 Code Review 只评论不批准不阻止，ZDR 不可用；GitHub Action 在你自己的 CI 运行。"
+    }
   ],
   "traps": [
-    { "trap": "Gate merges on the AI reviewer now because it reviews in minutes.", "move": "Shadow mode, calibrate against human review, then gate.", "why": "Speed is not accuracy.", "mis": "M11" },
-    { "trap": "Lower the severity threshold so the AI reviewer catches more issues.", "move": "Measure recall by category and keep humans where it is low.", "why": "Precision collapses and developers stop reading it.", "mis": "M4" },
-    { "trap": "Turn on the managed Code Review service for a ZDR workload.", "move": "Run the Claude Code GitHub Action in your own CI.", "why": "Code Review is not available for ZDR organizations." },
-    { "trap": "Remove human review entirely once the AI reviewer is gating.", "move": "Keep humans on high-risk areas and spot-check the rest.", "why": "Oversight must notice drift and cover where the reviewer is weak." },
-    { "trap": "Trust the agent's statement that the work is done.", "move": "Require proof: tests, diffs, logs.", "why": "Agents can report success without evidence." }
+    {
+      "trap": "Gate merges on the AI reviewer now because it reviews in minutes.",
+      "move": "Shadow mode, calibrate against human review, then gate.",
+      "why": "Speed is not accuracy.",
+      "mis": "M11"
+    },
+    {
+      "trap": "Lower the severity threshold so the AI reviewer catches more issues.",
+      "move": "Measure recall by category and keep humans where it is low.",
+      "why": "Precision collapses and developers stop reading it.",
+      "mis": "M4"
+    },
+    {
+      "trap": "Turn on the managed Code Review service for a ZDR workload.",
+      "move": "Run the Claude Code GitHub Action in your own CI.",
+      "why": "Code Review is not available for ZDR organizations."
+    },
+    {
+      "trap": "Remove human review entirely once the AI reviewer is gating.",
+      "move": "Keep humans on high-risk areas and spot-check the rest.",
+      "why": "Oversight must notice drift and cover where the reviewer is weak."
+    },
+    {
+      "trap": "Trust the agent's statement that the work is done.",
+      "move": "Require proof: tests, diffs, logs.",
+      "why": "Agents can report success without evidence."
+    }
   ],
-  "cues": ["generation outpaces review", "PR queue growing", "AI reviewer gate merges", "shadow mode", "agrees with human reviewers", "zero data retention", "severity threshold"],
+  "cues": [
+    "generation outpaces review",
+    "PR queue growing",
+    "AI reviewer gate merges",
+    "shadow mode",
+    "agrees with human reviewers",
+    "zero data retention",
+    "severity threshold"
+  ],
   "scene": {
     "title": "Shadow → calibrate → gate",
     "nodes": [
-      { "id": "agents", "x": 110, "y": 120, "w": 160, "label": "Coding agents", "sub": "35 PRs/day", "kind": "box" },
-      { "id": "tests", "x": 330, "y": 120, "w": 160, "label": "Tests + Stop hook", "sub": "prove it", "kind": "gate" },
-      { "id": "ai", "x": 560, "y": 120, "w": 170, "label": "AI reviewer", "sub": "comment-only", "kind": "model" },
-      { "id": "human", "x": 560, "y": 300, "w": 170, "label": "Human review", "sub": "2 seniors", "kind": "user" },
-      { "id": "cal", "x": 800, "y": 210, "w": 190, "label": "Calibration", "sub": "precision · recall", "kind": "alert" },
-      { "id": "gate", "x": 800, "y": 400, "w": 190, "label": "Merge gate", "sub": "low-risk only", "kind": "gate" },
-      { "id": "risk", "x": 450, "y": 470, "w": 210, "label": "Financial / approval code", "sub": "always human", "kind": "user" },
-      { "id": "fast", "x": 180, "y": 330, "w": 170, "label": "Gate now", "sub": "\"it's fast\"", "kind": "alert" }
+      {
+        "id": "agents",
+        "x": 110,
+        "y": 120,
+        "w": 160,
+        "label": "Coding agents",
+        "sub": "35 PRs/day",
+        "kind": "box"
+      },
+      {
+        "id": "tests",
+        "x": 330,
+        "y": 120,
+        "w": 160,
+        "label": "Tests + Stop hook",
+        "sub": "prove it",
+        "kind": "gate"
+      },
+      {
+        "id": "ai",
+        "x": 560,
+        "y": 120,
+        "w": 170,
+        "label": "AI reviewer",
+        "sub": "comment-only",
+        "kind": "model"
+      },
+      {
+        "id": "human",
+        "x": 560,
+        "y": 300,
+        "w": 170,
+        "label": "Human review",
+        "sub": "2 seniors",
+        "kind": "user"
+      },
+      {
+        "id": "cal",
+        "x": 800,
+        "y": 210,
+        "w": 190,
+        "label": "Calibration",
+        "sub": "precision · recall",
+        "kind": "alert"
+      },
+      {
+        "id": "gate",
+        "x": 800,
+        "y": 400,
+        "w": 190,
+        "label": "Merge gate",
+        "sub": "low-risk only",
+        "kind": "gate"
+      },
+      {
+        "id": "risk",
+        "x": 450,
+        "y": 470,
+        "w": 210,
+        "label": "Financial / approval code",
+        "sub": "always human",
+        "kind": "user"
+      },
+      {
+        "id": "fast",
+        "x": 180,
+        "y": 330,
+        "w": 170,
+        "label": "Gate now",
+        "sub": "\"it's fast\"",
+        "kind": "alert"
+      }
     ],
     "edges": [
-      { "id": "e1", "from": "agents", "to": "tests" }, { "id": "e2", "from": "tests", "to": "ai" }, { "id": "e3", "from": "tests", "to": "human", "curve": 30 },
-      { "id": "e4", "from": "ai", "to": "cal" }, { "id": "e5", "from": "human", "to": "cal", "label": "labels" }, { "id": "e6", "from": "cal", "to": "gate", "label": "meets target" }, { "id": "e7", "from": "gate", "to": "risk", "dashed": true, "label": "excluded" },
-      { "id": "e8", "from": "fast", "to": "gate", "dashed": true }
+      {
+        "id": "e1",
+        "from": "agents",
+        "to": "tests"
+      },
+      {
+        "id": "e2",
+        "from": "tests",
+        "to": "ai"
+      },
+      {
+        "id": "e3",
+        "from": "tests",
+        "to": "human",
+        "curve": 30
+      },
+      {
+        "id": "e4",
+        "from": "ai",
+        "to": "cal"
+      },
+      {
+        "id": "e5",
+        "from": "human",
+        "to": "cal",
+        "label": "labels"
+      },
+      {
+        "id": "e6",
+        "from": "cal",
+        "to": "gate",
+        "label": "meets target"
+      },
+      {
+        "id": "e7",
+        "from": "gate",
+        "to": "risk",
+        "dashed": true,
+        "label": "excluded"
+      },
+      {
+        "id": "e8",
+        "from": "fast",
+        "to": "gate",
+        "dashed": true
+      }
     ],
     "steps": [
-      { "line": 0, "show": ["agents", "human"], "warn": ["human"], "caption": "Generation outpaces review" },
-      { "line": 2, "show": ["fast", "gate", "e8"], "bad": ["fast"], "caption": "\"Gate on it now\"" },
-      { "line": 4, "show": ["tests", "e1"], "hi": ["tests"], "caption": "First: make agents prove it" },
-      { "line": 6, "strike": ["fast", "e8"], "show": ["ai", "e2", "e3"], "hi": ["ai"], "caption": "Shadow mode: comment only" },
-      { "line": 8, "show": ["cal", "e4", "e5"], "hi": ["cal"], "caption": "Compare with humans" },
-      { "line": 10, "warn": ["cal"], "caption": "Financial code: recall 61%" },
-      { "line": 11, "show": ["e6"], "ok": ["gate"], "caption": "Gate only where it meets target" },
-      { "line": 12, "show": ["risk", "e7"], "hi": ["risk"], "caption": "Humans keep high-risk code" },
-      { "line": 15, "ok": ["tests", "ai", "cal", "gate"], "caption": "P2 applied to code" }
+      {
+        "line": 0,
+        "show": [
+          "agents",
+          "human"
+        ],
+        "warn": [
+          "human"
+        ],
+        "caption": "Generation outpaces review"
+      },
+      {
+        "line": 2,
+        "show": [
+          "fast",
+          "gate",
+          "e8"
+        ],
+        "bad": [
+          "fast"
+        ],
+        "caption": "\"Gate on it now\""
+      },
+      {
+        "line": 4,
+        "show": [
+          "tests",
+          "e1"
+        ],
+        "hi": [
+          "tests"
+        ],
+        "caption": "First: make agents prove it"
+      },
+      {
+        "line": 6,
+        "strike": [
+          "fast",
+          "e8"
+        ],
+        "show": [
+          "ai",
+          "e2",
+          "e3"
+        ],
+        "hi": [
+          "ai"
+        ],
+        "caption": "Shadow mode: comment only"
+      },
+      {
+        "line": 8,
+        "show": [
+          "cal",
+          "e4",
+          "e5"
+        ],
+        "hi": [
+          "cal"
+        ],
+        "caption": "Compare with humans"
+      },
+      {
+        "line": 10,
+        "warn": [
+          "cal"
+        ],
+        "caption": "Financial code: recall 61%"
+      },
+      {
+        "line": 11,
+        "show": [
+          "e6"
+        ],
+        "ok": [
+          "gate"
+        ],
+        "caption": "Gate only where it meets target"
+      },
+      {
+        "line": 12,
+        "show": [
+          "risk",
+          "e7"
+        ],
+        "hi": [
+          "risk"
+        ],
+        "caption": "Humans keep high-risk code"
+      },
+      {
+        "line": 15,
+        "ok": [
+          "tests",
+          "ai",
+          "cal",
+          "gate"
+        ],
+        "caption": "P2 applied to code"
+      }
     ]
   },
   "narration": [
@@ -163,55 +416,189 @@
     "考试中，这是应用在代码上的 P2：先 shadow，对照人工校准，再门禁。"
   ],
   "cards": [
-    { "q": "Three steps to introduce AI code review as a gate?", "a": "Shadow (comment-only) → calibrate precision/recall against human review → gate only where targets are met.", "zh": "shadow→校准→达标后门禁。" },
-    { "q": "Does the managed Code Review service block PRs?", "a": "No. It posts severity-ranked inline comments; it does not approve or block.", "zh": "不阻止，只评论。" },
-    { "q": "Code Review for a ZDR organization?", "a": "Not available. Use the open-source Claude Code GitHub Action in your own CI.", "zh": "不可用，改用 GitHub Action。" },
-    { "q": "How does a Stop hook help verification?", "a": "Exiting 2 from a Stop hook makes the agent continue, so it keeps working until tests pass.", "zh": "exit 2 让 agent 继续，直到测试通过。" },
-    { "q": "Why not lower the severity threshold to improve recall?", "a": "Precision drops sharply and developers learn to ignore the reviewer.", "zh": "precision 大降，开发者会忽略它。" }
+    {
+      "q": "Three steps to introduce AI code review as a gate?",
+      "a": "Shadow (comment-only) → calibrate precision/recall against human review → gate only where targets are met.",
+      "zh": "shadow→校准→达标后门禁。"
+    },
+    {
+      "q": "Does the managed Code Review service block PRs?",
+      "a": "No. It posts severity-ranked inline comments; it does not approve or block.",
+      "zh": "不阻止，只评论。"
+    },
+    {
+      "q": "Code Review for a ZDR organization?",
+      "a": "Not available. Use the open-source Claude Code GitHub Action in your own CI.",
+      "zh": "不可用，改用 GitHub Action。"
+    },
+    {
+      "q": "How does a Stop hook help verification?",
+      "a": "Exiting 2 from a Stop hook makes the agent continue, so it keeps working until tests pass.",
+      "zh": "exit 2 让 agent 继续，直到测试通过。"
+    },
+    {
+      "q": "Why not lower the severity threshold to improve recall?",
+      "a": "Precision drops sharply and developers learn to ignore the reviewer.",
+      "zh": "precision 大降，开发者会忽略它。"
+    }
   ],
   "items": [
     {
-      "id": "D8.2-q1", "tag": "D8 · Verification and AI Code Review",
-      "stem": "Coding agents now open about 35 pull requests a day against the CVN 79 repository; two senior engineers review them and the backlog is 110 PRs. A manager wants an AI reviewer to start blocking and approving merges on Monday, citing its 4-minute review time. No data exists on how its findings compare to human reviews. The repository holds financial calculation code and the approval-gate logic for `post_valuation_draft`.",
-      "evidence": ["backlog: 110 PRs", "AI reviewer accuracy vs humans: unknown"],
+      "id": "D8.2-q1",
+      "tag": "D8 · Verification and AI Code Review",
+      "stem": "Coding agents now open about 35 pull requests a day against the CVN 79 repository; two senior engineers review them and the backlog is 110 PRs. A manager wants an AI reviewer to start blocking and approving merges on Monday, citing its 4-minute review time. No data exists on how its findings compare to human reviews. The repository holds financial calculation code and the approval-gate logic for `post_valuation_draft`. Developers wait two days for review, and the director wants the backlog cleared this month.",
+      "evidence": [
+        "backlog: 110 PRs",
+        "AI reviewer accuracy vs humans: unknown"
+      ],
       "ask": "What should the team do first?",
-      "select": 1, "pattern": "P2",
+      "select": 1,
+      "pattern": "P2",
       "options": [
-        { "t": "Run the AI reviewer in comment-only mode alongside human review, and measure its precision and recall against human findings before giving it merge authority.", "ok": true, "why": "Shadow mode produces the calibration data without exposing merges to an unmeasured reviewer." },
-        { "t": "Let the AI reviewer gate all merges on Monday, since its speed clears the backlog within a day.", "ok": false, "mis": "M11", "why": "Speed is not accuracy; an unmeasured gate on financial code can merge bad changes faster." },
-        { "t": "Let the AI reviewer gate merges with a low severity threshold so that it errs toward flagging issues.", "ok": false, "mis": "M4", "why": "It is still uncalibrated, and a low threshold floods developers with false positives." },
-        { "t": "Stop agents from opening PRs until the human backlog is cleared.", "ok": false, "why": "It removes the throughput benefit instead of building verification that scales." }
+        {
+          "t": "Run the AI reviewer in comment-only mode and measure it against human findings before it gates.",
+          "ok": true,
+          "why": "Shadow mode produces the calibration data without exposing merges to an unmeasured reviewer."
+        },
+        {
+          "t": "Let the AI reviewer gate all merges on Monday, since its speed clears the backlog within a day.",
+          "ok": false,
+          "mis": "M11",
+          "why": "Speed is not accuracy; an unmeasured gate on financial code can merge bad changes faster."
+        },
+        {
+          "t": "Let the AI reviewer gate merges with a low severity threshold so that it errs toward flagging issues.",
+          "ok": false,
+          "mis": "M4",
+          "why": "It is still uncalibrated, and a low threshold floods developers with false positives."
+        },
+        {
+          "t": "Stop agents from opening new pull requests until the human review backlog is cleared.",
+          "ok": false,
+          "why": "It removes the throughput benefit instead of building verification that scales."
+        }
       ],
-      "takeaway": "An AI reviewer earns merge authority the same way a judge does: shadow, measure, then gate."
+      "takeaway": "An AI reviewer earns merge authority the same way a judge does: shadow, measure, then gate.",
+      "reasoning": [
+        [
+          "Classify: a review backlog and an AI reviewer of unknown accuracy.",
+          "分类：审查积压，以及准确率未知的 AI 审查。"
+        ],
+        [
+          "Rule: shadow, measure, then gate, the same as a judge.",
+          "规则：和 judge 一样：先 shadow，再衡量，然后门禁。"
+        ],
+        [
+          "Act: comment-only mode and precision and recall versus humans.",
+          "行动：只评论模式，与人工对比精确率和召回率。"
+        ]
+      ],
+      "takeawayZh": "AI 审查获得合并权的方式与 judge 相同：先 shadow，再衡量，然后门禁。"
     },
     {
-      "id": "D8.2-q2", "tag": "D8 · Verification and AI Code Review",
-      "stem": "After six weeks of shadow mode on the CVN 79 repository, the AI reviewer's results against human review are: test-only and documentation PRs, recall 93% and precision 82%; infrastructure config PRs, recall 84% and precision 74%; PRs touching cost calculations or approval logic, recall 58% and precision 77%. The team's pre-set target is recall at least 85% and precision at least 70%. Leadership wants to reduce human review load as much as possible.",
-      "evidence": ["target: recall ≥ 85%, precision ≥ 70%"],
+      "id": "D8.2-q2",
+      "tag": "D8 · Verification and AI Code Review",
+      "stem": "After six weeks of shadow mode on the CVN 79 repository, the AI reviewer's results against human review are: test-only and documentation PRs, recall 93% and precision 82%; infrastructure config PRs, recall 84% and precision 74%; PRs touching cost calculations or approval logic, recall 58% and precision 77%. The team's pre-set target is recall at least 85% and precision at least 70%. Leadership wants to reduce human review load as much as possible. Shadow mode ran on 500 PRs, and results differ by PR type.",
+      "evidence": [
+        "target: recall ≥ 85%, precision ≥ 70%"
+      ],
       "ask": "Which TWO actions fit the evidence?",
-      "select": 2, "pattern": "P2",
+      "select": 2,
+      "pattern": "P2",
       "options": [
-        { "t": "Give the AI reviewer merge-gating authority for test-only and documentation PRs only.", "ok": true, "why": "That is the only category meeting both pre-set targets." },
-        { "t": "Keep mandatory human approval on PRs touching cost calculations and approval logic, enforced by an ownership rule.", "ok": true, "why": "Recall of 58% on the riskiest code means it misses too many real issues there." },
-        { "t": "Gate infrastructure config PRs too, since 84% recall is close enough to the target.", "ok": false, "why": "The target was set in advance; relaxing it after seeing results defeats the purpose." },
-        { "t": "Lower the severity threshold on financial PRs until recall reaches 85%, then gate them.", "ok": false, "mis": "M4", "why": "Precision would fall, and the threshold trick does not make the reviewer understand the code better." }
+        {
+          "t": "Give the AI reviewer merge-gating authority for test-only and documentation PRs only.",
+          "ok": true,
+          "why": "That is the only category meeting both pre-set targets."
+        },
+        {
+          "t": "Keep mandatory human approval on PRs touching cost calculations and approval logic, enforced by an ownership rule.",
+          "ok": true,
+          "why": "Recall of 58% on the riskiest code means it misses too many real issues there."
+        },
+        {
+          "t": "Gate infrastructure config PRs too, since 84% recall is close enough to the target.",
+          "ok": false,
+          "why": "The target was set in advance; relaxing it after seeing results defeats the purpose."
+        },
+        {
+          "t": "Lower the severity threshold on financial PRs until recall reaches 85%, then gate them.",
+          "ok": false,
+          "mis": "M4",
+          "why": "Precision would fall, and the threshold trick does not make the reviewer understand the code better."
+        }
       ],
-      "takeaway": "Gate only where calibration meets the pre-set target; keep humans where it does not."
+      "takeaway": "Gate only where calibration meets the pre-set target; keep humans where it does not.",
+      "reasoning": [
+        [
+          "Compare calibration to target by PR type.",
+          "按 PR 类型对照校准结果与目标。"
+        ],
+        [
+          "Rule: gate only where calibration meets the pre-set target; keep humans elsewhere.",
+          "规则：只在校准达标的地方做门禁；其他地方保留人工。"
+        ],
+        [
+          "Act: gate test and docs PRs; require humans for cost and approval logic.",
+          "行动：测试和文档类 PR 用门禁；成本和审批逻辑必须人工审查。"
+        ]
+      ],
+      "takeawayZh": "只在校准达到预设目标的地方做门禁；其余保留人工。"
     },
     {
-      "id": "D8.2-q3", "tag": "D8 · Verification and AI Code Review",
-      "stem": "FM Insight runs the CVN 79 workload under a zero-data-retention arrangement. The team wants automated AI review of agent-generated pull requests and plans to enable the managed Claude Code Review service, then configure it to block merges when it finds high-severity issues. Their CI runs on GitHub Actions inside their own environment. A developer also asks why agents sometimes report a task complete while tests are still failing.",
-      "evidence": ["data handling: ZDR required", "CI: GitHub Actions, self-hosted runners"],
+      "id": "D8.2-q3",
+      "tag": "D8 · Verification and AI Code Review",
+      "stem": "FM Insight runs the CVN 79 workload under a zero-data-retention arrangement. The team wants automated AI review of agent-generated pull requests and plans to enable the managed Claude Code Review service, then configure it to block merges when it finds high-severity issues. Their CI runs on GitHub Actions inside their own environment. A developer also asks why agents sometimes report a task complete while tests are still failing. The repositories contain CUI, and developers use Claude Code on the first-party API.",
+      "evidence": [
+        "data handling: ZDR required",
+        "CI: GitHub Actions, self-hosted runners"
+      ],
       "ask": "Which TWO statements are correct?",
       "select": 2,
       "options": [
-        { "t": "The managed Code Review service is not available under ZDR; the Claude Code GitHub Action can run AI review in their own CI instead.", "ok": true, "why": "Code Review is not available for ZDR organizations; the GitHub Action is the run-in-your-own-CI alternative." },
-        { "t": "A Stop hook that exits with code 2 when tests fail will keep the agent working instead of letting it finish.", "ok": true, "why": "Exit 2 on Stop continues the conversation, so the agent cannot stop with failing tests." },
-        { "t": "The managed Code Review service can be configured to approve PRs automatically when it finds no issues.", "ok": false, "why": "It posts comments; it does not approve or block PRs." },
-        { "t": "Lowering the agent's effort level will make it run tests more carefully before reporting completion.", "ok": false, "why": "Effort controls token spend, not whether a completion is verified; a hook enforces it deterministically." }
+        {
+          "t": "The managed Code Review service is not available under ZDR; the Claude Code GitHub Action can run AI review in their own CI instead.",
+          "ok": true,
+          "why": "Code Review is not available for ZDR organizations; the GitHub Action is the run-in-your-own-CI alternative."
+        },
+        {
+          "t": "A Stop hook that exits with code 2 when tests fail will keep the agent working instead of letting it finish.",
+          "ok": true,
+          "why": "Exit 2 on Stop continues the conversation, so the agent cannot stop with failing tests."
+        },
+        {
+          "t": "The managed Code Review service can be configured to approve PRs automatically when it finds no issues.",
+          "ok": false,
+          "why": "It posts comments; it does not approve or block PRs."
+        },
+        {
+          "t": "Lowering the agent's effort level will make it run tests more carefully before reporting completion.",
+          "ok": false,
+          "why": "Effort controls token spend, not whether a completion is verified; a hook enforces it deterministically."
+        }
       ],
-      "takeaway": "Know the service limits, and enforce agent verification with hooks, not hope."
+      "takeaway": "Know the service limits, and enforce agent verification with hooks, not hope.",
+      "reasoning": [
+        [
+          "Check two facts: managed review is unavailable under ZDR, and agents finish without tests.",
+          "核对两个事实：ZDR 下托管审查不可用；agent 没跑测试就结束。"
+        ],
+        [
+          "Rule: know service limits, and enforce verification with hooks.",
+          "规则：了解服务限制，用 hook 强制验证。"
+        ],
+        [
+          "Act: GitHub Action in own CI, plus a Stop hook that exits 2 on failing tests.",
+          "行动：在自己的 CI 中用 GitHub Action，加测试失败时 exit 2 的 Stop hook。"
+        ]
+      ],
+      "takeawayZh": "了解服务限制，用 hook 强制 agent 验证，而不是靠运气。"
     }
   ],
-  "links": ["D5.2", "D8.1", "D8.3", "D7.1"]
+  "links": [
+    "D5.2",
+    "D8.1",
+    "D8.3",
+    "D7.1"
+  ]
 }

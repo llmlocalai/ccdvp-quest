@@ -64,6 +64,8 @@ export interface Item {
   options: Option[];
   pattern?: 'P1' | 'P2' | 'P3' | 'P4' | 'P5';
   takeaway: string;
+  takeawayZh?: string;
+  reasoning?: [string, string][]; // step-by-step: classify, rule, act (EN, ZH)
 }
 
 export interface IncidentChoice { t: string; tag: 'classify' | 'mitigate' | 'measure' | 'rollback' | 'learn' | 'redesign' | 'wrong'; pts: number; fb: string }

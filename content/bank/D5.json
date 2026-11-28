@@ -1,19 +1,878 @@
 [
-{"id":"D5.1-q11","tag":"D5 · Evaluation System Design","stem":"The CVN 79 team evaluates prompt changes by having two analysts read 15 outputs each and vote. Releases are slow, and a regression in a category the analysts did not sample reached production last month. Most outputs are structured JSON with a few narrative fields.","evidence":["30 hand-read outputs per change","missed regression in unsampled category","mostly structured JSON"],"ask":"What should the team change first?","select":1,"options":[{"t":"Build a large automated suite: code-based checks for structured fields and a calibrated judge only for narrative fields.","ok":true,"why":"Many automated cases beat a few hand-graded ones; code checks are fastest and most reliable."},{"t":"Have more analysts read more outputs.","ok":false,"why":"Still slow and still sampled."},{"t":"Use an LLM judge for every field.","ok":false,"why":"Code checks are better where possible."},{"t":"Ship faster and rely on user feedback.","ok":false,"why":"Feedback is sparse and late."}],"takeaway":"Prefer many automatically graded cases; code checks first."},
-{"id":"D5.1-q12","tag":"D5 · Evaluation System Design","stem":"A release raised the CVN 79 regression suite's average score from 0.86 to 0.88. By category, extraction rose 4 points, routing rose 3, and reconciliation exceptions fell 8. Reconciliation exceptions drive most analyst decisions. The release gate checks only the overall average.","evidence":["average +2","reconciliation exceptions -8","gate: average only"],"ask":"What gate design should they use?","select":1,"options":[{"t":"Set a minimum per category and block the release if any category falls below its floor.","ok":true,"why":"Averages hide category regressions."},{"t":"Raise the average threshold to 0.90.","ok":false,"mis":"M4","why":"Still an average."},{"t":"Weight reconciliation higher in the average.","ok":false,"why":"Better, but a per-category floor directly prevents the regression."},{"t":"Ship, since the average improved.","ok":false,"why":"A critical category regressed."}],"takeaway":"Gate per category, not on the average."},
-{"id":"D5.1-q13","tag":"D5 · Evaluation System Design","stem":"The CVN 79 regression suite has passed at 99–100% for nine releases. Since the fiscal year rollover, thumbs-down on carryover-funds questions tripled. The suite has no carryover questions. The online judge agrees with humans 0.87 on existing suite cases. The team proposes recalibrating the judge on fresh labels.","evidence":["suite 99–100%","carryover complaints 3x","suite lacks carryover","judge agreement 0.87"],"ask":"What should the team do?","select":1,"options":[{"t":"Label recent carryover questions and failures, add them to the suite, and set a floor for that category.","ok":true,"why":"A coverage gap; calibration cannot score cases that do not exist."},{"t":"Recalibrate the judge on fresh human labels.","ok":false,"mis":"M3","why":"Scoring is fine; cases are missing."},{"t":"Raise the pass threshold to 100%.","ok":false,"mis":"M4","why":"The suite already meets it."},{"t":"Replace the judge with a larger model.","ok":false,"mis":"M3","why":"Same missing cases."}],"takeaway":"Green suite plus new complaints means a coverage gap."},
-{"id":"D5.1-q14","tag":"D5 · Evaluation System Design","stem":"Several few-shot examples in the CVN 79 production prompt were copied directly from the regression suite last quarter. Since then, those suite cases score perfectly, while similar live questions score far lower on the online judge. Overall suite pass rate jumped from 91% to 99%.","evidence":["suite cases copied into prompt","those cases now perfect","live performance lower"],"ask":"What is the suite problem, and the fix?","select":1,"options":[{"t":"Contamination; remove leaked cases from the prompt or retire them from the suite and add fresh held-out cases.","ok":true,"why":"Leaked cases measure memory, not capability."},{"t":"Saturation; raise the threshold.","ok":false,"why":"The issue is leakage, not difficulty."},{"t":"Judge drift; recalibrate.","ok":false,"why":"The judge is not the cause."},{"t":"No problem; the prompt improved.","ok":false,"why":"Live scores contradict this."}],"takeaway":"Keep eval cases out of prompts and examples."},
-{"id":"D5.1-q15","tag":"D5 · Evaluation System Design","stem":"The FMR assistant's single end-to-end accuracy fell from 88% to 80% after two changes shipped together: a new chunking strategy and a new answer prompt. The team cannot tell which change caused the drop and plans to revert both.","evidence":["accuracy 88% → 80%","two changes shipped together","single metric"],"ask":"Which TWO practices would make this diagnosable?","select":2,"options":[{"t":"Measure retrieval precision/recall and answer groundedness as separate metrics.","ok":true,"why":"Shows whether retrieval or generation regressed."},{"t":"Ship one change at a time behind the eval gate.","ok":true,"why":"Isolates cause and effect."},{"t":"Average the two metrics into a combined score.","ok":false,"why":"Hides the failing stage."},{"t":"Use thumbs-up rate as the deciding metric.","ok":false,"why":"Sparse and biased."}],"takeaway":"Separate stage metrics and one change at a time."},
-{"id":"D5.1-q16","tag":"D5 · Evaluation System Design","stem":"Running the 12,000-case CVN 79 regression suite on every pull request costs $1,900 per run through the realtime API, and it competes with production traffic during the day. Results are needed within a few hours, not minutes. Engineers are skipping the suite to save money.","evidence":["12,000 cases","$1,900 per run realtime","results needed in hours"],"ask":"What change keeps the gate and cuts cost?","select":1,"options":[{"t":"Run the suite through Message Batches with the shared prefix cached.","ok":true,"why":"Half price, outside realtime limits, and evals are a recommended batch use case."},{"t":"Run only 500 random cases per pull request.","ok":false,"why":"Loses coverage of categories."},{"t":"Run the suite weekly instead.","ok":false,"why":"Regressions ship between runs."},{"t":"Switch the suite to the smallest model.","ok":false,"why":"Changes what is being measured."}],"takeaway":"Large evals belong in batches."},
-{"id":"D5.2-q11","tag":"D5 · LLM-as-Judge Engineering","stem":"A new LLM judge for CVN 79 narrative answers passes 96% of candidates. On 200 human-labeled samples, it agrees with human graders 58% of the time. A manager wants it to gate releases starting next week because it is cheap and fast.","evidence":["passes 96%","agreement 58%","proposal: gate next week"],"ask":"What should happen before it gates?","select":1,"options":[{"t":"Improve the rubric and bias controls and re-measure until agreement meets a target; only then give it gating authority.","ok":true,"why":"Calibrate before gating."},{"t":"Gate now and lower the pass threshold to catch more failures.","ok":false,"mis":"M4","why":"An uncalibrated gate stays unreliable."},{"t":"Switch to a larger judge model and gate.","ok":false,"mis":"M3","why":"Size does not prove agreement."},{"t":"Gate now; speed matters more.","ok":false,"mis":"M11","why":"Near coin-flip gating."}],"takeaway":"A judge earns gating authority by agreeing with humans."},
-{"id":"D5.2-q12","tag":"D5 · LLM-as-Judge Engineering","stem":"A pairwise judge compares old and new CVN 79 answers. The new version wins 71% of comparisons. In every comparison, the new version's answer is listed first. A spot check found the new answers are also 35% longer on average.","evidence":["new wins 71%","new always listed first","new 35% longer"],"ask":"Which TWO controls should be applied before trusting the result?","select":2,"options":[{"t":"Score both orders (or randomize order) to control position bias.","ok":true,"why":"The win rate may reflect order, not quality."},{"t":"Check scores against answer length to control length bias.","ok":true,"why":"Longer answers may win regardless of quality."},{"t":"Grade with the same model that generated the answers.","ok":false,"why":"Invites self-preference."},{"t":"Accept the 71% since it is well above 50%.","ok":false,"why":"Biases could explain it."}],"takeaway":"Control position, length, and self-preference bias."},
-{"id":"D5.2-q13","tag":"D5 · LLM-as-Judge Engineering","stem":"The rubric for the CVN 79 narrative judge says 'Rate overall quality 1–10.' Running the same 100 cases twice gives different scores on 34 of them, by up to 4 points. The judge returns a paragraph of opinion, and a regex pulls out the number.","evidence":["rubric: overall quality 1–10","34% unstable","regex parses opinion"],"ask":"What rubric change helps most?","select":1,"options":[{"t":"Use observable criteria a person could check, constrain output to pass/fail or 1–5 per criterion, and let the judge reason before scoring.","ok":true,"why":"Specific, constrained rubrics give repeatable verdicts."},{"t":"Average five runs per case.","ok":false,"why":"Costs more and keeps a vague rubric."},{"t":"Raise the judge temperature to explore.","ok":false,"why":"Increases variance."},{"t":"Switch to a 1–100 scale for finer grain.","ok":false,"why":"More granularity adds noise."}],"takeaway":"Observable, constrained rubrics make judges repeatable."},
-{"id":"D5.2-q14","tag":"D5 · LLM-as-Judge Engineering","stem":"The CVN 79 judge agrees with expert graders 77% of the time. Two expert graders, labeling the same 300 cases independently, agree with each other 80% of the time. A reviewer says 77% is too low and asks for a better judge.","evidence":["judge vs human 77%","human vs human 80%"],"ask":"How should the team read the 77%?","select":1,"options":[{"t":"It is near the human ceiling; the task itself is ambiguous, so improving the rubric may help more than changing the judge.","ok":true,"why":"Human-human agreement sets the ceiling for judge-human agreement."},{"t":"It is too low; switch to a larger judge.","ok":false,"mis":"M3","why":"The ceiling is 80%."},{"t":"It is too low; lower the pass threshold.","ok":false,"mis":"M4","why":"Unrelated to agreement."},{"t":"It is irrelevant without a third grader.","ok":false,"why":"Two graders already give a baseline."}],"takeaway":"Measure human-to-human agreement first; it is the ceiling."},
-{"id":"D5.2-q15","tag":"D5 · LLM-as-Judge Engineering","stem":"FM Insight upgraded the model used as its online judge. No rubric or prompt changed. The next week, the judge's pass rate rose from 0.82 to 0.91 while analyst complaints were unchanged. The gate threshold remained 0.85.","evidence":["judge model upgraded","pass rate 0.82 → 0.91","complaints unchanged"],"ask":"What should the team do?","select":1,"options":[{"t":"Recalibrate the new judge against human labels and reset the threshold before it continues gating.","ok":true,"why":"A judge model change can shift verdicts without any rubric change."},{"t":"Celebrate; quality improved.","ok":false,"why":"Complaints did not change."},{"t":"Raise the threshold to 0.95 to compensate.","ok":false,"why":"A guess without calibration."},{"t":"Revert to the old judge model permanently.","ok":false,"why":"Recalibration is the correct step."}],"takeaway":"Judge model changes require recalibration."},
-{"id":"D5.3-q11","tag":"D5 · Online Quality Measurement","stem":"The CVN 79 extraction service pulls 12 fields from contract modifications. The team's online quality metric is thumbs-up rate, which is 81% from the 3% of users who click. Analysts correct extracted fields in the review UI about 400 times a day, and those corrections are not logged.","evidence":["thumbs-up 81% from 3% of users","400 corrections/day not logged","12 fields"],"ask":"Which TWO changes improve online measurement?","select":2,"options":[{"t":"Measure per-field accuracy or F1 as the primary metric.","ok":true,"why":"Extraction fails field by field."},{"t":"Log analyst corrections as labels.","ok":true,"why":"Free, high-quality labels from real use."},{"t":"Keep thumbs-up as the primary metric.","ok":false,"why":"Sparse and biased."},{"t":"Track average output length.","ok":false,"why":"Behavior, not quality."}],"takeaway":"Match the metric to the task; log corrections."},
-{"id":"D5.3-q12","tag":"D5 · Online Quality Measurement","stem":"An A/B test compares two CVN 79 prompts for 10 days. The team looked at 14 metrics afterward and chose 'answer length satisfaction' as the primary metric because B won on it. Cost per request rose 22% for B, and refusals rose slightly. B was declared the winner.","evidence":["metric chosen after results","B cost +22%","refusals up"],"ask":"What went wrong?","select":1,"options":[{"t":"Primary and guardrail metrics were not fixed before the test; cost and refusal guardrails were ignored.","ok":true,"why":"Choosing the metric afterward lets noise look like a win."},{"t":"The test was too long.","ok":false,"why":"Duration is not the issue."},{"t":"A/B tests are not valid for LLMs.","ok":false,"why":"They are valid with proper design."},{"t":"They needed thumbs feedback.","ok":false,"why":"Biased and secondary."}],"takeaway":"Pre-register primary and guardrail metrics."},
-{"id":"D5.3-q13","tag":"D5 · Online Quality Measurement","stem":"The online judge samples 1% of CVN 79 traffic uniformly. A critical task type, Antideficiency Act checks, is 0.2% of traffic, so the judge sees about four such requests per week. A regression on those checks went unnoticed for a month. Content capture is restricted by policy.","evidence":["uniform 1% sample","critical type 0.2% of traffic","regression missed"],"ask":"What sampling change is best?","select":1,"options":[{"t":"Stratify by task type and tenant and oversample critical rare categories, within content restrictions.","ok":true,"why":"Gives enough samples to detect regressions where it matters."},{"t":"Raise the uniform rate to 5%.","ok":false,"why":"Mostly adds common types and cost."},{"t":"Judge 100% of traffic.","ok":false,"why":"Costly and unnecessary."},{"t":"Rely on user feedback for rare types.","ok":false,"why":"Sparse and biased."}],"takeaway":"Stratify and oversample critical rare categories."},
-{"id":"D5.3-q14","tag":"D5 · Online Quality Measurement","stem":"The CVN 79 reconciliation agent completes multi-step tasks that end in either a reconciled ledger with a ticket or an escalation. The team measures quality with a rubric judge that scores the agent's final message for clarity. Clarity scores are high, but 18% of tasks end with the ledger still unreconciled.","evidence":["rubric scores final message","18% tasks not reconciled"],"ask":"What primary metric fits this agent?","select":1,"options":[{"t":"Task success: whether the end state (reconciled ledger and ticket) was achieved.","ok":true,"why":"Agents succeed or fail at the end state."},{"t":"Average clarity score of the final message.","ok":false,"why":"A clear message can describe a failed task."},{"t":"Number of tool calls per task.","ok":false,"why":"Behavior, not success."},{"t":"Groundedness of the final message.","ok":false,"why":"Not the task's goal."}],"takeaway":"Agentic tasks are measured by task success."},
-{"id":"D5.1-q17","tag":"D5 · Evaluation System Design","stem":"For a new CVN 79 classifier, a product owner writes the success criterion 'the model should classify documents well.' The team cannot agree whether the current version is ready. They have 3,000 labeled documents across 12 classes, some rare.","evidence":["criterion: classify well","3,000 labeled docs","12 classes, some rare"],"ask":"What should the success criteria look like?","select":1,"options":[{"t":"Specific, measurable targets, such as per-class F1 floors and an overall accuracy target, measured on the labeled set.","ok":true,"why":"Measurable criteria make readiness decidable."},{"t":"A target user satisfaction score after launch.","ok":false,"why":"Too late and too indirect."},{"t":"Approval from two senior analysts after a demo.","ok":false,"why":"Not measurable or repeatable."},{"t":"Matching a larger model's outputs.","ok":false,"why":"Not grounded in correct labels."}],"takeaway":"Success criteria are specific and measurable."},
-{"id":"D5.2-q16","tag":"D5 · LLM-as-Judge Engineering","stem":"The CVN 79 team uses the same Claude model to generate narrative explanations and to judge them. On a human-labeled sample, the judge rates its own model's outputs higher than human graders do, while rating a competitor model's outputs about the same as humans.","evidence":["same model generates and judges","inflated scores on own outputs"],"ask":"What is the recommended control?","select":1,"options":[{"t":"Grade with a different model from the one that produced the outputs, and keep calibrating against humans.","ok":true,"why":"Controls self-preference bias, as the docs recommend."},{"t":"Lower all scores by a fixed amount.","ok":false,"why":"An ad hoc fudge, not a control."},{"t":"Use a larger version of the same model as judge.","ok":false,"mis":"M3","why":"May share the same bias."},{"t":"Hide the model name from the judge.","ok":false,"why":"The bias is stylistic, not about names."}],"takeaway":"Judge with a different model to avoid self-preference."}
+{
+"id": "D5.1-q11",
+"tag": "D5 · Evaluation System Design",
+"stem": "The CVN 79 extraction team evaluates every prompt change by having two analysts read 15 outputs each and vote on whether the change is better. Each evaluation takes two days, so the team ships about one change a month. Last month a regression in contract modifications with multiple line items, a category neither analyst happened to sample, reached production and corrupted 300 records. About 90% of each output is structured JSON with fixed fields, and the rest is a short narrative explaining anomalies. The team has 2,000 historical outputs with analyst-corrected fields.",
+"evidence": [
+"current eval: 30 hand-read outputs per change",
+"eval turnaround: 2 days",
+"missed category: multi-line modifications",
+"labeled data: 2,000 corrected outputs"
+],
+"ask": "What should the team change first?",
+"select": 1,
+"options": [
+{
+"t": "Build a large automated suite: code checks for the structured fields and a calibrated judge only for the narrative part.",
+"ok": true,
+"why": "Many automatically graded cases beat a few hand-read ones for coverage and speed. Code checks are the most reliable grader for fixed fields, and a judge is needed only where the output is free text."
+},
+{
+"t": "Have more analysts each read more outputs so every category is likely to be sampled.",
+"ok": false,
+"why": "Still slow, still a sample, and still dependent on chance coverage."
+},
+{
+"t": "Use an LLM judge to grade every field, structured and narrative, for consistency.",
+"ok": false,
+"why": "Exact-match code checks are cheaper and more reliable for structured fields than a judge."
+},
+{
+"t": "Ship changes faster and rely on analyst feedback in production to catch regressions.",
+"ok": false,
+"why": "Feedback arrives late and sparse, after records are already corrupted."
+}
+],
+"reasoning": [
+[
+"Classify: a coverage and speed problem in offline evaluation.",
+"分类：离线评测的覆盖面和速度问题。"
+],
+[
+"Rule: prefer many automatically graded cases; use code-based grading wherever outputs are structured.",
+"规则：优先用大量自动评分的用例；输出是结构化的地方用代码评分。"
+],
+[
+"Act: build the suite from the 2,000 labeled outputs, covering every category.",
+"行动：用 2,000 条已标注的输出建测试集，覆盖每个类别。"
+]
+],
+"takeaway": "Prefer many automatically graded cases; code checks first.",
+"takeawayZh": "优先用大量自动评分的用例；先用代码检查。"
+},
+{
+"id": "D5.1-q12",
+"tag": "D5 · Evaluation System Design",
+"stem": "A release candidate raised the CVN 79 regression suite's average score from 0.86 to 0.88. Broken out by category, extraction rose 4 points, routing rose 3, and reconciliation exceptions fell 8. Reconciliation exceptions are only 15% of suite cases but drive most of the decisions analysts make with the tool. The CI gate checks only the overall average against 0.85, so the release passed. The product owner asks how the gate should be designed so this cannot slip through again.",
+"evidence": [
+"average: 0.86 → 0.88",
+"extraction +4, routing +3, reconciliation exceptions -8",
+"reconciliation exceptions: 15% of cases",
+"gate: overall average ≥ 0.85"
+],
+"ask": "What gate design should the team use?",
+"select": 1,
+"options": [
+{
+"t": "Set a minimum score per category and block the release if any category drops below its floor.",
+"ok": true,
+"why": "An average lets gains in easy categories hide losses in a critical one. Per-category floors catch exactly this case."
+},
+{
+"t": "Raise the overall average threshold from 0.85 to 0.90 for future releases.",
+"ok": false,
+"mis": "M4",
+"why": "A higher average still blends categories and can still hide an 8-point drop."
+},
+{
+"t": "Weight reconciliation exceptions more heavily when computing the overall average.",
+"ok": false,
+"why": "Better than equal weights, but a floor per category prevents the regression directly."
+},
+{
+"t": "Ship this release, since the overall average improved by two points.",
+"ok": false,
+"why": "A critical category regressed by 8 points."
+}
+],
+"reasoning": [
+[
+"Classify: a blended metric hid a regression in a critical slice.",
+"分类：混合指标掩盖了关键切片中的回归。"
+],
+[
+"Rule: gate per category, with floors set by importance.",
+"规则：按类别设门禁，下限按重要程度设定。"
+],
+[
+"Act: add per-category floors and block this release.",
+"行动：增加分类别下限，阻止本次发布。"
+]
+],
+"takeaway": "Gate per category, not on the average.",
+"takeawayZh": "按类别设门禁，而不是看平均分。"
+},
+{
+"id": "D5.1-q13",
+"tag": "D5 · Evaluation System Design",
+"stem": "The CVN 79 assistant's regression suite has passed at 99 to 100% for nine consecutive releases. Since the fiscal year rollover on October 1, thumbs-down ratings on questions about carryover funds have tripled, and analysts are emailing complaints. The suite contains no carryover questions, because carryover rarely came up before the rollover. The online judge agrees with humans at 0.87 on existing suite cases. A teammate proposes recalibrating the judge on fresh labels, since 'something is off with scoring.' The next release is Friday.",
+"evidence": [
+"suite pass rate: 99 to 100% for 9 releases",
+"carryover complaints: 3x since Oct 1",
+"suite carryover cases: 0",
+"judge-human agreement on suite: 0.87"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Label recent carryover questions and failures, add them to the suite, and set a floor for that category.",
+"ok": true,
+"why": "The suite is blind to this category. Calibration fixes scoring, but it cannot score cases that do not exist."
+},
+{
+"t": "Recalibrate the judge on fresh human labels, since scoring appears to be off.",
+"ok": false,
+"mis": "M3",
+"why": "The judge agrees with humans on the cases it sees. The gap is coverage."
+},
+{
+"t": "Raise the suite's pass threshold to 100% so any failure blocks a release.",
+"ok": false,
+"mis": "M4",
+"why": "The suite already passes at nearly 100% and still misses the problem."
+},
+{
+"t": "Replace the judge with a larger model that will notice carryover errors.",
+"ok": false,
+"mis": "M3",
+"why": "No judge can grade cases that are not in the suite."
+}
+],
+"reasoning": [
+[
+"Classify: a green suite while users complain means a coverage gap, not a scoring gap.",
+"分类：测试集全绿但用户在投诉，说明是覆盖缺口，不是评分问题。"
+],
+[
+"Rule: production failures become new labeled suite cases.",
+"规则：生产中的失败要变成新的已标注测试用例。"
+],
+[
+"Act: add carryover cases with a category floor. Judge agreement is a distractor.",
+"行动：加入结转资金类用例并设类别下限。judge 一致率是干扰信息。"
+]
+],
+"takeaway": "Green suite plus new complaints means a coverage gap.",
+"takeawayZh": "测试集全绿又有新投诉，说明有覆盖缺口。"
+},
+{
+"id": "D5.1-q14",
+"tag": "D5 · Evaluation System Design",
+"stem": "Last quarter, an engineer improved the CVN 79 production prompt by adding six few-shot examples, copied directly from the regression suite because they were 'already well labeled.' Since then, those six suite cases score perfectly every release, and the overall suite pass rate jumped from 91% to 99%. Meanwhile, the online judge shows live questions similar to those examples scoring 0.74, no better than before. The team is about to cite the 99% in a readiness review for expanding the tool to two more program offices.",
+"evidence": [
+"suite pass: 91% → 99%",
+"6 suite cases copied into the prompt",
+"those 6: perfect every release",
+"similar live questions: 0.74, unchanged"
+],
+"ask": "What is the suite problem, and the fix?",
+"select": 1,
+"options": [
+{
+"t": "Contamination: remove the leaked cases from the prompt or retire them, and add fresh held-out cases.",
+"ok": true,
+"why": "Cases that appear in the prompt measure memory, not capability. The flat live score confirms the suite is overstating quality."
+},
+{
+"t": "Saturation: the suite has become too easy, so raise the pass threshold.",
+"ok": false,
+"why": "The issue is leakage of specific cases, not overall difficulty."
+},
+{
+"t": "Judge drift: recalibrate the online judge against new human labels.",
+"ok": false,
+"why": "The judge is not involved in the inflated offline score."
+},
+{
+"t": "No problem: the prompt genuinely improved and the suite reflects that improvement.",
+"ok": false,
+"why": "Live performance on similar questions did not move."
+}
+],
+"reasoning": [
+[
+"Notice the mismatch: offline jumped, live did not.",
+"注意矛盾：离线分数上升，线上没有变化。"
+],
+[
+"Rule: eval cases must never appear in prompts or examples; leaked cases are retired.",
+"规则：评测用例不能出现在 prompt 或示例中；泄露的用例要退役。"
+],
+[
+"Act: retire or remove the six, add held-out cases, and re-run before the review.",
+"行动：移除或退役这六个用例，补充留出用例，评审前重新运行。"
+]
+],
+"takeaway": "Keep eval cases out of prompts and examples.",
+"takeawayZh": "评测用例不能放进 prompt 和示例。"
+},
+{
+"id": "D5.1-q15",
+"tag": "D5 · Evaluation System Design",
+"stem": "The FMR assistant's single end-to-end accuracy metric fell from 88% to 80% after a release that shipped two changes together: a new chunking strategy for the index and a rewritten answer prompt. The team cannot tell which change caused the drop and plans to revert both, losing the improvements each was meant to bring. Leadership asks how to make future regressions diagnosable without slowing releases much. The eval suite has 600 labeled questions with known source passages. Releases go out weekly.",
+"evidence": [
+"accuracy: 88% → 80%",
+"release: chunking change + prompt rewrite together",
+"metric: single end-to-end score",
+"eval set: 600 questions with gold passages"
+],
+"ask": "Which TWO practices would make this diagnosable? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Measure retrieval precision and recall and answer groundedness as separate metrics.",
+"ok": true,
+"why": "The gold passages make retrieval measurable on its own. Separate metrics show whether retrieval or generation regressed."
+},
+{
+"t": "Ship each change on its own through the eval gate, one at a time.",
+"ok": true,
+"why": "Isolating changes ties each metric movement to one cause."
+},
+{
+"t": "Average retrieval and groundedness into one combined score for the dashboard.",
+"ok": false,
+"why": "Combining the stages hides which one failed."
+},
+{
+"t": "Use the thumbs-up rate from analysts as the deciding metric for releases.",
+"ok": false,
+"why": "Feedback is sparse, late, and biased toward unhappy users."
+}
+],
+"reasoning": [
+[
+"Classify: two confounded changes and one blended metric.",
+"分类：两个变更混在一起，加上一个混合指标。"
+],
+[
+"Rule: measure RAG per stage, and change one thing at a time.",
+"规则：RAG 按环节衡量，每次只改一处。"
+],
+[
+"Act: add stage metrics using the gold passages and split releases.",
+"行动：用标准答案段落加入分环节指标，并拆分发布。"
+]
+],
+"takeaway": "Separate stage metrics, and one change at a time.",
+"takeawayZh": "分环节衡量，每次只改一处。"
+},
+{
+"id": "D5.1-q16",
+"tag": "D5 · Evaluation System Design",
+"stem": "Running the 12,000-case CVN 79 regression suite on every pull request costs about $1,900 per run through the realtime API, and during business hours it competes with analyst traffic for rate limits. Results are needed within a few hours, not minutes, because merges happen at the end of the day. Engineers have started skipping the suite to save money, and two regressions reached production last month as a result. Every case shares a 7,000-token system prompt and tool definitions. The CI budget is fixed for the year.",
+"evidence": [
+"cases: 12,000",
+"cost per run: ~$1,900 realtime",
+"needed within: a few hours",
+"shared prefix: 7,000 tokens"
+],
+"ask": "What change keeps the gate in place and cuts cost the most?",
+"select": 1,
+"options": [
+{
+"t": "Run the suite through Message Batches with the shared prefix cached.",
+"ok": true,
+"why": "Evals are deferrable, so batches cost half and avoid realtime limits. Caching the shared prefix cuts input cost further, and the discounts stack."
+},
+{
+"t": "Run only 500 randomly chosen cases on each pull request to save cost.",
+"ok": false,
+"why": "Random subsets miss rare categories, which is how regressions slip through."
+},
+{
+"t": "Run the full suite once a week instead of on every pull request.",
+"ok": false,
+"why": "Regressions ship in the days between runs."
+},
+{
+"t": "Switch the suite to the smallest available model to reduce token cost.",
+"ok": false,
+"why": "The suite must test the production model. Changing the model changes what is measured."
+}
+],
+"reasoning": [
+[
+"Classify: a cost problem that is eroding gate discipline.",
+"分类：成本问题正在侵蚀门禁纪律。"
+],
+[
+"Rule: large, deferrable evals belong in batches, with shared prefixes cached.",
+"规则：大型、可延后的评测放进批处理，共享前缀要缓存。"
+],
+[
+"Act: batch plus cache, and keep the gate mandatory.",
+"行动：批处理加缓存，门禁保持强制。"
+]
+],
+"takeaway": "Large evals belong in batches.",
+"takeawayZh": "大型评测放进批处理。"
+},
+{
+"id": "D5.1-q17",
+"tag": "D5 · Evaluation System Design",
+"stem": "For a new CVN 79 document classifier, the product owner wrote the success criterion 'the model should classify documents well.' After two weeks of development, the team cannot agree whether the current version is ready: some engineers point to good overall accuracy, while analysts complain about two rare classes. There are 3,000 labeled documents across 12 classes; three classes have fewer than 60 examples each, and those classes route documents to audit. The launch review is in ten days. Leadership wants a clear yes or no.",
+"evidence": [
+"criterion: 'classify documents well'",
+"overall accuracy: 91%",
+"rare audit-routing classes: 3, under 60 examples each",
+"labeled documents: 3,000 across 12 classes"
+],
+"ask": "What should the success criteria look like?",
+"select": 1,
+"options": [
+{
+"t": "Measurable targets on the labeled set, such as per-class F1 floors plus an overall accuracy target.",
+"ok": true,
+"why": "Measurable criteria make readiness a fact rather than a debate, and per-class floors protect the rare audit classes that an overall number hides."
+},
+{
+"t": "A target user-satisfaction score, measured through a survey in the weeks after launch.",
+"ok": false,
+"why": "This arrives too late to decide readiness and measures something indirect."
+},
+{
+"t": "Approval from two senior analysts after watching a live demonstration of the classifier.",
+"ok": false,
+"why": "Not measurable or repeatable, and a demo rarely covers rare classes."
+},
+{
+"t": "Agreement with a larger model's classifications on the same documents.",
+"ok": false,
+"why": "The larger model is not ground truth. The labeled set is."
+}
+],
+"reasoning": [
+[
+"Classify: a vague criterion that cannot settle a readiness debate.",
+"分类：标准太模糊，无法判断是否可以上线。"
+],
+[
+"Rule: success criteria are specific and measurable, with per-slice targets where slices matter.",
+"规则：成功标准要具体、可衡量，重要的切片要有单独目标。"
+],
+[
+"Act: set per-class F1 floors and an overall target, then measure.",
+"行动：设定每个类别的 F1 下限和总体目标，然后去测量。"
+]
+],
+"takeaway": "Success criteria are specific and measurable.",
+"takeawayZh": "成功标准要具体、可衡量。"
+},
+{
+"id": "D5.2-q11",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "A new LLM judge for CVN 79 narrative answers passes 96% of candidate responses. On 200 samples labeled by expert analysts, the judge agrees with the human verdict only 58% of the time, barely above chance for a pass/fail decision. The manager wants the judge to gate releases starting next week because it is cheap and fast, and the current human review is a bottleneck. Two analysts who labeled the same 200 samples independently agree with each other 83% of the time.",
+"evidence": [
+"judge pass rate: 96%",
+"judge-human agreement: 58%",
+"human-human agreement: 83%",
+"proposal: judge gates releases next week"
+],
+"ask": "What should happen before the judge gates releases?",
+"select": 1,
+"options": [
+{
+"t": "Fix the rubric and bias controls, re-measure agreement, and gate only once it meets a target.",
+"ok": true,
+"why": "At 58% the judge is close to a coin flip, while humans reach 83%. A judge earns gating authority only once it agrees with humans at an acceptable level."
+},
+{
+"t": "Gate now, but lower the judge's pass threshold so it catches more failures.",
+"ok": false,
+"mis": "M4",
+"why": "Changing the threshold does not fix a judge that disagrees with humans. It just fails different responses at random."
+},
+{
+"t": "Switch to a larger judge model and start gating once it is deployed.",
+"ok": false,
+"mis": "M3",
+"why": "Model size is not evidence of agreement. Agreement must be measured either way."
+},
+{
+"t": "Gate now, because a fast automated gate is better than slow human review.",
+"ok": false,
+"mis": "M11",
+"why": "A near-random gate blocks good releases and passes bad ones."
+}
+],
+"reasoning": [
+[
+"Compare agreements: judge 58% vs human ceiling 83%.",
+"比较一致率：judge 58%，人工上限 83%。"
+],
+[
+"Rule: calibrate a measurement against humans before giving it gating authority.",
+"规则：赋予门禁权力之前，先用人工标注校准度量。"
+],
+[
+"Act: fix the rubric and biases, re-measure, then gate.",
+"行动：修正评分标准和偏差，重新测量，然后再做门禁。"
+]
+],
+"takeaway": "A judge earns gating authority by agreeing with humans.",
+"takeawayZh": "judge 要与人工判断一致，才能拥有门禁权力。"
+},
+{
+"id": "D5.2-q12",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The CVN 79 team uses a pairwise judge to compare answers from the current prompt and a candidate prompt on 400 questions. The candidate wins 71% of comparisons, and the team plans to ship it tomorrow. While reviewing the harness, an engineer notices that the candidate's answer is always shown to the judge first, labeled 'Response A.' A spot check also shows the candidate's answers are about 35% longer on average. Human spot checks on 20 pairs found no clear quality difference.",
+"evidence": [
+"candidate win rate: 71%",
+"candidate always shown first",
+"candidate answers: ~35% longer",
+"human spot check: no clear difference on 20 pairs"
+],
+"ask": "Which TWO controls should be applied before trusting the result? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Score each pair in both orders, or randomize order, to control for position bias.",
+"ok": true,
+"why": "A judge that favors the first response would produce this win rate with no real quality difference."
+},
+{
+"t": "Compare scores against answer length to control for length bias.",
+"ok": true,
+"why": "Judges often prefer longer answers. Length must be controlled before a win rate means anything."
+},
+{
+"t": "Have the same model that generated the answers serve as the judge.",
+"ok": false,
+"why": "This adds self-preference bias instead of controlling one."
+},
+{
+"t": "Accept the 71% result, because it is well above the 50% expected by chance.",
+"ok": false,
+"why": "Known biases could produce the whole margin, and human checks see no difference."
+}
+],
+"reasoning": [
+[
+"Spot the confounds: fixed position and longer answers.",
+"找出混杂因素：位置固定，答案更长。"
+],
+[
+"Rule: control position, length, and self-preference bias before trusting judge results.",
+"规则：在信任 judge 结果前，控制位置、长度和自我偏好偏差。"
+],
+[
+"Act: swap orders and check length; re-run before shipping.",
+"行动：交换顺序并检查长度；发布前重新运行。"
+]
+],
+"takeaway": "Control position, length, and self-preference bias.",
+"takeawayZh": "控制位置偏差、长度偏差和自我偏好偏差。"
+},
+{
+"id": "D5.2-q13",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The rubric for the CVN 79 narrative judge says only 'Rate the overall quality of this answer from 1 to 10.' When the team runs the same 100 cases twice, 34 of them get different scores, some differing by up to four points. The judge returns a paragraph of opinion, and a regex extracts the first number it finds. Release decisions depend on whether the average moves by more than half a point. The judge model is already one of the strongest available.",
+"evidence": [
+"rubric: 'overall quality 1 to 10'",
+"score changes between runs: 34 of 100",
+"max difference: 4 points",
+"score extracted by regex from free text"
+],
+"ask": "What rubric change helps most?",
+"select": 1,
+"options": [
+{
+"t": "Score observable criteria on a constrained scale, with the judge reasoning before it scores.",
+"ok": true,
+"why": "Vague rubrics produce unstable verdicts. Observable criteria, a constrained scale, structured output, and reasoning first make scores repeatable."
+},
+{
+"t": "Run each case five times and average the scores to reduce variance.",
+"ok": false,
+"why": "This multiplies cost and keeps the vague rubric that causes the variance."
+},
+{
+"t": "Raise the judge's temperature so it explores different interpretations.",
+"ok": false,
+"why": "Higher temperature increases variance, the opposite of the goal."
+},
+{
+"t": "Switch to a 1 to 100 scale so the judge can express finer differences.",
+"ok": false,
+"why": "A finer scale on a vague rubric adds noise, not precision."
+}
+],
+"reasoning": [
+[
+"Classify: unreliable scoring caused by a vague rubric and free-text parsing.",
+"分类：模糊的评分标准和自由文本解析导致评分不可靠。"
+],
+[
+"Rule: rubrics use observable criteria and constrained, structured output.",
+"规则：评分标准使用可观察的条目，输出受约束且结构化。"
+],
+[
+"Act: rewrite the rubric and use structured output. Model strength is a distractor.",
+"行动：重写评分标准，改用结构化输出。模型强弱是干扰信息。"
+]
+],
+"takeaway": "Observable, constrained rubrics make judges repeatable.",
+"takeawayZh": "可观察、受约束的评分标准让 judge 结果可重复。"
+},
+{
+"id": "D5.2-q14",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The CVN 79 narrative judge agrees with expert graders 77% of the time on 300 labeled cases. When two expert graders label the same 300 cases independently, they agree with each other 80% of the time. Most disagreements, between humans and between the judge and humans, are on borderline answers that are partly correct. A reviewer in the readiness meeting says 77% is too low for a gate and asks for a better judge model. The team has budget for either a rubric revision or a judge model upgrade, not both.",
+"evidence": [
+"judge-human agreement: 77%",
+"human-human agreement: 80%",
+"disagreements: mostly borderline, partly correct answers",
+"budget: rubric revision or model upgrade"
+],
+"ask": "How should the team read the 77%?",
+"select": 1,
+"options": [
+{
+"t": "It is near the human ceiling, so a clearer rubric for borderline cases will help most.",
+"ok": true,
+"why": "Agreement between experts sets the ceiling for any judge. When humans disagree on borderline cases, clearer criteria raise both numbers."
+},
+{
+"t": "It is too low for gating, so the budget should go to a larger judge model.",
+"ok": false,
+"mis": "M3",
+"why": "The judge is within 3 points of what experts achieve with each other."
+},
+{
+"t": "It is too low for gating, so the gate's pass threshold should be lowered.",
+"ok": false,
+"mis": "M4",
+"why": "The threshold has nothing to do with agreement."
+},
+{
+"t": "It cannot be interpreted until a third expert grader labels the cases.",
+"ok": false,
+"why": "Two independent experts already give a usable baseline."
+}
+],
+"reasoning": [
+[
+"Compare to the ceiling: judge 77% vs experts 80%.",
+"与上限比较：judge 77%，专家之间 80%。"
+],
+[
+"Rule: human-human agreement is the ceiling; ambiguity is fixed in the rubric.",
+"规则：人与人之间的一致率是上限；歧义要在评分标准中解决。"
+],
+[
+"Act: spend the budget on rubric clarity for borderline cases.",
+"行动：把预算花在明确临界情况的评分标准上。"
+]
+],
+"takeaway": "Measure human-to-human agreement first; it is the ceiling.",
+"takeawayZh": "先测量人与人之间的一致率；它就是上限。"
+},
+{
+"id": "D5.2-q15",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "FM Insight upgraded the model that powers the CVN 79 online judge to a newer version, keeping the same rubric and prompt. The following week, the judge's pass rate on production traffic rose from 0.82 to 0.91, crossing comfortably above the release gate threshold of 0.85. Analyst complaints, thumbs-down rates, and escalations were all unchanged over the same period. The product team wants to announce a quality improvement in the monthly review. The judge gates every release, and two releases have passed since the upgrade.",
+"evidence": [
+"judge model upgraded, rubric unchanged",
+"judge pass rate: 0.82 → 0.91",
+"complaints and thumbs-down: unchanged",
+"gate threshold: 0.85"
+],
+"ask": "What should the team do?",
+"select": 1,
+"options": [
+{
+"t": "Recalibrate the upgraded judge against human labels and reset the threshold before it keeps gating.",
+"ok": true,
+"why": "Changing the judge's model can shift its verdicts without any change in the answers. Unchanged user signals suggest the judge moved, not the quality."
+},
+{
+"t": "Announce the quality improvement, since the pass rate rose by nine points.",
+"ok": false,
+"why": "User signals did not move. The measurement changed, not necessarily the product."
+},
+{
+"t": "Raise the gate threshold to 0.95 to offset the new judge's higher scores.",
+"ok": false,
+"why": "A guessed adjustment is not calibration."
+},
+{
+"t": "Revert to the old judge model permanently to keep scores comparable over time.",
+"ok": false,
+"why": "Recalibration lets you use the better judge with a valid threshold."
+}
+],
+"reasoning": [
+[
+"Notice the mismatch: the judge score rose while user signals stayed flat.",
+"注意矛盾：judge 分数上升，用户信号没有变化。"
+],
+[
+"Rule: any change to the judge, including its model, requires recalibration.",
+"规则：judge 的任何变化，包括换模型，都需要重新校准。"
+],
+[
+"Act: recalibrate on human labels, then set a new threshold.",
+"行动：用人工标注重新校准，然后设定新阈值。"
+]
+],
+"takeaway": "Judge model changes require recalibration.",
+"takeawayZh": "judge 换模型必须重新校准。"
+},
+{
+"id": "D5.2-q16",
+"tag": "D5 · LLM-as-Judge Engineering",
+"stem": "The CVN 79 team uses the same Claude model to generate narrative explanations and to judge them, because it was the simplest setup. On a 250-case human-labeled sample, the judge rates its own model's explanations about 0.6 points higher on a 5-point scale than human graders do. When the same judge grades explanations written by a different model, its scores match the human graders closely. The team is about to use this judge to compare its own model against a vendor's model for a procurement decision.",
+"evidence": [
+"generator and judge: same model",
+"own outputs: +0.6 vs humans on 5-point scale",
+"other model's outputs: close to humans",
+"upcoming use: procurement comparison"
+],
+"ask": "What is the recommended control?",
+"select": 1,
+"options": [
+{
+"t": "Grade with a different model than the generator, and keep calibrating against humans.",
+"ok": true,
+"why": "The evidence shows self-preference bias. Using a different grading model is the documented control, and calibration confirms it worked."
+},
+{
+"t": "Subtract a fixed 0.6 points from every score the judge gives its own model.",
+"ok": false,
+"why": "An ad hoc correction may not hold across tasks and is not a real control."
+},
+{
+"t": "Use a larger model from the same family as the judge for the procurement comparison.",
+"ok": false,
+"mis": "M3",
+"why": "A model from the same family may share the same stylistic preference."
+},
+{
+"t": "Remove the model's name from the judge prompt so it cannot recognize its own work.",
+"ok": false,
+"why": "The bias comes from style, not from names in the prompt."
+}
+],
+"reasoning": [
+[
+"Classify: self-preference bias, visible only on the judge's own model's outputs.",
+"分类：自我偏好偏差，只在 judge 自家模型的输出上出现。"
+],
+[
+"Rule: grade with a different model, and calibrate against humans.",
+"规则：用不同的模型评分，并用人工标注校准。"
+],
+[
+"Act: swap the judge before the procurement comparison.",
+"行动：在采购比较之前更换 judge。"
+]
+],
+"takeaway": "Judge with a different model to avoid self-preference.",
+"takeawayZh": "用不同的模型做 judge，避免自我偏好。"
+},
+{
+"id": "D5.3-q11",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The CVN 79 extraction service pulls 12 fields from each contract modification, about 3,000 documents a week. The team's online quality metric is the thumbs-up rate, currently 81%, but only 3% of users ever click a thumb. Analysts correct extracted fields in the review screen about 400 times a day, and those corrections are saved to the record but not logged as quality signals. Leadership wants a reliable weekly quality number and early warning when extraction degrades. Analysts already use the review screen daily.",
+"evidence": [
+"thumbs-up: 81% from 3% of users",
+"field corrections: ~400 per day, not logged as signals",
+"fields per document: 12",
+"volume: ~3,000 documents per week"
+],
+"ask": "Which TWO changes improve online measurement? (Select 2)",
+"select": 2,
+"options": [
+{
+"t": "Use per-field accuracy or F1 as the primary extraction quality metric.",
+"ok": true,
+"why": "Extraction fails one field at a time. Per-field metrics show which field degraded."
+},
+{
+"t": "Log every analyst field correction as a labeled quality signal for the extraction metric.",
+"ok": true,
+"why": "Corrections are free, high-quality labels produced during normal work."
+},
+{
+"t": "Keep the thumbs-up rate as the primary metric and add a pop-up asking for feedback.",
+"ok": false,
+"why": "Feedback stays sparse and biased, and pop-ups annoy users."
+},
+{
+"t": "Track average output length as an early-warning quality signal.",
+"ok": false,
+"why": "Length is a behavior signal and says little about extraction accuracy."
+}
+],
+"reasoning": [
+[
+"Classify: the metric does not match the task, and free labels are being wasted.",
+"分类：指标与任务不匹配，免费的标注被浪费了。"
+],
+[
+"Rule: match metrics to the task type; use implicit labels from normal work.",
+"规则：指标要与任务类型匹配；利用日常工作中产生的隐式标注。"
+],
+[
+"Act: per-field F1 computed from logged corrections.",
+"行动：用记录下来的修正计算每个字段的 F1。"
+]
+],
+"takeaway": "Match the metric to the task; log corrections.",
+"takeawayZh": "指标要匹配任务；记录人工修正。"
+},
+{
+"id": "D5.3-q12",
+"tag": "D5 · Online Quality Measurement",
+"stem": "An A/B test compared two CVN 79 assistant prompts for 10 days. Afterward, the team looked at 14 metrics and chose 'answer length satisfaction' as the primary metric because prompt B won on it. B's cost per request was 22% higher, and its refusal rate rose from 0.5% to 0.8%; neither was flagged. B was declared the winner and is scheduled to roll out to all users on Monday. A reviewer questions how the decision was made. Both prompts used the same model.",
+"evidence": [
+"metrics examined after the test: 14",
+"primary metric chosen after seeing results",
+"B: cost +22%, refusals 0.5% → 0.8%",
+"rollout scheduled Monday"
+],
+"ask": "What went wrong?",
+"select": 1,
+"options": [
+{
+"t": "The primary and guardrail metrics were not fixed before the test, and guardrails were ignored.",
+"ok": true,
+"why": "Choosing the metric after seeing results lets noise look like a win, and guardrails exist to catch exactly these cost and refusal costs."
+},
+{
+"t": "Ten days was too long for the test and allowed seasonal effects to creep in.",
+"ok": false,
+"why": "Duration is not the problem here."
+},
+{
+"t": "A/B tests are not valid for language model systems with variable outputs.",
+"ok": false,
+"why": "They are valid when designed properly."
+},
+{
+"t": "The test needed more thumbs-up feedback to reach statistical significance.",
+"ok": false,
+"why": "Thumbs data is sparse and biased, and it is not the design flaw."
+}
+],
+"reasoning": [
+[
+"Classify: an experiment-design failure, with the metric picked after the fact.",
+"分类：实验设计失败，指标是事后挑选的。"
+],
+[
+"Rule: pre-register the primary metric and guardrails before the test starts.",
+"规则：测试开始前预先确定主要指标和护栏指标。"
+],
+[
+"Act: pause the rollout and re-run with pre-registered metrics.",
+"行动：暂停上线，用预先确定的指标重新测试。"
+]
+],
+"takeaway": "Pre-register primary and guardrail metrics.",
+"takeawayZh": "预先确定主要指标和护栏指标。"
+},
+{
+"id": "D5.3-q13",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The CVN 79 online judge samples 1% of traffic uniformly, about 2,000 requests a week. One critical task type, Antideficiency Act checks, makes up 0.2% of traffic, so the judge sees about four of those requests per week. A regression on those checks went unnoticed for a month and was found only when an auditor raised it. Content capture for judging is restricted by policy to approved categories, which include ADA checks. Leadership asks how to make sure regressions in rare but critical categories are caught within days.",
+"evidence": [
+"sampling: uniform 1%",
+"ADA checks: 0.2% of traffic (~4 judged per week)",
+"regression undetected: ~1 month",
+"policy: judging allowed for ADA checks"
+],
+"ask": "Which sampling change is best?",
+"select": 1,
+"options": [
+{
+"t": "Stratify by task type and tenant, and oversample critical rare categories.",
+"ok": true,
+"why": "Stratified sampling gives each critical category enough judged samples to detect a regression in days, without judging all traffic."
+},
+{
+"t": "Raise the uniform sampling rate from 1% to 5% of all traffic.",
+"ok": false,
+"why": "This mostly adds common task types and cost; ADA checks rise only to about 20 a week."
+},
+{
+"t": "Judge every single production request so that no regression can ever be missed.",
+"ok": false,
+"why": "Expensive and unnecessary when targeted sampling solves the problem."
+},
+{
+"t": "Rely on user feedback to catch problems in rare task types.",
+"ok": false,
+"why": "Feedback is sparse, and this regression went unreported for a month."
+}
+],
+"reasoning": [
+[
+"Classify: uniform sampling starves rare categories of samples.",
+"分类：均匀采样让罕见类别几乎采不到样本。"
+],
+[
+"Rule: stratify by category and oversample what is rare and critical.",
+"规则：按类别分层，对罕见且关键的类别过采样。"
+],
+[
+"Act: set per-category sample targets, with ADA checks oversampled.",
+"行动：设定每个类别的采样目标，对 ADA 检查过采样。"
+]
+],
+"takeaway": "Stratify and oversample critical rare categories.",
+"takeawayZh": "分层采样，对关键的罕见类别过采样。"
+},
+{
+"id": "D5.3-q14",
+"tag": "D5 · Online Quality Measurement",
+"stem": "The CVN 79 reconciliation agent completes multi-step tasks that should end in one of two outcomes: a reconciled ledger with a closing ticket, or an escalation to an analyst with the discrepancy explained. The team measures quality with a rubric judge that scores the agent's final chat message for clarity and tone. Clarity scores average 4.6 out of 5, but a ledger audit shows 18% of tasks end with the ledger still unreconciled and no escalation opened. Leadership asks why the quality dashboard looks healthy.",
+"evidence": [
+"judge scores final message: avg 4.6/5",
+"ledger audit: 18% unreconciled, no escalation",
+"expected end states: reconciled + ticket, or escalation"
+],
+"ask": "What primary metric fits this agent?",
+"select": 1,
+"options": [
+{
+"t": "Task success: whether the required end state, a reconciled ledger or an escalation, was reached.",
+"ok": true,
+"why": "An agent's job is to change the world into a correct state. Measuring that state shows the 18% failure that message scoring hides."
+},
+{
+"t": "The average clarity score of the agent's final message, with a higher threshold.",
+"ok": false,
+"why": "A clear message can describe a task that was never completed."
+},
+{
+"t": "The number of tool calls the agent makes per task, as a proxy for effort.",
+"ok": false,
+"why": "Tool-call count is behavior, not success."
+},
+{
+"t": "The groundedness of the final message against the retrieved ledger data.",
+"ok": false,
+"why": "A grounded message can still accompany an unreconciled ledger."
+}
+],
+"reasoning": [
+[
+"Classify: the metric scores the narration, not the outcome.",
+"分类：指标在给叙述打分，而不是给结果打分。"
+],
+[
+"Rule: agentic tasks are measured by end-state task success.",
+"规则：agent 任务按最终状态是否达成来衡量。"
+],
+[
+"Act: check ledger state and tickets programmatically as the primary metric.",
+"行动：以程序方式检查账本状态和工单，作为主要指标。"
+]
+],
+"takeaway": "Agentic tasks are measured by task success.",
+"takeawayZh": "agent 任务按任务是否成功来衡量。"
+}
 ]
