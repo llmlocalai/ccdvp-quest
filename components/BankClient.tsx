@@ -5,7 +5,7 @@ import { useGame } from '@/lib/store';
 import { useHydrated } from '@/lib/useHydrated';
 import { MISCONCEPTIONS } from '@/content/domains';
 import { track } from '@/lib/events';
-import Combat from './Combat';
+import Combat, { order } from './Combat';
 import { Rich } from './Rich';
 
 const DOMS = ['all', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'];
@@ -63,7 +63,7 @@ export default function BankClient({ items }: { items: Item[] }) {
             <p style={{ marginTop: 10 }}><Rich text={i.stem} /></p>
             {i.evidence?.length ? <ul className="mono dim" style={{ fontSize: 12.5 }}>{i.evidence.map((e, k) => <li key={k}>{e}</li>)}</ul> : null}
             <p><b>{i.ask}</b></p>
-            {i.options.map((op, k) => (
+            {order(i).map((ix) => i.options[ix]).map((op, k) => (
               <div key={k} className={'opt-r' + (open[i.id] ? (op.ok ? ' ok' : ' bad') : '')}>
                 <b>{'ABCD'[k]}.</b> {op.t}
                 {open[i.id] && <div className="dim" style={{ marginTop: 4, fontSize: 13.5 }}>{op.ok ? '✓ Correct: ' : '✗ Wrong: '}{op.why}
