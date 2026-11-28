@@ -76,7 +76,7 @@ export default function ChainPlayer({ id, title, titleZh, plain, chain, analogy,
   const cur = Math.max(0, line);
   return (
     <div className="chainplayer">
-      {hasAudio && <audio ref={audio} src={`/audio/c/${id}.mp3`} preload="auto" />}
+      {hasAudio && <audio ref={audio} src={`/audio/c/${id}.mp3`} preload="metadata" />}
       <div className="cp-track">
         {STEPS.map((s, i) => {
           const on = step === i; const past = step > i || line >= 7;
