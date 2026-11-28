@@ -10,20 +10,11 @@ import CarrierLogo from './CarrierLogo';
 import { onStatus, getMe, type SyncStatus } from '@/lib/sync';
 import { useState } from 'react';
 
-const NAV = [
-  ['/book/', 'Overview'],
-  ['/map/', 'Campaign'],
-  ['/web/', 'Web'],
-  ['/bank/', 'Bank'],
-  ['/flashcards/', 'Cards'],
-  ['/review/', 'Review'],
-  ['/mock/', 'Mock'],
-  ['/listen/', 'Listen'],
-  ['/arcade/', 'Arcade'],
-  ['/detective/', 'Detective'],
-  ['/incident/', 'Incidents'],
-  ['/dex/', 'Dex'],
-  ['/stats/', 'Stats'],
+type Lnk = [string, string, string];
+const GROUPS: { label: string; zh: string; items: Lnk[] }[] = [
+  { label: 'Learn', zh: '学习', items: [['/book/', 'Overview book', '概览全书'], ['/map/', 'Campaign', '战役地图'], ['/web/', 'Knowledge web', '知识网'], ['/listen/', 'Listen', '收听']] },
+  { label: 'Practice', zh: '练习', items: [['/bank/', 'Question bank', '题库'], ['/flashcards/', 'Flashcards', '闪卡'], ['/review/', 'Review due', '到期复习'], ['/mock/', 'Mock exam', '模拟考']] },
+  { label: 'Play', zh: '游戏', items: [['/arcade/', 'Arcade', '街机'], ['/detective/', 'Detective', '侦探'], ['/incident/', 'Incidents', '事故演练'], ['/dex/', 'Trap Dex', '陷阱图鉴']] },
 ];
 
 export default function Hud() {
@@ -38,13 +29,10 @@ export default function Hud() {
         <Link href="/" className="brand" onClick={() => sfx.click()}>
           <CarrierLogo width={50} />
           <span>CCDV-P QUEST</span>
-          <span className="tag">CVN 79</span>
         </Link>
         <nav>
-          {NAV.map(([href, label]) => {
-            const on = href === '/' ? path === '/' : path.startsWith(href);
-            return <Link key={href} href={href} className={on ? 'on' : ''} onClick={() => sfx.click()}>{label}</Link>;
-          })}
+          {GROUPS.map((gr) => <NavGroup key={gr.label} gr={gr} path={path} />)}
+          <Link href="/stats/" className={'top' + (path.startsWith('/stats') ? ' on' : '')} onClick={() => sfx.click()}>Stats</Link>
         </nav>
         {h && (
           <div className="stats">
@@ -93,4 +81,27 @@ function SyncPill() {
   useEffect(() => { getMe().then((m) => setWho(m.user?.login ?? '')); return onStatus(setSt); }, []);
   const m: Record<SyncStatus, [string, string]> = { idle: ['☁ …', 'var(--dim)'], saving: ['☁ saving', 'var(--cyan)'], saved: ['☁ saved', 'var(--green)'], offline: ['☁ offline', 'var(--amber)'], error: ['☁ error', 'var(--red)'] };
   return <Link href="/stats/" className="pill" title="Progress is saved to the database · 进度保存在数据库" style={{ color: m[st][1] }}>{m[st][0]}{who ? ` · ${who}` : ' · sign in'}</Link>;
+}
+
+function NavGroup({ gr, path }: { gr: { label: string; zh: string; items: Lnk[] }; path: string }) {
+  const [open, setOpen] = useState(false);
+  const on = gr.items.some(([h]) => path.startsWith(h));
+  const cur = gr.items.find(([h]) => path.startsWith(h));
+  useEffect(() => setOpen(false), [path]);
+  return (
+    <div className={'navgroup' + (open ? ' open' : '')} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button className={'top' + (on ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>
+        {gr.label}{cur ? <span className="cur"> · {cur[1]}</span> : null} <span className="caret">▾</span>
+      </button>
+      {open && (
+        <div className="menu">
+          {gr.items.map(([h, en, zh]) => (
+            <Link key={h} href={h} className={path.startsWith(h) ? 'on' : ''} onClick={() => { sfx.click(); setOpen(false); }}>
+              <span>{en}</span><span className="zh">{zh}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
