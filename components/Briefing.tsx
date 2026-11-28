@@ -68,7 +68,7 @@ export default function Briefing({ id, scene, lines, linesZh, starts, onDone, co
   const cur = Math.max(0, line);
   return (
     <div>
-      {hasAudio && <audio ref={audio} src={`/audio/${id}.mp3`} preload="auto" />}
+      {hasAudio && <audio ref={audio} src={`/audio/${id}.mp3`} preload="metadata" />}
       <BlueprintScene scene={scene} line={line} height={compact ? 360 : 470} />
       <div style={{ minHeight: 96, marginTop: 14, textAlign: 'center', padding: '0 12px' }}>
         <AnimatePresence mode="wait">
