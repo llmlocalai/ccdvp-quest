@@ -234,3 +234,41 @@ button.chip:hover { color: var(--ink, #fff); border-color: var(--cyan); }
 .navgroup .menu a.on { background: rgba(94, 231, 255, 0.18); color: var(--cyan); }
 @media (max-width: 1280px) { .hud .xpbar { display: none; } .hud nav .top .cur { display: none; } .hud .stats { gap: 8px; } }
 @media (max-width: 700px) { .hud { gap: 8px; padding-left: 10px; padding-right: 10px; } .hud .brand span { display: none; } .hud nav .top { padding: 7px 6px; font-size: 12.5px; } .navgroup .menu { left: auto; right: -40px; } .hud .stats .pill:first-child { max-width: 64px; overflow: hidden; } }
+
+/* Listen page: a fixed app pane. The window never scrolls, so the top bar and the player stay on screen;
+   only the episode list and the transcript scroll inside their own boxes. */
+.shell:has(.listen-app) { padding-bottom: 12px; }
+.listen-app { height: calc(100dvh - 100px); min-height: 420px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; }
+.listen-app > * { min-width: 0; }
+.la-head { display: grid; gap: 8px; }
+.la-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.la-player { padding: 12px 16px; position: sticky; top: 70px; z-index: 30; background: rgba(4, 19, 41, .97); backdrop-filter: blur(8px); }
+.la-row { display: flex; gap: 8px; align-items: center; }
+.la-title { font-weight: 800; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-sub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-play { min-width: 150px; font-size: 16px; white-space: nowrap; }
+.la-ico { padding: 8px 10px; min-width: 44px; }
+.la-speed { margin-left: auto; background: rgba(6, 20, 40, .8); color: var(--white); border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 8px; font-family: var(--mono); }
+.la-seek { flex: 1; accent-color: var(--cyan); height: 22px; cursor: pointer; }
+.la-eps-btn { display: none; white-space: nowrap; }
+.la-body { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 14px; min-height: 0; position: relative; }
+.la-list { overflow-y: auto; min-height: 0; }
+.la-text-wrap { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 8px 10px; }
+.la-text { flex: 1; overflow-y: auto; min-height: 0; padding: 30px 4px; overscroll-behavior: contain; }
+.la-follow { position: absolute; right: 14px; bottom: 10px; background: rgba(4, 19, 41, .92); }
+@media (max-width: 900px) {
+  .listen-app { gap: 8px; }
+  .la-hide-sm { display: none !important; }
+  .la-head h1 { font-size: 20px !important; }
+  .la-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .la-chips .chip { white-space: nowrap; }
+  .la-player { padding: 10px 12px; }
+  .la-title { font-size: 16px; }
+  .la-play { min-width: 0; flex: 1; }
+  .la-eps-btn { display: inline-flex; }
+  .la-body { grid-template-columns: minmax(0, 1fr); }
+  .la-list { display: none; position: absolute; inset: 0; z-index: 25; background: rgba(4, 19, 41, .98); }
+  .la-list.open { display: block; }
+}
+@media (max-width: 520px) { .la-ico { min-width: 36px; padding: 8px 4px; font-size: 13px; } .la-play { font-size: 14px; padding-left: 8px; padding-right: 8px; } .la-play .la-zh { display: none; } .la-speed { padding: 7px 4px; } .la-row { gap: 6px; } }
+@media (max-height: 560px) { .listen-app { height: auto; } .la-text { max-height: 60vh; } }

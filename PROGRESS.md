@@ -34,3 +34,8 @@ Facts: only from CCDV-P-notes.md (knowledge ledger) and the exam guide.
 - Mock: form id, time per item, flags, resume after reload (localStorage ccdvp-mock-run), timer reads answers through refs (fixes the expiry bug), weak-spot list of missed objectives, full mock record.
 - Backend: tables answer_attempt and mock_attempt (lib/db.ts). /api/events copies answer and mock events into them, graded on the server by lib/answerKey.ts against content/items (next.config outputFileTracingIncludes ships the items). /api/record returns aggregates; ?format=csv|json exports. GET backfills older answer events.
 - Page /record/ (Practice menu and Stats): totals, first-try accuracy, pace, by domain, daily activity, source, confidence calibration, weak-spot list, traps, scenarios, mock history, answer log with on-screen letters.
+
+## 2026-11-29: listen page player always on screen
+- /listen/ is a fixed app pane (.listen-app, height 100dvh - 100px): the window never scrolls, so the top bar and player stay visible. Episode list and transcript scroll inside their own boxes. Root cause of the jump: scrollIntoView on the current line also scrolled the window; now the transcript box is scrolled directly, and manual scrolling pauses follow for 6 s ("Current line" button resumes).
+- Custom player: prev, back 10 s, play/pause, forward 10 s, next, speed select, seek bar with times. Keyboard: Space/K, J/L or arrows, N/P. Media Session handlers for lock screen, headset, and car buttons.
+- Under 900 px the episode list becomes a drawer (☰ n/N button); under 520 px labels shorten. Verified at 390, 640, 1300 px: scrollY stays 0, page fits the viewport, no errors.
