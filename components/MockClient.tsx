@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import type { Item } from '@/lib/types';
 import { useGame, type Conf } from '@/lib/store';
@@ -35,32 +36,76 @@ function pick(items: Item[], seed: number) {
   return shuf(out);
 }
 
+const RUN_KEY = 'ccdvp-mock-run';
+interface SavedRun { id: string; seed: number; ids: string[]; ans: Record<string, number[]>; flag: Record<string, boolean>; ms: Record<string, number>; startedAt: number; deadline: number; k: number }
+const uid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `m-${Date.now()}`);
+
 export default function MockClient({ items }: { items: Item[] }) {
   const [phase, setPhase] = useState<'intro' | 'run' | 'done'>('intro');
   const [seed, setSeed] = useState(1);
-  const set = useMemo(() => pick(items, seed), [items, seed]);
+  const drawn = useMemo(() => pick(items, seed), [items, seed]);
+  const [fixed, setFixed] = useState<Item[] | null>(null); // the form being taken (survives reloads)
+  const set = fixed ?? drawn;
   const [k, setK] = useState(0);
   const [ans, setAns] = useState<Record<string, number[]>>({});
   const [flag, setFlag] = useState<Record<string, boolean>>({});
   const [left, setLeft] = useState(0);
+  const [saved, setSaved] = useState<SavedRun | null>(null);
+  const run = useRef<{ id: string; startedAt: number; deadline: number; ms: Record<string, number>; enter: number }>({ id: '', startedAt: 0, deadline: 0, ms: {}, enter: 0 });
   const addMock = useGame((s) => s.addMock);
   const logItem = useGame((s) => s.logItem);
   const totalMin = Math.round(set.length * (120 / 70));
+  const byId = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
+
+  // Offer to resume an unfinished form after a reload or crash.
+  useEffect(() => {
+    try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null') as SavedRun | null; if (r && r.ids?.every((x) => byId[x])) setSaved(r); } catch { /* ignore */ }
+  }, [byId]);
+  // Time on the current item, added up across visits.
+  const stamp = () => { const r = run.current; const it = live.current.set[live.current.k]; if (it && r.enter) r.ms[it.id] = (r.ms[it.id] ?? 0) + (Date.now() - r.enter); r.enter = Date.now(); };
+  const goto = (n: number) => { stamp(); setK(n); };
+  useEffect(() => {
+    if (phase !== 'run') return;
+    const r = run.current;
+    try { localStorage.setItem(RUN_KEY, JSON.stringify({ id: r.id, seed, ids: set.map((x) => x.id), ans, flag, ms: r.ms, startedAt: r.startedAt, deadline: r.deadline, k } satisfies SavedRun)); } catch { /* storage blocked */ }
+  }, [phase, ans, flag, k, seed, set]);
+
+  const start = (form: Item[], r: { id: string; startedAt: number; deadline: number; ms: Record<string, number> }, a: Record<string, number[]> = {}, fl: Record<string, boolean> = {}, at = 0) => {
+    run.current = { ...r, enter: Date.now() };
+    setFixed(form); setAns(a); setFlag(fl); setK(at); setLeft(Math.max(0, Math.round((r.deadline - Date.now()) / 1000))); setSaved(null); setPhase('run');
+  };
 
   useEffect(() => {
     if (phase !== 'run') return;
-    const t = setInterval(() => setLeft((x) => { if (x <= 1) { clearInterval(t); finish(); return 0; } if (x % 60 === 0) sfx.tick(); return x - 1; }), 1000);
+    const t = setInterval(() => {
+      const l = Math.max(0, Math.round((run.current.deadline - Date.now()) / 1000));
+      setLeft(l); if (l > 0 && l % 60 === 0) sfx.tick();
+      if (l <= 0) { clearInterval(t); finish(); }
+    }, 1000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
   const isOk = (it: Item) => { const a = ans[it.id] ?? []; return a.length === it.select && a.every((i) => it.options[i].ok); };
+  // The timer calls finish from an old render, so read the latest answers through refs.
+  const live = useRef({ ans, flag, set, k }); live.current = { ans, flag, set, k };
   const finish = () => {
+    const { ans, flag, set } = live.current;
+    const isOk = (it: Item) => { const a = ans[it.id] ?? []; return a.length === it.select && a.every((i) => it.options[i].ok); };
+    stamp();
+    const r = run.current; const at = Date.now();
     const byDomain: Record<string, [number, number]> = {};
     let c = 0;
-    set.forEach((it) => { const d = it.id.slice(0, 2); byDomain[d] = byDomain[d] ?? [0, 0]; byDomain[d][1]++; if (isOk(it)) { byDomain[d][0]++; c++; } logItem(it.id, isOk(it), 2 as Conf, [], [], ans[it.id] ?? [], 'mock'); });
+    set.forEach((it) => {
+      const d = it.id.slice(0, 2); byDomain[d] = byDomain[d] ?? [0, 0]; byDomain[d][1]++; if (isOk(it)) { byDomain[d][0]++; c++; }
+      const picks = ans[it.id] ?? [];
+      const misHit = picks.map((p) => it.options[p].mis).filter(Boolean) as string[];
+      logItem(it.id, isOk(it), 2 as Conf, misHit, [], picks, 'mock', { ms: r.ms[it.id], mockId: r.id, noConf: true });
+    });
     const scaled = Math.round(100 + 900 * (c / Math.max(1, set.length)));
-    addMock({ at: Date.now(), correct: c, total: set.length, byDomain, scaled });
+    addMock({ id: r.id, startedAt: r.startedAt, seconds: Math.round((at - r.startedAt) / 1000), at, correct: c, total: set.length, byDomain, scaled,
+      items: set.map((it) => ({ id: it.id, picks: ans[it.id] ?? [], ms: r.ms[it.id], flagged: !!flag[it.id] })) });
+    try { localStorage.removeItem(RUN_KEY); } catch { /* ignore */ }
     setPhase('done'); scaled >= 720 ? sfx.levelUp() : sfx.alarm();
   };
 
@@ -72,9 +117,19 @@ export default function MockClient({ items }: { items: Item[] }) {
       <p className="zh">按考试大纲权重从 230 道场景题中抽题，并按目标分层，覆盖每个技能点。每道题都基于十个生产场景之一。按真实节奏计时（70 题 120 分钟），交卷前不显示对错。</p>
       <p className="mono">This form: <b className="cyan">{set.length} items</b> · <b className="cyan">{totalMin} minutes</b>{set.length < 70 ? ` · bank still growing, full 70 when all missions ship` : ''}</p>
       <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-        <button className="btn primary" disabled={!set.length} onClick={() => { sfx.alarm(); setLeft(totalMin * 60); setK(0); setAns({}); setFlag({}); setPhase('run'); }}>Begin exam</button>
+        <button className="btn primary" disabled={!set.length} onClick={() => { sfx.alarm(); const now = Date.now(); start(drawn, { id: uid(), startedAt: now, deadline: now + totalMin * 60_000, ms: {} }); }}>Begin exam</button>
         <button className="btn ghost" onClick={() => setSeed(seed + 1)}>Draw a different form</button>
+        <Link className="btn ghost" href="/record/">Study record · 学习记录</Link>
       </div>
+      {saved && (
+        <div className="zhbox" style={{ marginTop: 14, borderLeftColor: 'var(--amber)' }}>
+          <b>Unfinished form found · 有未完成的模拟考</b> · {Object.keys(saved.ans).length}/{saved.ids.length} answered · {saved.deadline > Date.now() ? `${Math.round((saved.deadline - Date.now()) / 60000)} min left` : 'time is up, submit it to score'}
+          <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+            <button className="btn primary" onClick={() => { setSeed(saved.seed); start(saved.ids.map((x) => byId[x]), saved, saved.ans, saved.flag, saved.k); }}>Resume · 继续</button>
+            <button className="btn ghost" onClick={() => { try { localStorage.removeItem(RUN_KEY); } catch { /* ignore */ } setSaved(null); }}>Discard · 放弃</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -95,12 +150,16 @@ export default function MockClient({ items }: { items: Item[] }) {
               return <div key={d.id}><b>{d.id}</b> <span className="mono dim">{ok}/{v.length}</span><div className={`bar ${pct >= 72 ? 'green' : 'red'}`}><i style={{ width: `${pct}%` }} /></div></div>;
             })}
           </div>
-          <button className="btn" style={{ marginTop: 16 }} onClick={() => { setSeed(seed + 1); setPhase('intro'); }}>New form</button>
+          <MissedObjectives set={set} isOk={isOk} />
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
+            <button className="btn" onClick={() => { setFixed(null); setSeed(seed + 1); setPhase('intro'); }}>New form</button>
+            <Link className="btn primary" href="/record/">Saved to study record · 打开学习记录 →</Link>
+          </div>
         </div>
         <h2 style={{ marginTop: 24 }}>Review every item · 逐题解析</h2>
         {set.map((it, n) => (
           <div key={it.id} className="panel" style={{ marginBottom: 12, borderLeft: `3px solid ${isOk(it) ? 'var(--green)' : 'var(--red)'}` }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="kicker">{n + 1}. [{it.tag}] {isOk(it) ? '✓' : '✗'}</span><ScenarioChip id={it.scenario} /></div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="kicker">{n + 1}. [{it.tag}] {isOk(it) ? '✓' : '✗'}{flag[it.id] ? ' ⚑' : ''}{(ans[it.id] ?? []).length ? '' : ' · unanswered 未作答'}</span><span className="mono dimmer" style={{ fontSize: 11.5 }}>{run.current.ms[it.id] ? `${Math.round(run.current.ms[it.id] / 1000)}s` : ''}</span><ScenarioChip id={it.scenario} /></div>
             <p style={{ lineHeight: 1.6 }}><Rich text={it.stem} /></p>
             {order(it).map((i) => { const o = it.options[i]; return (
               <div key={i} style={{ fontSize: 14.5, margin: '6px 0', color: o.ok ? '#c9f7d8' : (ans[it.id] ?? []).includes(i) ? '#ffc2cb' : 'var(--dim)' }}>
@@ -126,7 +185,7 @@ export default function MockClient({ items }: { items: Item[] }) {
       </div>
       <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginBottom: 12 }}>
         {set.map((x, i) => (
-          <button key={x.id} onClick={() => setK(i)} style={{ width: 22, height: 22, borderRadius: 5, fontSize: 10, cursor: 'pointer', border: i === k ? '1px solid var(--cyan)' : '1px solid var(--line)', background: flag[x.id] ? 'rgba(255,181,71,.4)' : (ans[x.id]?.length ? 'rgba(94,231,255,.3)' : 'transparent'), color: 'var(--white)' }}>{i + 1}</button>
+          <button key={x.id} onClick={() => goto(i)} style={{ width: 22, height: 22, borderRadius: 5, fontSize: 10, cursor: 'pointer', border: i === k ? '1px solid var(--cyan)' : '1px solid var(--line)', background: flag[x.id] ? 'rgba(255,181,71,.4)' : (ans[x.id]?.length ? 'rgba(94,231,255,.3)' : 'transparent'), color: 'var(--white)' }}>{i + 1}</button>
         ))}
       </div>
       <motion.div key={it.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} className="panel corners">
@@ -145,11 +204,27 @@ export default function MockClient({ items }: { items: Item[] }) {
           );
         })}
         <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-          <button className="btn ghost" disabled={k === 0} onClick={() => setK(k - 1)}>← Prev</button>
+          <button className="btn ghost" disabled={k === 0} onClick={() => goto(k - 1)}>← Prev</button>
           <button className="btn ghost" onClick={() => setFlag({ ...flag, [it.id]: !flag[it.id] })}>{flag[it.id] ? '⚑ Flagged' : '⚐ Flag'}</button>
-          <button className="btn primary" onClick={() => (k + 1 < set.length ? setK(k + 1) : finish())}>{k + 1 < set.length ? 'Next →' : 'Finish'}</button>
+          <button className="btn primary" onClick={() => (k + 1 < set.length ? goto(k + 1) : finish())}>{k + 1 < set.length ? 'Next →' : 'Finish'}</button>
         </div>
       </motion.div>
+    </div>
+  );
+}
+
+// Objectives missed on this form, worst first, each linked to targeted bank practice.
+function MissedObjectives({ set, isOk }: { set: Item[]; isOk: (i: Item) => boolean }) {
+  const m: Record<string, [number, number]> = {};
+  set.forEach((i) => { const o = i.id.split('-')[0]; m[o] = m[o] ?? [0, 0]; m[o][1]++; if (isOk(i)) m[o][0]++; });
+  const miss = Object.entries(m).filter(([, [a, n]]) => a < n).sort((x, y) => x[1][0] / x[1][1] - y[1][0] / y[1][1]);
+  if (!miss.length) return null;
+  return (
+    <div style={{ marginTop: 16, textAlign: 'left' }}>
+      <div className="kicker">WEAK-SPOT LIST · 薄弱点清单 (added to your record)</div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+        {miss.map(([o, [a, n]]) => <Link key={o} className="chip weak" href={`/bank/?obj=${o}`}>{o} {a}/{n} → practice</Link>)}
+      </div>
     </div>
   );
 }

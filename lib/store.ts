@@ -18,7 +18,9 @@ export interface ObjProgress {
 }
 export interface ConceptProg { heard?: boolean; built?: boolean; tries?: number; at?: number }
 export interface ItemLog { n: number; ok: number; lastOk: boolean; lastConf: Conf; at: number; hyper?: boolean }
-export interface MockLog { at: number; correct: number; total: number; byDomain: Record<string, [number, number]>; scaled: number }
+// ms: time on the item. mockId: the mock form it belongs to. noConf: no confidence was asked (mock), so skip calibration.
+export interface AnswerMeta { ms?: number; mockId?: string; noConf?: boolean }
+export interface MockLog { at: number; correct: number; total: number; byDomain: Record<string, [number, number]>; scaled: number; id?: string; startedAt?: number; seconds?: number; items?: { id: string; picks: number[]; ms?: number; flagged?: boolean }[] }
 
 interface State {
   xp: number;
@@ -46,7 +48,7 @@ interface State {
   touchDay: () => void;
   markObj: (id: string, patch: Partial<ObjProgress>) => void;
   readSection: (id: string, sec: string) => void;
-  logItem: (itemId: string, ok: boolean, conf: Conf, misHit: string[], misBeat: string[], picks?: number[], source?: string) => { xp: number; hyper: boolean };
+  logItem: (itemId: string, ok: boolean, conf: Conf, misHit: string[], misBeat: string[], picks?: number[], source?: string, meta?: AnswerMeta) => { xp: number; hyper: boolean };
   reviewCard: (cardId: string, grade: Grade) => void;
   ensureCards: (ids: string[]) => void;
   dueIds: (ids: string[]) => string[];
@@ -141,15 +143,15 @@ export const useGame = create<State>()(
         set({ progress: { ...get().progress, [id]: { ...p, sectionsRead: [...p.sectionsRead, sec] } } });
       },
 
-      logItem: (itemId, ok, conf, misHit, misBeat, picks, source) => {
-        track('answer', itemId, { ok, conf, picks, misHit, misBeat, source: source ?? 'combat' });
+      logItem: (itemId, ok, conf, misHit, misBeat, picks, source, meta) => {
+        track('answer', itemId, { ok, conf: meta?.noConf ? null : conf, picks, misHit, misBeat, source: source ?? 'combat', ms: meta?.ms, mockId: meta?.mockId });
         const prev = get().items[itemId];
         const hyper = !ok && conf === 3;
         const log: ItemLog = { n: (prev?.n ?? 0) + 1, ok: (prev?.ok ?? 0) + (ok ? 1 : 0), lastOk: ok, lastConf: conf, at: Date.now(), hyper };
         const dex = { ...get().dex };
         misHit.forEach((m) => { dex[m] = { met: (dex[m]?.met ?? 0) + 1, beat: dex[m]?.beat ?? 0 }; });
         misBeat.forEach((m) => { dex[m] = { met: (dex[m]?.met ?? 0) + 1, beat: (dex[m]?.beat ?? 0) + 1 }; });
-        set({ items: { ...get().items, [itemId]: log }, calib: [...get().calib, { c: conf, ok }].slice(-400), dex });
+        set({ items: { ...get().items, [itemId]: log }, calib: meta?.noConf ? get().calib : [...get().calib, { c: conf, ok }].slice(-400), dex });
         // XP: base for correct, wager bonus/penalty by confidence.
         let xp = ok ? 20 : 4;
         if (ok && conf === 3) xp += 15;

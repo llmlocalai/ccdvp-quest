@@ -28,3 +28,9 @@ Facts: only from CCDV-P-notes.md (knowledge ledger) and the exam guide.
 - Pages: /web (Knowledge Web + path finder), /concept/[id] (ChainPlayer + ChainBuilder + facts + traps + links), /detective (12 cases, content/detective.json), /arcade (8 decks, content/arcade.json). Missions list their chains. /listen interleaves chains.
 - Audio: scripts/tts/render_concepts.py -> public/audio/c/<id>.mp3/.json. Missing audio falls back to browser speechSynthesis.
 - Push: incremental bundles (git bundle create X 69a5df4..main or last pushed sha..main) keep files under the 25 MB transfer cap. The bat row moved: double-click at (300,224) full-res now that tts-work/ exists.
+
+## 2026-11-29: answering and study record backend
+- Bank cards are answerable in place (pick, optional confidence, Check answer, explanation, Try again). "Show answer without trying" is not recorded as an attempt. Practice runs end on a scored summary. Deep links: /bank/?d=D2&obj=D2.1&f=missed&scenario=S3.
+- Mock: form id, time per item, flags, resume after reload (localStorage ccdvp-mock-run), timer reads answers through refs (fixes the expiry bug), weak-spot list of missed objectives, full mock record.
+- Backend: tables answer_attempt and mock_attempt (lib/db.ts). /api/events copies answer and mock events into them, graded on the server by lib/answerKey.ts against content/items (next.config outputFileTracingIncludes ships the items). /api/record returns aggregates; ?format=csv|json exports. GET backfills older answer events.
+- Page /record/ (Practice menu and Stats): totals, first-try accuracy, pace, by domain, daily activity, source, confidence calibration, weak-spot list, traps, scenarios, mock history, answer log with on-screen letters.

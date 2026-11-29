@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Item } from '@/lib/types';
 import { useGame, type Conf } from '@/lib/store';
@@ -19,31 +19,16 @@ const misName = (id?: string) => MISCONCEPTIONS.find((m) => m.id === id);
 
 export interface CombatResult { id: string; ok: boolean; conf: Conf }
 
-// Deterministic shuffle so option order is stable for an item but not authored order.
-export function order(item: Item) {
-  const n = item.options.length;
-  const idx = item.options.map((_, i) => i);
-  let h = 0; for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 16) % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-  // Place correct options at slots chosen so answers spread evenly over A-D across the bank.
-  const m = /^D(\d)\.(\d)-q(\d+)$/.exec(item.id);
-  if (!m) return idx;
-  const t = (Number(m[1]) + 2 * Number(m[2]) + Number(m[3])) % n;
-  const correct = idx.filter((i) => item.options[i].ok);
-  const wrong = idx.filter((i) => !item.options[i].ok);
-  const out: number[] = new Array(n).fill(-1);
-  correct.forEach((c, k) => { out[(t + k) % n] = c; });
-  let w = 0; for (let k = 0; k < n; k++) if (out[k] < 0) out[k] = wrong[w++];
-  return out;
-}
+export { order } from '@/lib/order';
+import { order } from '@/lib/order';
 
-export default function Combat({ items, onFinish, mode = 'mission', timed }: { items: Item[]; onFinish?: (r: CombatResult[]) => void; mode?: 'mission' | 'review' | 'mock'; timed?: boolean }) {
+export default function Combat({ items, onFinish, mode = 'mission', source }: { items: Item[]; onFinish?: (r: CombatResult[]) => void; mode?: 'mission' | 'review' | 'mock'; source?: string }) {
   const [k, setK] = useState(0);
   const [results, setResults] = useState<CombatResult[]>([]);
   const item = items[k];
   if (!item) return null;
   return (
-    <ItemCard key={item.id + k} item={item} n={k} total={items.length} mode={mode}
+    <ItemCard key={item.id + k} item={item} n={k} total={items.length} mode={mode} source={source ?? (mode === 'review' ? 'review' : 'mission')}
       onNext={(r) => {
         const all = [...results, r];
         setResults(all);
@@ -52,7 +37,8 @@ export default function Combat({ items, onFinish, mode = 'mission', timed }: { i
   );
 }
 
-function ItemCard({ item, n, total, onNext, mode }: { item: Item; n: number; total: number; onNext: (r: CombatResult) => void; mode: string }) {
+function ItemCard({ item, n, total, onNext, mode, source }: { item: Item; n: number; total: number; onNext: (r: CombatResult) => void; mode: string; source: string }) {
+  const t0 = useRef(Date.now());
   const ord = useMemo(() => order(item), [item]);
   const [picked, setPicked] = useState<number[]>([]);
   const [struck, setStruck] = useState<number[]>([]);
@@ -85,7 +71,7 @@ function ItemCard({ item, n, total, onNext, mode }: { item: Item; n: number; tot
     const ok = picked.every((p) => item.options[p].ok);
     const misHit = picked.map((p) => item.options[p].mis).filter(Boolean) as string[];
     const misBeat = struck.filter((i) => !item.options[i].ok).map((i) => item.options[i].mis).filter(Boolean) as string[];
-    const g = logItem(item.id, ok, conf, misHit, misBeat, picked, 'combat');
+    const g = logItem(item.id, ok, conf, misHit, misBeat, picked, source, { ms: Date.now() - t0.current });
     if (ok && hints > 0) addXp(-5 * hints);
     setGain(g);
     setRevealed(true);

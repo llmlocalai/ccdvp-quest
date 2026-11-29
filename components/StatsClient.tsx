@@ -27,6 +27,7 @@ export default function StatsClient({ idx }: { idx: IdxRow[] }) {
       <div className="kicker">READINESS · 准备度</div>
       <h1 style={{ margin: '6px 0' }}>Are you ready for 720?</h1>
       <SyncPanel />
+      <div style={{ marginTop: 10 }}><a className="btn primary" href="/record/">Open study record · 学习记录 (server-graded answer history) →</a></div>
       <div style={{ height: 16 }} />
       <div className="grid g3">
         <div className="panel"><div className="kicker">ESTIMATE</div><div style={{ fontSize: 56, fontWeight: 900, color: r.scaled >= 720 ? 'var(--green)' : 'var(--amber)' }}>{r.covered ? r.scaled : '—'}</div><div className="mono dim" style={{ fontSize: 12 }}>blueprint-weighted accuracy on your latest attempts · covers {r.covered}% of the blueprint · rough linear estimate</div></div>

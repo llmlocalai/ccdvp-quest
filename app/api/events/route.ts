@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sql, ensureSchema, validId } from '@/lib/db';
 import { resolveSyncId } from '@/lib/auth';
+import { record } from '@/lib/record';
 
 export const dynamic = 'force-dynamic';
 type Ev = { id: string; at: number; type: string; ref?: string; payload?: unknown };
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
     SELECT e->>'id', ${id}, (e->>'at')::bigint, e->>'type', e->>'ref', e->'payload'
     FROM jsonb_array_elements(${JSON.stringify(evs)}::jsonb) AS e
     ON CONFLICT (id) DO NOTHING`;
+  await record(id, evs);
   return NextResponse.json({ ok: true, n: evs.length });
 }
 
@@ -27,3 +29,4 @@ export async function GET(req: Request) {
   const rows = await sql()`SELECT type, count(*)::int AS n, max(at) AS last FROM learner_event WHERE sync_id = ${id} GROUP BY type ORDER BY n DESC`;
   return NextResponse.json({ summary: rows });
 }
+
