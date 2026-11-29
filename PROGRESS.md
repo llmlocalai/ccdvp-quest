@@ -40,3 +40,6 @@ Facts: only from CCDV-P-notes.md (knowledge ledger) and the exam guide.
 - Custom player: prev, back 10 s, play/pause, forward 10 s, next, speed select, seek bar with times. Keyboard: Space/K, J/L or arrows, N/P. Media Session handlers for lock screen, headset, and car buttons.
 - Under 900 px the episode list becomes a drawer (☰ n/N button); under 520 px labels shorten. Verified at 390, 640, 1300 px: scrollY stays 0, page fits the viewport, no errors.
 - Follow-up (13:55): compact single player bar. Page header and filter chips removed from the top; filters moved into the episode list. Bar row 1: episode kicker, chapter title (+ZH), EN/中文; row 2: controls and seek on one line above 1100 px. Short windows (1233x520): transcript 326 px, up from about 2 lines. Phone title wraps to 2 lines.
+
+## 2026-11-29: flashcards flip back and navigation (components/Flashcards.tsx, used by /flashcards/, review, missions)
+- Click, Space, or Enter flips both ways. ◀ ▶ buttons and ← → keys move without rating; ✓ on the last card finishes. 1-4 rate a flipped card and advance. Progress bar and "rated n" counter; a revisited card shows its rating. Each card is scheduled once per session (re-rating changes the label only, so FSRS is not double counted).
