@@ -133,51 +133,46 @@ export default function ListenClient({ eps }: { eps: Ep[] }) {
 
   return (
     <div className="listen-app">
-      <div className="la-head">
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <h1 style={{ margin: 0, fontSize: 24 }}>Listen · 收听 <span className="kicker la-hide-sm" style={{ fontSize: 11 }}>COMMUTE MODE · 通勤模式</span></h1>
-          <div className="seg" style={{ marginLeft: 'auto' }}>
-            <button className={lang === 'en' ? 'on' : ''} onClick={() => switchLang('en')}>English</button>
-            <button className={lang === 'zh' ? 'on' : ''} onClick={() => switchLang('zh')}>中文</button>
-          </div>
-        </div>
-        <div className="la-chips">
-          {GROUPS.map(([g, en, zh]) => <button key={g} className={`chip ${group === g ? 'solid' : ''}`} onClick={() => { setGroup(g); setK(0); }}>{en} · {zh}</button>)}
-          <span className="chip la-hide-sm" style={{ marginLeft: 'auto' }}>{list.length} episodes · {lang === 'en' ? 'English' : '中文'}</span>
-        </div>
-      </div>
-
       {!ep ? <div className="panel">Audio for this selection is still rendering. · 这部分音频仍在生成中。</div> : <>
+        {/* One compact bar: what is playing, language, and every control. It never scrolls away. */}
         <div className="panel la-player">
           <div className="la-row">
-            <button className="btn ghost la-eps-btn" onClick={() => setDrawer(!drawer)} aria-expanded={drawer} title="Episodes">☰ {k + 1}/{list.length}</button>
+            <button className="btn ghost la-eps-btn" onClick={() => setDrawer(!drawer)} aria-expanded={drawer} title="Episodes and filters">☰ {k + 1}/{list.length}</button>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div className="kicker la-hide-sm">NOW PLAYING · {k + 1}/{list.length}</div>
-              <div className="la-title" title={lang === 'en' ? ep.title : ep.zh}>{lang === 'en' ? ep.title : ep.zh}</div>
-              <div className="zh la-sub">{lang === 'en' ? ep.zh : ep.title}</div>
+              <div className="kicker la-kick">LISTEN · 收听 · {k + 1}/{list.length} · {ep.group === 'book' ? 'BOOK' : ep.group === 'chain' ? 'CHAIN' : 'MISSION'} {ep.id}</div>
+              <div className="la-title" title={`${ep.title} · ${ep.zh}`}>{lang === 'en' ? ep.title : ep.zh}<span className="zh la-sub"> · {lang === 'en' ? ep.zh : ep.title}</span></div>
+            </div>
+            <div className="seg la-lang">
+              <button className={lang === 'en' ? 'on' : ''} onClick={() => switchLang('en')}>EN</button>
+              <button className={lang === 'zh' ? 'on' : ''} onClick={() => switchLang('zh')}>中文</button>
             </div>
           </div>
-          <div className="la-row" style={{ marginTop: 8 }}>
-            <button className="btn ghost la-ico" onClick={() => k > 0 && pick(k - 1)} disabled={k === 0} title="Previous episode (P)">⏮</button>
-            <button className="btn ghost la-ico" onClick={() => skip(-10)} title="Back 10 s (←)">↺10</button>
-            <button className="btn primary la-play" onClick={toggle} title="Play / pause (Space)">{playing ? <>❚❚ Pause<span className="la-zh"> · 暂停</span></> : <>▶ Play<span className="la-zh"> · 播放</span></>}</button>
-            <button className="btn ghost la-ico" onClick={() => skip(10)} title="Forward 10 s (→)">10↻</button>
-            <button className="btn ghost la-ico" onClick={() => k + 1 < list.length && pick(k + 1)} disabled={k + 1 >= list.length} title="Next episode (N)">⏭</button>
-            <select className="la-speed" value={speed} onChange={(e) => setG({ speed: Number(e.target.value) })} title="Speed">
-              {[0.85, 1, 1.15, 1.3, 1.5, 1.75].map((s) => <option key={s} value={s}>{s}×</option>)}
-            </select>
-          </div>
-          <div className="la-row" style={{ marginTop: 6, gap: 10 }}>
-            <span className="mono dim" style={{ fontSize: 12, minWidth: 40 }}>{fmt(pos)}</span>
-            <input type="range" className="la-seek" min={0} max={dur || 1} step={0.5} value={Math.min(pos, dur || 1)} onChange={(e) => seekTo(Number(e.target.value))} aria-label="Seek" />
-            <span className="mono dim" style={{ fontSize: 12, minWidth: 40, textAlign: 'right' }}>{fmt(dur)}</span>
+          <div className="la-row la-ctrl">
+            <div className="la-btns">
+              <button className="btn ghost la-ico" onClick={() => k > 0 && pick(k - 1)} disabled={k === 0} title="Previous episode (P)">⏮</button>
+              <button className="btn ghost la-ico" onClick={() => skip(-10)} title="Back 10 s (←)">↺10</button>
+              <button className="btn primary la-play" onClick={toggle} title="Play / pause (Space)">{playing ? <>❚❚ Pause<span className="la-zh"> · 暂停</span></> : <>▶ Play<span className="la-zh"> · 播放</span></>}</button>
+              <button className="btn ghost la-ico" onClick={() => skip(10)} title="Forward 10 s (→)">10↻</button>
+              <button className="btn ghost la-ico" onClick={() => k + 1 < list.length && pick(k + 1)} disabled={k + 1 >= list.length} title="Next episode (N)">⏭</button>
+            </div>
+            <div className="la-seekrow">
+              <span className="mono dim la-time">{fmt(pos)}</span>
+              <input type="range" className="la-seek" min={0} max={dur || 1} step={0.5} value={Math.min(pos, dur || 1)} onChange={(e) => seekTo(Number(e.target.value))} aria-label="Seek" />
+              <span className="mono dim la-time" style={{ textAlign: 'right' }}>{fmt(dur)}</span>
+              <select className="la-speed" value={speed} onChange={(e) => setG({ speed: Number(e.target.value) })} title="Speed">
+                {[0.85, 1, 1.15, 1.3, 1.5, 1.75].map((s) => <option key={s} value={s}>{s}×</option>)}
+              </select>
+            </div>
           </div>
           <audio ref={a} key={au?.src} src={au?.src} preload="auto" />
         </div>
 
         <div className="la-body">
           <div ref={listBox} className={'panel la-list' + (drawer ? ' open' : '')}>
-            <p className="dim" style={{ fontSize: 13, marginTop: 0 }}>Press play once. Episodes continue one after another until you pause. · 按一次播放，节目会一集接一集连续播放，直到你暂停。</p>
+            <div className="la-filters">
+              {GROUPS.map(([g, en, zh]) => <button key={g} className={`chip ${group === g ? 'solid' : ''}`} onClick={() => { setGroup(g); setK(0); }}>{en} · {zh}</button>)}
+            </div>
+            <p className="dim" style={{ fontSize: 12.5, margin: '8px 0' }}>{list.length} episodes. Press play once; episodes continue until you pause. · 共 {list.length} 集，按一次播放会连续播放，直到暂停。</p>
             {episodes}
           </div>
           <div className="panel corners la-text-wrap">
