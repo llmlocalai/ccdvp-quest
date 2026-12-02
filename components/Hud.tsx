@@ -13,7 +13,7 @@ import { useState } from 'react';
 type Lnk = [string, string, string];
 const GROUPS: { label: string; zh: string; items: Lnk[] }[] = [
   { label: 'Learn', zh: '学习', items: [['/book/', 'Overview book', '概览全书'], ['/map/', 'Campaign', '战役地图'], ['/web/', 'Knowledge web', '知识网'], ['/listen/', 'Listen', '收听']] },
-  { label: 'Practice', zh: '练习', items: [['/bank/', 'Question bank', '题库'], ['/scenarios/', 'Scenarios', '场景清单'], ['/flashcards/', 'Flashcards', '闪卡'], ['/review/', 'Review due', '到期复习'], ['/mock/', 'Mock exam', '模拟考'], ['/record/', 'Study record', '学习记录']] },
+  { label: 'Practice', zh: '练习', items: [['/bank/', 'Question bank', '题库'], ['/scenarios/', 'Scenarios', '场景清单'], ['/flashcards/', 'Flashcards', '闪卡'], ['/review/', 'Review due', '到期复习'], ['/mock/', 'Mock exam', '模拟考'], ['/record/', 'Study record', '学习记录'], ['/supp/tomar-fieldguide.html', 'SUPP · Tomar field guide', '补充 · Tomar 指南']] },
   { label: 'Play', zh: '游戏', items: [['/arcade/', 'Arcade', '街机'], ['/detective/', 'Detective', '侦探'], ['/incident/', 'Incidents', '事故演练'], ['/dex/', 'Trap Dex', '陷阱图鉴']] },
 ];
 
@@ -95,7 +95,11 @@ function NavGroup({ gr, path }: { gr: { label: string; zh: string; items: Lnk[] 
       </button>
       {open && (
         <div className="menu">
-          {gr.items.map(([h, en, zh]) => (
+          {gr.items.map(([h, en, zh]) => h.endsWith('.html') ? (
+            <a key={h} href={h} onClick={() => { sfx.click(); setOpen(false); }}>
+              <span>{en}</span><span className="zh">{zh}</span>
+            </a>
+          ) : (
             <Link key={h} href={h} className={path.startsWith(h) ? 'on' : ''} onClick={() => { sfx.click(); setOpen(false); }}>
               <span>{en}</span><span className="zh">{zh}</span>
             </Link>

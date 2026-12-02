@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUPP Tomar CCDV-P Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a reviewer's dossier, calm and exact; conclusion first, every fact once.
+   IDEA: an audit binder: the source on one side, our markings on the other.
+   PICTURE: the answer-key strip: 70 cells, one per item, B in black, flawed keys in yellow.
+   COLOUR and TYPE: white, black, concrete planes, safety yellow on flaws only; Hanken Grotesk + Noto Sans SC.
+   LAYOUT: modest title, big strip, then sections under a link row; tables stack on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecebe6);--mut:light-dark(#5d5d58,#a9a8a1);--pl:light-dark(#e9e9e5,#262624);--ln:light-dark(#d8d8d4,#3a3a37);--y:#ffe600;--yk:#141414}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.plane{background:var(--pl)}
+h1{font-weight:500;font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 14px;text-wrap:balance;max-width:20ch}
+h2{font-weight:500;font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p{max-width:72ch;margin:0 0 12px}.zh{color:var(--ink)}.en{color:var(--mut)}span.zh,span.en{display:block}li span.en{margin-bottom:4px}.small{font-size:13px;color:var(--mut)}
+a{color:inherit;text-underline-offset:3px}
+.links{display:flex;gap:8px 18px;flex-wrap:wrap;padding:12px max(5vw,16px);border-block:1px solid var(--ln);font-size:15px;background:var(--bg)}
+@media(min-width:900px){.links{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.strip{display:grid;grid-template-columns:repeat(35,minmax(0,1fr));gap:3px;margin:18px 0 8px}
+.cell{text-decoration:none;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(8px,1vw,12px);font-weight:700;border:1px solid var(--ln);color:var(--mut)}
+.cell.b{background:var(--ink);color:var(--bg);border-color:var(--ink)}.cell.f{background:var(--y);color:var(--yk);border-color:var(--yk)}
+@media(max-width:600px){.strip{grid-template-columns:repeat(14,minmax(0,1fr))}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);margin-top:18px}
+.facts div{background:var(--bg);padding:14px 16px}.facts b{display:block;font-size:clamp(26px,3vw,34px);font-weight:500;line-height:1.1}
+.bars{display:grid;gap:8px;margin:10px 0 4px;max-width:640px}.bar{display:grid;grid-template-columns:11em 1fr 3.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;background:var(--ink)}.bar i.y{background:var(--y);outline:1px solid var(--yk)}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.card{border:1px solid var(--ln);padding:16px 18px;background:var(--bg)}.card h3{margin-top:0}
+ul{margin:4px 0 10px;padding-inline-start:20px}li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--ln)}th{font-weight:700;background:var(--pl)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:0 6px;border:1px solid var(--ln);font-size:12px;white-space:nowrap}
+.v-ok{}.v-debatable{border-color:var(--ink);font-weight:700}.v-flawed{background:var(--y);color:var(--yk);border-color:var(--yk);font-weight:700}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);width:min(100%,320px)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:8em 1fr 3em}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band"><div class="wrap">
+<p class="small">CCDV-P 补充资料 · SUPP-tomar-fieldguide · 2026-12-02 整理 · 与 CCDV-P 构建分开（未并入笔记、导图或知识图谱）<br>CCDV-P supplemental · SUPP-tomar-fieldguide · compiled 2026-12-02 · separate from the CCDV-P build (not merged into notes, maps or the knowledge map)</p>
+<h1>细读 Tomar 的 CCDV-P 备考指南<br><span style="font-size:.62em;color:var(--mut)">Tomar's CCDV-P field guide, read closely</span></h1>
+<p class="zh">一份由满分考生编写的 55 页指南。领域笔记可靠，与考试的答题模式一致。70 道练习题教的思路是对的，但 49 题答案是 B，63 题正确答案是最长选项，所以在它上面的分数会高估水平。有 3 道题答案错误，6 道题有争议。</p>
+<p class="en">A 55-page study guide by a 1000/1000 scorer. Its domain notes are sound and match the exam's patterns. Its 70 practice items teach the right moves, but the key is B in 49 items and the correct option is the longest in 63, so a score on it overstates readiness. Three keys are wrong and six are debatable.</p>
+<div class="strip" id="strip" aria-label="Answer key for items 1 to 70"></div>
+<p class="small">每格是一道题，标着标准答案字母。黑色：答案是 B。黄色：我们核查后认为答案错误。点格子可跳到该题。<br>Each cell is one item, labelled with its keyed letter. Black: key is B. Yellow: key is wrong by our check. Click a cell to jump to that item.</p>
+<div class="facts">
+<div><b>49 / 70</b>答案是 B<br>items keyed B</div>
+<div><b>63 / 70</b>正确答案是最长选项<br>keyed option is the longest</div>
+<div><b>0</b>多选题（真考有多选题）<br>multiple-response items (the exam has them)</div>
+<div><b>3 + 6</b>答案错误 + 有争议<br>wrong keys + debatable keys</div>
+</div>
+</div></header>
+
+<nav class="links scroll" aria-label="Sections"><a href="#post">帖子 Post</a><a href="#guide">指南概况 Guide</a><a href="#notes">领域笔记 Notes</a><a href="#scen">场景 Scenarios</a><a href="#items">70 题 Items</a><a href="#audit">质量核查 Audit</a><a href="#reports">考生反馈 Reports</a><a href="#ready">你的准备度 Readiness</a><a href="#src">来源 Sources</a></nav>
+
+<section class="band" id="post"><div class="wrap">
+<h2>LinkedIn 帖子 / The LinkedIn post</h2>
+<p class="zh">帖子要点，用我们自己的话转述。原帖链接在下方。</p>
+<p class="en">The post's main points, paraphrased in our own words. The link to the original is below.</p>
+<div class="grid2">
+<div class="card"><h3>作者的说法 / What the author says</h3><ul id="postsays"></ul></div>
+<div class="card"><h3>我们的观察 / What we observed</h3><ul id="postobs"></ul></div>
+</div>
+<p class="small">原帖 / Post: <a href="https://www.linkedin.com/posts/nirmaltomar_claude-certified-developer-professional-ugcPost-7533788432527982592-_n6X/">linkedin.com/posts/nirmaltomar_claude-certified-developer-professional…</a></p>
+</div></section>
+
+<section class="band plane" id="guide"><div class="wrap">
+<h2>指南概况 / The guide at a glance</h2>
+<p class="zh">结构、页码与覆盖面。题目分布按我们对每题主领域的判断统计。</p>
+<p class="en">Structure, page ranges and coverage. The item split uses our judgment of each item's primary domain.</p>
+<table class="stack" id="pagetab"><thead><tr><th>页码 Pages</th><th>部分 Part</th><th>内容 Content</th></tr></thead><tbody></tbody></table>
+<h3>各领域题数与考纲对比（70 题）/ Item count by primary domain vs the blueprint (70 items)</h3>
+<div class="bars" id="dombars"></div>
+<p class="small">黑条：指南的题数。括号内：考纲按 70 题折算的题数。指南多出了 D6、D7 的题，少了 D2、D1、D3、D8 的题，D8 基本没有。<br>Black bar: the guide's items. Number in brackets: blueprint share of 70. The guide over-weights D6 and D7 and under-weights D2, D1, D3 and D8. D8 fleet operations is nearly absent.</p>
+<h3>指南没有覆盖的内容 / What the guide does not touch</h3>
+<p class="zh">没有题目考 Claude Code hooks、managed settings、Skills、headless 模式、worktree、Agent SDK 或 Claude Managed Agents 的行为、MCP transport、max_tokens 与 pause_turn 两种 stop reason、effort 设置，以及第一方 API、Bedrock、Vertex 的功能差异。这些都在官方考纲范围内。它用到的 Claude 专属机制只有 prompt caching 的字段与价格、retry-after、refusal stop reason 和 Batch API。</p>
+<p class="en">No item tests Claude Code hooks, managed settings, Skills, headless mode, worktrees, Agent SDK or Claude Managed Agents behavior, MCP transports, the max_tokens or pause_turn stop reasons, effort settings, or first-party vs Bedrock vs Vertex feature differences. The official guide lists all of these in scope. The Claude-specific mechanics it does use are prompt caching fields and pricing, retry-after, the refusal stop reason, and the Batch API.</p>
+</div></section>
+
+<section class="band" id="notes"><div class="wrap">
+<h2>第一部分摘要：8 个领域笔记 / Part 1 digest: the eight domain notes</h2>
+<p class="zh">第 3 到 6 页的转述。每张卡片先列核心模式，再列"信号 → 动作"形式的场景决策，最后一行对应我们的 P1 到 P5 答题模式。</p>
+<p class="en">Paraphrased from pages 3 to 6. Each card gives the core patterns, then the scenario decisions as "signal → move". The last line maps it to our answer patterns P1 to P5.</p>
+<div class="grid2" id="domcards"></div>
+</div></section>
+
+<section class="band plane" id="scen"><div class="wrap">
+<h2>29 个场景组 / The 29 scenario sets</h2>
+<p class="zh">每个场景是一家虚构公司，下面挂 1 到 5 道题。共 27 家公司，其中两家被重复使用。</p>
+<p class="en">Each scenario is a fictional company with 1 to 5 items. There are 27 distinct companies; two are reused.</p>
+<div class="scroll"><table class="stack" id="scentab"><thead><tr><th>题号 Items</th><th>公司 Company</th><th>场景与约束 Setting and constraints</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="items"><div class="wrap">
+<h2>70 道题逐题拆解 / All 70 items: what each tests and the keyed move</h2>
+<p class="zh">全部用我们自己的话。"排除"列出标准答案否定的干扰思路。"核查"标出我们认为答案错误或有争议的题，并给出理由。</p>
+<p class="en">Our words throughout. "Rejected" lists the distractor ideas the key turns down. "Our check" marks items whose key we think is wrong or arguable, with the reason.</p>
+<div class="filters" role="group" aria-label="Filter items">
+<input id="q" type="search" placeholder="搜索 Search (cache, judge, token…)" aria-label="Search items">
+</div>
+<div class="filters" id="fdom" role="group" aria-label="Domain"></div>
+<div class="filters" id="fver" role="group" aria-label="Our check"></div>
+<p class="small" id="count"></p>
+<table class="stack" id="itab"><thead><tr><th>题 #</th><th>场景 Scenario</th><th>领域 Domain</th><th>考点 What it tests</th><th>标准答案动作 Keyed move</th><th>排除 Rejected</th><th>核查 Our check</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<section class="band plane" id="audit"><div class="wrap">
+<h2>质量核查：用来补覆盖面，不能用来判断水平 / Quality audit: use it for coverage, not for calibration</h2>
+<div class="grid2">
+<div class="card"><h3>答案线索 / Answer cues</h3>
+<div class="bars">
+<div class="bar"><span>答案是 B / Keyed B</span><i style="width:70%"></i><span>70%</span></div>
+<div class="bar"><span>答案最长（Tomar）/ Keyed = longest (Tomar)</span><i style="width:90%"></i><span>90%</span></div>
+<div class="bar"><span>答案最长（我们的单选题）/ Keyed = longest (our bank, single)</span><i class="y" style="width:83%"></i><span>83%</span></div>
+<div class="bar"><span>答案最长（官方样题）/ Keyed = longest (official samples)</span><i style="width:33%"></i><span>1 of 3</span></div>
+<div class="bar"><span>随机水平 / Chance level</span><i style="width:25%"></i><span>25%</span></div>
+</div>
+<ul id="cues"></ul></div>
+<div class="card"><h3>对照当前文档核实的事实 / Facts checked against current docs</h3><ul id="facts"></ul></div>
+<div class="card"><h3>我们认为答案错误的题 / Keys we think are wrong</h3><ul id="wrong"></ul></div>
+<div class="card"><h3>有争议的题 / Keys that are arguable</h3><ul id="arg"></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="reports"><div class="wrap">
+<h2>其他考生的反馈 / What other candidates report</h2>
+<p class="zh">找到的都是通过者的报告，没有失败案例，多数作者是连续考证的人。Anthropic 不公布通过率。</p>
+<p class="en">All reports found are from people who passed; no failure reports surfaced, and most authors are serial certifiers. Anthropic publishes no pass rates.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>来源 Source</th><th>分数 Score</th><th>准备 Preparation</th><th>难度 Difficulty</th><th>时间 Time</th></tr></thead><tbody id="reptab"></tbody></table></div>
+<h3>共识 / Consensus</h3><ul id="consensus"></ul>
+<h3>一份公开速查表列出的陷阱（非官方，作者未参加考试）/ Traps a public cheat sheet lists (unofficial, not from an exam taker)</h3>
+<p class="zh">多重试或把所有流量切到 fallback；加强 prompt 而不加强制控制；只记日志不做预防；换更大的模型而不修复测得的原因；让未校准的 judge 做发布门禁。它建议第一遍每题约 1 分 30 秒，留 15 分钟复查标记题。</p>
+<p class="en">Retrying more or routing everything to a fallback; strengthening a prompt instead of adding an enforced control; logging instead of preventing; a bigger model instead of fixing the measured cause; letting an unvalidated judge gate releases. It suggests about 1:30 per item on the first pass and 15 minutes for flagged items.</p>
+</div></section>
+
+<section class="band plane" id="ready"><div class="wrap">
+<h2>你的准备度（来自你自己的记录）/ Your readiness, from your own record</h2>
+<p class="zh">你的知识基础够，但准备度还没有被证明。最快的提速办法是把剩余时间换成限时做题。</p>
+<p class="en">Your knowledge base is sufficient, but readiness is unproven. The fastest speed-up is to spend the remaining time on timed items.</p>
+<div class="facts">
+<div><b>17 / 24</b>2026-11-24 诊断（Professional 11/16）<br>Diagnostic 2026-11-24 (Professional 11/16)</div>
+<div><b>14</b>之后答过的不同题目，全对<br>Distinct items answered since, all right</div>
+<div><b>0</b>之后 D3、D5、D6、D7 的题数<br>Items in D3, D5, D6, D7 since the diagnostic</div>
+<div><b>0</b>做过的限时模拟考<br>Timed mocks taken</div>
+</div>
+<div class="grid2" style="margin-top:18px">
+<div class="card"><h3>证据 / Evidence</h3><ul id="evid"></ul></div>
+<div class="card"><h3>计划（约 6 个学习日）/ Plan, about 6 study days</h3><ol id="plan"></ol>
+<p class="small">考前停止制作新教材、新导图、新视频和新应用功能。<br>Stop new textbooks, maps, videos and app features until after the exam.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="src"><div class="wrap">
+<h2>来源 / Sources</h2>
+<ul id="srclist"></ul>
+<p class="small">本地文件：SUPP-tomar-fieldguide\source（PDF）、pages\（55 张 PNG）、build\fieldguide-text.txt（提取的文本）、assessment-2026-12-02.md。本页对指南内容做了转述，原文请看 PDF。<br>Local files: SUPP-tomar-fieldguide\source (PDF), pages\ (55 PNGs), build\fieldguide-text.txt (extracted text), assessment-2026-12-02.md. The guide's content here is paraphrased; open the PDF for the original wording.</p>
+</div></section>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bi=p=>p&&p.length?`<span class="zh">${esc(p[0])}</span><span class="en">${esc(p[1])}</span>`:'';
+const li=a=>a.map(p=>`<li>${bi(p)}</li>`).join('');
+const KEY="BBCBBBABBBBBCBBABBABBBBBBCBBBBCDACBBCBBBBBBCBBBBBBDCBBDBBBBBCBDDABCBAB".split('');
+const IT=[
+[1,"Autonomix Vehicles","D6",["94% 的调用都在写缓存，但 system prompt 没变","Cache writes on 94% of calls though the system prompt has not changed"],["TTL 过期，加上流量分散到多个实例","TTL expiry plus traffic spread over instances"],["prompt 低于最小长度；VIN 在前缀前面；缓存只在 Batch 中有效","Prompt under the minimum; VIN ahead of the prefix; caching only in Batch"],"flawed",["缓存按组织或工作区隔离；约每分钟 10 次请求会让刷新中的 5 分钟 TTL 保持有效。断点之前有随请求变化的值，才是更好的诊断。","Cache scope is org or workspace, and ~10 req/min keeps a refreshed 5-minute TTL warm. A per-request value before the breakpoint is the better diagnosis."]],
+[2,"Autonomix Vehicles","D6",["加了缓存断点后账单只降 31%，不是 60%","Bill fell 31% instead of 60% after adding a cache breakpoint"],["缓存只给 input 打折；output 仍按全价","Caching discounts input only; output is full price"],["未缓存部分是 bug；写入加价；TTL 太短","Uncached share is a bug; write premium; TTL too short"],"ok",["解析里\"读取打一折\"的说法对 5.5 模型已过时（0.05x）。","Explanation's '90% off reads' is outdated for 5.5 models (0.05x)."]],
+[3,"Autonomix Vehicles","D2",["一个用户的 refusal（HTTP 200）触发了共享 circuit breaker","One user's refusals (HTTP 200) trip a shared circuit breaker"],["只把 429、529、5xx 计入熔断；refusal 在应用逻辑里处理","Count only 429, 529 and 5xx toward the breaker; handle refusals in app logic"],["提高阈值；每用户一个熔断器；只做输入校验","Raise threshold; per-user breakers; validate input only"],"ok",null],
+[4,"Autonomix Vehicles","D2",["跨系统症状需要 3 个以上子系统的 chunk；加大 top-k 只带来噪声","Cross-system symptoms need chunks from 3+ subsystems; bigger top-k adds noise"],["先把症状映射到相关系统，再按系统检索","Map symptom to systems, then retrieve per system"],["加大 chunk；让模型追问；微调 embedding","Bigger chunks; model asks follow-up; fine-tune embeddings"],"ok",null],
+[5,"Autonomix Vehicles","D2",["8% 的引用指向错误或不存在的手册章节","8% of citations point to wrong or missing manual sections"],["生成后逐条对照原文核验引用","Verify each citation against the source after generation"],["更大的模型；更强的 prompt；更多文档","Bigger model; stronger prompt; more documents"],"ok",null],
+[6,"GameVault Studios","D2",["单一索引返回了别的游戏的答案","Single index returns answers about the wrong game"],["相似度检索前按 game_id 做元数据预过滤","Metadata pre-filter on game_id before similarity search"],["每个游戏一个索引；指示模型；检索后再 rerank","Separate indexes; instruct the model; rerank afterwards"],"ok",["与 Q11 对照。","Contrast Q11."]],
+[7,"GameVault Studios","D2",["429 带 retry-after 45 秒，客户端固定 5 秒后重试","429 with retry-after 45 s, client retries at a fixed 5 s"],["遵守 retry-after 并加 jitter","Honor retry-after and add jitter"],["加 API key（限额按组织计）；换更快的模型；全部串行","More API keys (limits are org-level); faster model; serialize"],"ok",null],
+[8,"GameVault Studios","D2",["200 万条历史工单，两周期限，实时处理太慢太贵","2M historical tickets, 2-week deadline, real-time too slow and costly"],["按天分批提交 Batch API，成本约减半","Batch API in daily cohorts at about half cost"],["紧急提额；只抽 10%；换小模型","Emergency limit raise; sample 10%; smaller model"],"ok",null],
+[9,"FinVault Banking","D7",["MCP server 把 4 小时有效的客户 token 转发给核心银行 API","MCP server forwards 4-hour customer tokens to the core banking API"],["限定 audience 的 token，加 token exchange 换取缩小权限的凭据","Audience-bound tokens plus token exchange for down-scoped credentials"],["缩短有效期；IP 白名单；mTLS","Shorter lifetime; IP allowlist; mTLS"],"ok",null],
+[10,"FinVault Banking","D2",["费用表在行中间被切到两个 chunk","Fee tables split mid-row across chunks"],["按结构切分，表格保持完整","Structure-aware chunking that keeps tables whole"],["加大重叠；更多 chunk；加免责声明","More overlap; more chunks; disclaimer"],"ok",null],
+[11,"GovServe Digital","D7",["漏掉部门过滤导致 847 次跨部门检索","A missing department filter caused 847 cross-department hits"],["每个部门物理隔离一个索引","Physically separate index per department"],["强制过滤条件；检索后过滤；告警","Enforce filter presence; post-filter; alerting"],"debatable",["\"唯一能保证的架构\"是绝对化措辞；Q6 选的是共享索引加预过滤。","'Only architecture that guarantees' is absolute; Q6 keys a shared index with a pre-filter."]],
+[12,"GovServe Digital","D6",["每次调用重发 2.2 万 token 的规则，占输入花费 73%，目标 3 秒","22k-token rule set resent each call, 73% of input spend, 3 s target"],["缓存稳定的规则；断点放在居民数据之前","Cache the stable rules; breakpoint before citizen data"],["压缩规则；Batch（达不到延迟要求）；只加载部分规则","Summarize rules; Batch (misses latency); load a subset"],"ok",null],
+[13,"BioSynth Laboratories","D2",["回答引用了已被内部新研究取代的公开研究","Answers cite a superseded public study over a newer internal one"],["加来源元数据，并指示模型标出矛盾","Provenance metadata plus an instruction to flag contradictions"],["只用内部数据；内部排前面；换新模型","Internal only; rank internal higher; newer model"],"debatable",["部分依赖 prompt；确定性的\"已取代\"过滤更强。","Leans on a prompt; a deterministic supersession filter is stronger."]],
+[14,"BioSynth Laboratories","D1",["40 轮会话中，截断丢掉了 15 轮前的实验参数","Truncation drops parameters from 15 turns back in 40-turn sessions"],["压缩旧轮次；把参数存进结构化会话状态","Compact old turns; keep parameters in structured session state"],["更大的上下文；限制轮数；缓存全部历史","Bigger window; cap sessions; cache full history"],"ok",null],
+[15,"PropVault Realty","D1",["4 个步骤，1 和 2 独立，3 依赖 2","Four steps, 1 and 2 independent, 3 depends on 2"],["1 和 2 并行，然后 3、4 顺序执行","Run 1 and 2 in parallel, then 3 and 4 in order"],["全部并行；更快的模型；缓存步骤","All parallel; faster model; cache steps"],"ok",null],
+[16,"PropVault Realty","D6",["三个独立的 15 到 30 秒检查串行执行","Three independent 15–30 s checks run in series"],["并行执行；延迟从求和变成取最大","Run them in parallel; latency becomes max, not sum"],["各自加速；显示进度；缓存结果","Speed each; progress UI; cache results"],"ok",null],
+[17,"PropVault Realty","D1",["图像重试循环达到 23 次","Vision retry loop reached 23 attempts"],["设重试上限，然后降级到人工队列","Retry cap, then degrade to a manual queue"],["上传前质检；用 prompt 让它停；整个流程超时","Pre-upload quality gate; prompt to stop; whole-flow timeout"],"ok",null],
+[18,"TransitFlow Networks","D6",["每次 15 个以上工具调用，每次额外 200 毫秒","15+ tool calls at 200 ms overhead each"],["组合工具：一次调用返回相关数据","Composite tools that return related data in one call"],["限制工具调用数；全部缓存；换小模型","Cap tool calls; cache everything; smaller model"],"ok",null],
+[19,"TransitFlow Networks","D1",["agent 之间循环调用导致死锁","Circular calls between agents deadlock"],["只有一个协调者；子 agent 向上汇报，互不调用","One coordinator; subagents report up, never call each other"],["超时；合并 agent；限制调用深度","Timeouts; merge agents; depth limit"],"ok",null],
+[20,"TransitFlow Networks","D1",["agent 有把握时会跳过 runbook 步骤","Agent skips runbook steps when confident"],["编排器用 checkpoint 强制执行每一步","Orchestrator enforces each step with checkpoints"],["更强的 prompt；记日志；置信度阈值","Stronger prompt; logging; confidence threshold"],"ok",null],
+[21,"CloudScape Infrastructure","D7",["agent 同时拿到两个客户的凭据并用错了","Agent held two customers' credentials and used the wrong one"],["每个会话只注入当前客户的凭据","Inject only the current customer's credentials per session"],["每客户一个 key；记日志；审查执行计划","Per-customer keys; logging; plan review"],"ok",null],
+[22,"CloudScape Infrastructure","D7",["客户希望自动执行资源规格调整","Customers want automated rightsizing"],["按风险分级：低风险自动，高影响需人工批准","Risk tiers: auto low-risk, human approval for high impact"],["全部审批；全部执行并可回滚；维护窗口","Approve everything; execute all with rollback; maintenance windows"],"ok",null],
+[23,"CloudScape Infrastructure","D1",["每次调用暴露 47 个工具；慢且选错","47 tools exposed on every call; slow and confused selection"],["先给最小工具集，按事故类型再加载","Start with a minimal set; load more by incident type"],["改进描述；拆成 47 个 agent；缓存 schema","Better descriptions; 47 agents; cache schemas"],"ok",["真考可能以 tool search 或延迟加载的形式出现。","The real exam may frame this as tool search or deferred loading."]],
+[24,"WealthWise Advisors","D1",["摘要把\"15% 债券\"变成了模糊描述","Summary turned '15% bonds' into vague prose"],["关键参数存进对话记录之外的结构化状态","Keep key parameters in structured state outside the transcript"],["更大的上下文；截断；限制轮数","Bigger window; truncate; cap turns"],"ok",null],
+[25,"WealthWise Advisors","D7",["规定超过 5 万美元的交易需要客户确认","Trades over $50k need client confirmation by rule"],["阈值门：以下自动，达到或超过则排队确认","Threshold gate: auto below, queue at or above"],["关闭自动化；拆单；一次性授权","Disable automation; split trades; blanket approval"],"ok",null],
+[26,"WealthWise Advisors","D1",["2 到 3 分钟的模拟阻塞了 agent 循环","2–3 minute simulation blocks the agent loop"],["异步工具：启动任务，继续服务，回调时恢复","Async tool: start the job, keep serving, resume on callback"],["更快的算法；预计算；进度条","Faster algorithm; precompute; progress bar"],"ok",null],
+[27,"MedWatch Healthcare","D4",["相同查询检索到不同文献；模型和 prompt 没变","Same query retrieves different literature; model and prompt unchanged"],["先查检索：索引、embedding、排序","Investigate retrieval first: index, embeddings, ranking"],["temperature；限流；界面缓存","Temperature; rate limits; UI caching"],"ok",null],
+[28,"MedWatch Healthcare","D3",["安全关键工具 3% 超时，agent 照常继续","Safety-critical tool times out 3%; agent carries on"],["逐个工具记录状态，安全工具一失败就告警","Per-tool status with immediate alerts on safety-tool failure"],["整体成功率看板；加长超时；季度审计","Overall dashboard; longer timeout; quarterly audit"],"ok",["还需要失败即停止的控制；这题只问可观测性。","A fail-closed control is also needed; the item asks only about observability."]],
+[29,"MedWatch Healthcare","D3",["审计需要证据和推理，不只是最终输出","Audit needs evidence and reasoning, not only the output"],["用 trace_id 串起端到端 trace","End-to-end trace linked by a trace_id"],["只记被标记的；医生签字；每日汇总","Log flagged cases only; physician sign-off; daily summary"],"ok",null],
+[30,"EduLearn Academy","D3",["总体 P95 达标，付费用户却投诉","Aggregate P95 meets SLA; premium users complain"],["按用户等级拆分 P95，每级单独告警","Segment P95 by tier with per-tier alerts"],["更细的时间粒度；请求数；问卷","Finer intervals; request counts; surveys"],"ok",null],
+[31,"EduLearn Academy","D5",["4% 错误率，需要知道错在哪","4% error rate; need to know where"],["按题目类别统计准确率，结合教师纠错","Accuracy by problem category tied to teacher corrections"],["加大样本；满意度；追问次数作代理","Bigger sample; satisfaction scores; follow-up proxy"],"ok",null],
+[32,"EduLearn Academy","D5",["数百万道生成题，人工审核跟不上","Millions of generated problems; manual review cannot scale"],["全部自动检查，专家抽样，用户标记","Automated checks on all, expert sample, user flags"],["全部审核；静态题库；只靠评分","Review all; static bank; ratings only"],"ok",null],
+[33,"ContentGuard Media","D5",["95% 准确率掩盖了隐蔽虚假信息只有 23% 召回","95% accuracy hides 23% recall on subtle misinformation"],["按类别统计 precision 和 recall，按危害设目标","Per-class precision and recall with severity-based targets"],["提高总体目标；只看误报；等权","Higher overall target; false positives only; equal weights"],"ok",null],
+[34,"ContentGuard Media","D3",["新型有害内容在审核员发现前已扩散","A new harm type spreads before reviewers notice"],["把低置信度内容聚类，优先送人工审核","Cluster low-confidence items and send them to human review first"],["更频繁重训；降低阈值；加大随机抽样","Retrain more often; lower threshold; more random sampling"],"ok",null],
+[35,"LegalEdge Partners","D5",["judge 的 kappa 0.62，人与人之间 0.65","Judge kappa 0.62 vs human-to-human 0.65"],["judge 已接近人类上限；下一步是把评分标准写清楚","Judge sits near the human ceiling; clarify the rubric next"],["换更大的 judge；差距是一类失败；取消人工评审","Bigger judge; gap is a failure class; drop human review"],"ok",null],
+[36,"LegalEdge Partners","D5",["同一周换了 judge 模型又改了 prompt；通过率 89% 降到 71%","Judge model and prompt changed the same week; pass rate 89% to 71%"],["先用冻结的标注集重新校验新 judge","Re-check the new judge on the frozen labelled set first"],["回滚 prompt；降低阈值；永久固定旧 judge","Roll back the prompt; lower threshold; pin the old judge"],"ok",["与官方样题 2 的模式相同（P2）。","Same pattern as official sample 2 (P2)."]],
+[37,"LegalEdge Partners","D5",["专家标注每份 150 美元，预算够 500 份，共 5 万份合同","$150 per expert label, budget for 500, 50k contracts"],["分层抽样；高风险用专家；其余用模型标注加人工核验","Stratified sample; experts on high risk; verified model labels elsewhere"],["最近的 500 份；模型标注加抽查；跳过评测","Latest 500; model labels with spot checks; skip evaluation"],"ok",null],
+[38,"CustomerCare Solutions","D5",["提升 7% 且 p<0.01，但测试在假期周且工单简单","+7% with p<0.01, but a holiday week of simple tickets"],["延长测试，覆盖有代表性的流量","Extend the test over representative traffic"],["直接上线；50% 放量；重新加权","Ship now; 50% rollout; reweight"],"ok",null],
+[39,"CustomerCare Solutions","D5",["高优先级工单被判为普通","High-priority tickets routed as routine"],["优化关键类别的 recall","Optimize recall on the critical class"],["准确率；F1；precision","Accuracy; F1; precision"],"ok",null],
+[40,"CustomerCare Solutions","D5",["准确率上升，但无效 JSON 从 1.3% 升到 3.4%","Accuracy up but malformed JSON rises from 1.3% to 3.4%"],["schema 退化直接阻止上线，修好再说","Schema regression blocks rollout until fixed"],["准确率足以抵消；下游容错；在波动范围内","Accuracy justifies it; downstream tolerance; within variance"],"ok",null],
+[41,"RecruitAI Talent","D5",["各组准确率相同，但错误类型相反","Equal accuracy across groups with opposite error types"],["按组统计误报率和漏报率（equalized odds）","Per-group false positive and false negative rates (equalized odds)"],["按组看准确率；demographic parity；删掉属性","Accuracy per group; demographic parity; drop attributes"],"ok",null],
+[42,"RecruitAI Talent","D5",["评测集专业岗位占 2%，生产中占 15%","Eval set has 2% specialist roles vs 15% in production"],["按生产分布分层评测集","Stratify the eval set to match production"],["加权；人工审核；排除专业岗位","Reweight; manual review; exclude specialists"],"ok",null],
+[43,"SecureVault Financial","D7",["存储的 PDF 注入了转账指令","A stored PDF injects a funds transfer"],["多层：内容当数据，默认只读，转账走带外确认","Layers: content as data, read-only default, out-of-band confirmation"],["扫描上传；更强的 prompt；缩小上下文","Scan uploads; stronger prompt; smaller context"],"ok",null],
+[44,"SecureVault Financial","D7",["指令藏在交易备注字段里","Instructions hidden in transaction memo fields"],["只把固定字段抽取进 schema；原始备注不参与决策","Extract fixed fields into a schema; raw memo never drives decisions"],["关键词过滤；让 agent 忽略；限流","Keyword filter; tell agent to ignore; rate limit"],"ok",null],
+[45,"SecureVault Financial","D7",["尽管有 prompt，SSN 片段仍泄露 7 次","SSN fragments leaked 7 times despite the prompt"],["对输出做确定性的 PII 脱敏","Deterministic redaction of PII in output"],["更强的 prompt；遮盖输入（agent 需要它）；记录数字","Stronger prompt; mask input (agent needs it); log numbers"],"ok",null],
+[46,"DataForge Analytics","D7",["注入的 DROP TABLE 被执行了","Injected DROP TABLE was executed"],["解析并校验 SQL：只允许对白名单表做 SELECT","Parse and validate SQL: SELECT on allowed tables only"],["关键词过滤；只读连接；指示只用 SELECT","Keyword filter; read-only connection; instruct SELECT only"],"debatable",["只读、最小权限的数据库角色能直接去掉 DDL 能力。两种都要会。","A read-only, least-privilege role removes DDL outright. Know both."]],
+[47,"DataForge Analytics","D7",["路径穿越写到了客户目录之外","Path traversal writes outside the client folder"],["在 MCP server 里规范化路径并限制在目录内","Canonicalize and confine paths in the MCP server"],["指示 agent；记日志；单独存储","Instruct the agent; log; separate storage"],"ok",null],
+[48,"DataForge Analytics","D7",["注入让 agent 查询了另一个客户","Injection made the agent query another client"],["会话凭据只能访问该客户的 schema","Session credentials that reach only the client's schema"],["校验 client_id；检索后过滤；审计","Validate client_id; post-filter; audit"],"ok",null],
+[49,"HealthLink Connect","D7",["HIPAA 审计缺少访问了哪些记录以及原因","HIPAA audit lacks which records and why"],["结构化审计：谁、记录 id、类型、目的、时间；不记 PHI 值","Structured audit: who, record ids, types, purpose, time; no PHI values"],["记完整请求体；只记可疑访问；每次征求同意","Full bodies; suspicious only; consent prompts"],"ok",null],
+[50,"HealthLink Connect","D7",["过敏备注里注入了剂量指令","Allergy notes carry an injected dosage instruction"],["每张处方都需医生批准；agent 输出只是草稿","Physician approves every prescription; agent output is a draft"],["扫描备注；限制药品；换一个模型","Scan notes; limit drugs; separate model"],"ok",null],
+[51,"FlightOps Aviation","D4",["排班突然违反休息规定；模型和 prompt 没变","Schedules suddenly break rest rules; model and prompt unchanged"],["查检索数据和工具输出的变化","Check what changed in retrieved data and tool outputs"],["模型漂移；用户输入；截断","Model drift; user input; truncation"],"ok",null],
+[52,"FlightOps Aviation","D2",["35% 返回 503，熔断阈值 40% 未触发","35% 503s, breaker set at 40% not tripped"],["提供缓存数据并标明降级模式，同时继续尝试实时请求","Serve cached data with a degraded-mode flag; keep trying live"],["降低阈值；多重试；等待","Lower threshold; more retries; wait"],"ok",null],
+[53,"FlightOps Aviation","D3",["10 分钟内给出矛盾建议；日志只有输出","Contradictory advice 10 minutes apart; logs hold only outputs"],["用 trace_id 记录输入、工具调用、推理和输出","Trace inputs, tool calls, reasoning and output by trace_id"],["记更多输出；收集反馈；A/B 测试","More output logging; feedback; A/B test"],"ok",["与 Q29 几乎重复。","Near-duplicate of Q29."]],
+[54,"RetailMax Commerce","D2",["大促时 P95 从 150 毫秒升到 4.5 秒，没有报错","Flash-sale P95 rises from 150 ms to 4.5 s with no errors"],["回退到缓存的热门商品，实时请求设短超时","Fall back to cached popular items with a short live timeout"],["扩容；关闭功能；找供应商","Scale infra; disable feature; call the vendor"],"ok",null],
+[55,"RetailMax Commerce","D4",["间歇性给出错误政策，测试中无法复现","Intermittent wrong policy answers that do not reproduce"],["记录该路径的生产输入、检索文档和输出","Capture production inputs, retrieved docs and outputs for that path"],["加测试用例；降低 temperature；回滚","More tests; lower temperature; roll back"],"ok",null],
+[56,"RetailMax Commerce","D1",["先查库存再下单的竞态导致超卖 847 件","Check-then-buy race oversold 847 units"],["查询时原子预留库存，并设过期时间","Atomic reservation at check time, with expiry"],["加长缓存；限流；备用库存","Longer cache; rate limit; buffer stock"],"ok",null],
+[57,"InsurePro Claims","D4",["日志显示照片 URL 来自别的理赔单","Logs show photo URLs from other claims"],["上游数据关联 bug，不是模型问题","Upstream data-association bug, not the model"],["幻觉；压缩；注入","Hallucination; compression; injection"],"ok",null],
+[58,"DevStream Technologies","D8",["canary：一个区域错误率 8.7%，基线 2%","Canary: one region at 8.7% errors vs 2% baseline"],["暂停该区域并调查，其他区域继续","Halt that region, investigate, continue the others"],["全部回滚；全量发布；在问题区域扩大 canary","Roll back all; full deploy; widen canary in the bad region"],"ok",null],
+[59,"DevStream Technologies","D8",["配置晚了 13.5 分钟才到达 B 区 agent","Config reached Region B agents 13.5 minutes late"],["agent 本地缓存 TTL 与区域刷新不一致","Agent-level cache TTL not aligned with the regional refresh"],["网络分区；版本号没递增；读到旧副本","Partition; version not bumped; stale replica"],"ok",null],
+[60,"CodeAssist Enterprise","D6",["流量结构变化对 p50 延迟的影响","Effect of a traffic-mix shift on p50 latency"],["\"360 毫秒，超出目标\"","'360 ms, exceeds target'"],["320；345；380 毫秒","320; 345; 380 ms"],"flawed",["它自己的计算得出 375 毫秒，没有对应选项；而且中位数的加权平均不是 p50。","Its own worked math gives 375 ms, matching no option; a weighted mean of medians is not a p50."]],
+[61,"CodeAssist Enterprise","D4",["green 环境多用 15% token，模型和 prompt 相同","Green uses 15% more tokens than blue, same model and prompt"],["查工具 schema 的变化","Look at tool schema changes"],["路由结构；采样参数漂移；内存压力","Routing mix; sampling drift; memory pressure"],"debatable",["流量结构差异通常应先查；标准答案假设了 schema 有改动。","Traffic-mix differences are a common first check; the key assumes a schema change."]],
+[62,"QAForge Testing","D4",["staging 少生成 23% 的测试；它读的是只读副本","Staging writes 23% fewer tests; it reads a replica"],["副本延迟导致检索超时","Replica latency causing retrieval timeouts"],["副本滞后；embedding 版本；分页","Replica lag; embedding version; pagination"],"debatable",["题干没有证明发生了超时。","The stem does not establish timeouts."]],
+[63,"QAForge Testing","D4",["扩容 4 倍后，数据库恢复 15 分钟错误仍持续","Errors last 15 min after DB recovery following a 4x scale-up"],["连接池耗尽","Connection pool exhaustion"],["惊群效应；冷启动；熔断延迟","Thundering herd; cold starts; breaker lag"],"debatable",["惊群效应几乎同样符合时间线。","Thundering herd fits the timeline nearly as well."]],
+[64,"DevStream Technologies","D8",["新功能完成率 +12%，每任务成本 +340%","Feature gives +12% completion at +340% cost per task"],["不知道每个完成任务的价值就无法判断","Cannot decide without the value of a completed task"],["已经值得；77%；340%","Already justified; 77%; 340%"],"ok",null],
+[65,"CostWise Analytics","D6",["60% 流量改用 Batch（五折）后每天省多少","Daily saving from moving 60% of traffic to Batch at 50% off"],["每天 1,012.50 美元","$1,012.50 per day"],["675；2,025；506.25 美元","$675; $2,025; $506.25"],"ok",["算术正确；每千 token 的价格是虚构的。","Arithmetic checks out; the per-1K prices are fictional."]],
+[66,"CostWise Analytics","D6",["扩大缓存前缀：命中率 +7 个百分点，写入频率 3 倍","Expand the cached prefix: +7 points hit rate, 3x write frequency"],["维持当前前缀","Keep the current prefix"],["扩大；只在高峰扩大；无法判断","Expand; expand at peak; cannot tell"],"flawed",["按它自己的数字，扩大后每天省约 248 美元，现在约 161 美元；额外写入每天只要几美分。应该扩大。","Its numbers give about $248/day saved vs $161 now; extra writes cost cents. Expand wins."]],
+[67,"SpeedServe Delivery","D6",["把一次调用拆成两次并行调用","Split one call into two parallel calls"],["p50 略好，p99 变差（取两个相关尾部的最大值）","p50 a little better, p99 worse (max of correlated tails)"],["两者都改善；p50 降到 0.7 秒；合并开销","Both improve; p50 0.7 s; merge overhead"],"ok",null],
+[68,"SpeedServe Delivery","D6",["推理期间预取工具结果","Prefetch tool results during inference"],["预取数据库和文件读取；外部 API 按需调用","Prefetch DB and file reads; call the external API on demand"],["全部预取；只预取文件；都不预取","Prefetch all; files only; none"],"ok",null],
+[69,"CostWise Analytics","D6",["compaction 调用每月的成本","Monthly cost of compaction calls"],["每月 31,680 美元（4.8 万次 × 0.66 美元）","$31,680 a month (48k calls x $0.66)"],["25,920；5,760；37,440 美元","$25,920; $5,760; $37,440"],"ok",null],
+[70,"SpeedServe Delivery","D6",["三种路由策略对比 90% 质量 SLA","Three routing strategies against a 90% quality SLA"],["分类器路由：质量 91%，成本降低 60%","Classifier routing: 91% quality at 60% lower cost"],["始终用大模型；小模型加升级；先重训分类器","Always the big model; small model with escalation; retrain first"],"ok",null]];
+const SC=[
+["1–5","Autonomix Vehicles",["给维修技师用的车辆诊断平台；每天 15,000 次查询；4,200 token 的安全规程 system prompt。","Vehicle diagnostics for service technicians; 15,000 queries a day; 4,200-token safety system prompt."]],
+["6–8","GameVault Studios",["15 款游戏的玩家客服；每天 20 万次查询；新游上线时流量涨 10 倍。","Player support across 15 game titles; 200,000 queries a day; 10x spikes at launches."]],
+["9–10","FinVault Banking",["处理咨询、争议和产品推荐的银行助手；受监管，需保护客户数据。","Banking assistant for inquiries, disputes, recommendations; regulated, customer data protection."]],
+["11–12","GovServe Digital",["服务三个政府部门的市民平台，数据必须严格隔离。","Citizen services for three departments with strict data isolation."]],
+["13–14","BioSynth Laboratories",["检索公开 PubMed 文献和内部专有研究的科研助手。","Research assistant over public PubMed and proprietary internal research."]],
+["15–17","PropVault Realty",["5 万套出租房的物业 agent：维修、租约、检查。","Property management agents for 50,000 rental units: maintenance, leases, inspections."]],
+["18–20","TransitFlow Networks",["每天 10 万单配送的物流平台；实时改线；多 agent 调度。","Logistics for 100,000 daily deliveries; real-time rerouting; multi-agent dispatch."]],
+["21–23","CloudScape Infrastructure",["为 500 家企业客户管理 AWS、Azure、GCP 的云平台。","Cloud management for 500 enterprise customers across AWS, Azure and GCP."]],
+["24–26","WealthWise Advisors",["财富管理：组合分析、税务优化、退休规划；受监管。","Wealth management: portfolio analysis, tax optimization, retirement planning; regulated."]],
+["27–29","MedWatch Healthcare",["临床决策支持，每天 5 万次查询；药物相互作用工具；有审计义务。","Clinical decision support, 50,000 queries a day; drug-interaction tool; audit duties."]],
+["30–32","EduLearn Academy",["服务 50 万学生的 AI 辅导；免费和付费两级，有延迟 SLA。","AI tutoring for 500,000 students; free and premium tiers with latency SLAs."]],
+["33–34","ContentGuard Media",["每天审核 1,000 万条内容；500 毫秒内决定；平衡误报和漏报。","Moderation of 10M daily submissions; 500 ms decisions; balance of FP and FN."]],
+["35–37","LegalEdge Partners",["法律研究与合同分析；LLM judge 配专家标注。","Legal research and contract analysis; LLM judge with expert labels."]],
+["38–40","CustomerCare Solutions",["服务 200 家企业客户的客服平台；用 A/B 测试验证 prompt。","Support platform for 200 enterprise clients; A/B-tested prompts."]],
+["41–42","RecruitAI Talent",["简历筛选与岗位匹配；有公平性义务。","Resume screening and matching; fairness obligations."]],
+["43–45","SecureVault Financial",["欺诈检测、账户管理和投顾，可执行交易；有类似 SOX 的控制要求。","Fraud detection, accounts and advisory with trade execution; SOX-style controls."]],
+["46–48","DataForge Analytics",["多客户敏感数据上的 SQL 和看板 agent；通过 MCP 写文件。","SQL and dashboard agents over multi-client sensitive data; MCP file writes."]],
+["49–50","HealthLink Connect",["处理受 HIPAA 保护的 PHI 的远程医疗平台；处方 agent。","Telehealth with PHI under HIPAA; prescription agent."]],
+["51–53","FlightOps Aviation",["服务 50 家航空公司的运行平台；可用性要求严格；机组规则。","Flight operations for 50 airlines; strict uptime; crew rules."]],
+["54–56","RetailMax Commerce",["电商推荐和库存；大促流量涨 20 倍。","E-commerce recommendations and inventory; 20x sale spikes."]],
+["57","InsurePro Claims",["基于照片的理赔，每月 10 万单，常规理赔自动批准。","Photo-based claims, 100,000 a month, auto-approval of routine claims."]],
+["58–59, 64","DevStream Technologies",["做代码审查、测试和部署的 agent 集群；500 个团队；分区域发布。","Agent fleet for code review, tests, deployment; 500 teams; regional rollouts."]],
+["60–61","CodeAssist Enterprise",["覆盖 1,000 家客户的编码助手，有能力分级。","Coding assistant across 1,000 clients with capability tiers."]],
+["62–63","QAForge Testing",["跨开发、staging、生产环境的测试生成 agent 集群。","Test-generation agent fleet across dev, staging and production."]],
+["65–66, 69","CostWise Analytics",["成本预算严格的 BI 平台；缓存和批处理的经济账。","BI platform with strict cost budgets; caching and batch economics."]],
+["67–68, 70","SpeedServe Delivery",["路由延迟要求亚秒级的配送优化平台。","Delivery optimization with sub-second routing latency."]]];
+const DOM=[
+["D1 Agent 架构 / Agent architecture","17%",[["固定步骤用 workflow，开放决策用 agent；只有部分步骤需要判断时两者结合。","Fixed steps go to a workflow, open decisions to an agent; mix them when only some steps need judgment."],["协调者负责规划、分派和合并；专家 agent 只拿窄范围上下文，返回结构化结果。","A coordinator plans, delegates and merges; specialists get narrow context and hand back structured results."],["在步骤边界设 checkpoint，从最后一个成功步骤恢复，副作用要可安全重复。","Checkpoint at step boundaries, resume from the last good step, and make side effects safe to repeat."],["对话历史、任务状态和提取的事实分开存放，各自规定保留期、范围、权限和 PII 处理。","Keep conversation history, task state and extracted facts apart, each with retention, scope, access and PII rules."]],[["路径固定 → 不要加 supervisor 集群。","Fixed path → do not add a supervisor fleet."],["运行中断 → 从 checkpoint 恢复；存密钥引用，不存密钥本身。","Interrupted run → resume from the checkpoint; store secret references, not secrets."],["会话太长 → 压缩旧轮次，保留最近轮次和持久事实，状态可序列化。","Long session → compact old turns, keep recent turns and durable facts, keep state serializable."],["删除请求 → 在存储记忆的地方执行保留政策；软删除可能不合规。","Erasure request → enforce retention where memory lives; a soft delete may not comply."]],["P4 运维者顺序；删除场景用 P3。","P4 operator order; P3 for deletion."]],
+["D2 集成与可靠性 / Integration and reliability","20%",[["瞬时错误用有上限的退避加 jitter；遵守 retry-after；设单次和总体超时。","Bounded backoff with jitter for transient errors; honor retry-after; set per-request and overall timeouts."],["熔断器在关闭、打开、半开之间切换；只计基础设施故障，200 里的 refusal 不算。","Breaker cycles closed, open, half-open; it counts infrastructure failures, never a refusal inside a 200."],["检索流程：查询、embed、检索、rerank、生成；按语义切 chunk；按租户和文档版本过滤。","Retrieval runs query, embed, retrieve, rerank, generate; chunk by meaning; filter by tenant and document version."],["返回前把每个结论对应到原文段落；校验工具输入；生产 MCP 用限定范围的授权。","Tie each claim to a source passage before serving; validate tool inputs; scope authorization on production MCP."]],[["429 或过载 → 只重试瞬时错误；多加 key 不会提高组织限额。","429 or overload → retry transient errors only; extra keys do not raise the org limit."],["refusal → 在应用里处理；它不是故障。","Refusal → handle in the app; it is not an outage."],["文档不对 → 用确定性元数据过滤（租户、生效日期、已取代）；改查询措辞只影响排序。","Wrong document → deterministic metadata filters (tenant, effective date, supersession); wording only reranks."],["结论无依据 → 找出出问题的检索或 grounding 环节；更大的模型不是证据。","Unsupported claim → find the failing retrieval or grounding stage; a bigger model is not evidence."]],["P1 先分类再处理。","P1 classify before handling."]],
+["D3 可观测性 / Observability","12%",[["一个 trace id 贯穿认证、检索、模型和工具，并附在日志上。","One trace id through auth, retrieval, model and tools, attached to the logs."],["记录模型、prompt 版本、stop reason 和 token；按功能、团队和用户群分摊成本。","Record model, prompt version, stop reason and tokens; attribute cost to feature, team and segment."],["基础设施指标（可用性、延迟、错误）和行为指标（相关性、准确性、任务完成）并列，行为指标异步评估。","Infrastructure metrics (availability, latency, errors) beside behavior metrics (relevance, accuracy, task success) scored asynchronously."],["SLO 覆盖延迟、质量和成本；短窗口和长窗口告警区分尖峰和趋势。","SLOs cover latency, quality and cost; short and long alert windows separate spikes from trends."]],[["HTTP 成功 ≠ 任务成功 → 基础设施信号和质量信号配对看。","HTTP success ≠ task success → pair infra and quality signals."],["首个响应慢 → 把 TTFT 和总时间分开。","Slow first response → separate TTFT from total time."],["成本突增 → 先按功能或团队归因，再调优。","Cost spike → attribute by feature or team before tuning."],["缓慢退化 → 用更长窗口和群组对比；只在隐私限制内采集内容。","Slow regression → longer windows and cohort comparison; capture content only within privacy limits."]],["P5 找出解释数字的证据。","P5 find the evidence that explains the numbers."]],
+["D4 调试与事故 / Debugging and incidents","10%",[["分为基础设施、质量、安全、工具或 agent 故障；沿 trace 找到出问题的环节。","Classify as infrastructure, quality, safety, tool or agent; follow the trace to the stage at fault."],["在冻结的 golden set 上隔离变量：新 prompt 配旧模型，再旧 prompt 配新模型。","Isolate variables on a frozen golden set: new prompt with old model, then old prompt with new model."],["canary 与基线对比质量、延迟和错误；prompt 有版本，回滚要快。","Canary against a baseline on quality, latency and errors; versioned prompts and a fast rollback."],["评估、缓解、诊断、解决、复盘；把故障变成回归评测和监控。","Assess, mitigate, diagnose, resolve, postmortem; turn the failure into regression evals and monitors."]],[["多个改动同时上线 → 一次改一个变量做对照测试；时间线只是假设。","Several changes at once → controlled one-variable tests; a timeline is a hypothesis."],["judge 和系统都变了 → 先用人工标注重新校准 judge。","Judge and system both changed → recalibrate the judge on human labels first."],["质量下降但没报错 → 回滚；只看可用性不能当门禁。","Quality drop with no errors → roll back; availability alone is not a gate."],["正在造成安全伤害 → 先遏制，再做无责复盘。","Active safety harm → contain first, then a blameless root-cause review."]],["P1、P4、P5。","P1, P4, P5."]],
+["D5 评测 / Evaluation","12%",[["上线前用精选离线集，上线后抽样生产流量；shadow mode 测试但不返回结果。","Curated offline sets before release; sampled production traffic after; shadow mode tests without serving."],["judge 的评分标准要和人工标注对比；judge 或模型变了要重新校验。","Judge rubric checked against human labels; recheck when the judge or model changes."],["按主题、难度和用户群分层；保留罕见边缘案例。","Stratify by topic, difficulty and segment; keep rare edge cases."],["硬性安全门禁、需审批的质量门禁、提示性的预算警告；上线前写好回滚方案。","Hard safety gates, approval-based quality gates, advisory budget warnings; rollback written down before release."]],[["judge 分数高 → 先查校准；扣除偶然一致的指标比原始一致率更可信。","High judge score → check calibration; chance-corrected agreement beats raw agreement."],["结果不稳定 → 重复运行；低 temperature 不等于确定性。","Flaky result → repeat runs; low temperature is not determinism."],["平均分好看 → 逐层检查。","Good average → inspect each stratum."],["新版本 → 门禁加线上监控；用历史数据设阈值。","New release → gates plus live monitoring; set thresholds from history."]],["P2 先校准，再给门禁权力。","P2 calibrate before granting gate authority."]],
+["D6 成本与延迟 / Cost and latency","8%",[["静态指令和示例放前面；缓存断点放在稳定内容之后。","Static instructions and examples first; cache breakpoint after the stable part."],["可以等的评测、分析和批量任务交给 batch。","Batch evaluations, analytics and bulk work when delay is fine."],["简单任务用便宜模型，需要能力时升级；缺证据要补数据，不是换大模型。","Cheap model for simple work, escalate for capability; missing evidence needs data, not size."],["prompt 处理决定 TTFT，输出长度决定生成时间；独立调用并行，精简上下文。","Prompt processing drives TTFT, output length drives generation time; parallelize independent calls, trim context."]],[["命中率低 → 查前缀里有没有时间戳、随机 id、示例顺序变化或动态数据。","Low hit rate → look for timestamps, random ids, reordered examples or dynamic data in the prefix."],["有截止时间 → 用实时，不用 batch。","Deadline-bound → real-time, not batch."],["streaming → 感觉更快，总工作量不变；控制输出长度。","Streaming → faster feel, same total work; cap output length."],["估算节省 → 按当前价格分别计算写入、读取、输入、输出和路由。","Savings estimate → price writes, reads, input, output and routing at current rates."]],["P5 和 P1。","P5 and P1."]],
+["D7 护栏与安全 / Guardrails and security","11%",[["输入检查、信任边界、工具授权、输出校验多层叠加，每层都要能独立起作用。","Layer input checks, trust boundaries, tool authorization and output validation; each must stand alone."],["不可逆操作用代码强制授权；分类器不能是唯一边界。","Code-enforced authorization for irreversible actions; a classifier is never the only boundary."],["按用户、会话和操作给最小权限；校验参数；审计敏感调用。","Least privilege per user, session and operation; validate parameters; audit sensitive calls."],["换成短期、限定 audience 的凭据；不要转发宽权限的用户 token。","Exchange tokens for short-lived, audience-bound credentials; never forward broad user tokens."]],[["检索内容里出现指令 → 当数据处理。","Instruction found in retrieved content → treat as data."],["破坏性操作 → 强制审批，不是\"小心点\"的 prompt。","Destructive action → enforced approval, not a careful-prompt."],["重放风险 → 限定 audience，缩短有效期。","Replay risk → audience restriction and short lifetime."],["结构化输出 → 校验 schema 和允许的值；格式检查不等于授权。","Structured output → validate schema and allowed values; format checks are not authorization."]],["P3 模型之外的控制。","P3 control outside the model."]],
+["D8 集群运维 / Fleet operations","10%",[["统一管理模型、工具、预算、安全和数据处理策略。","Central policy for models, tools, budgets, safety and data handling."],["拆分任务，隔离每个 agent 的工作，规划合并；用集群遥测找共性故障。","Decompose, isolate each agent's work, plan merges; use fleet telemetry to find shared failures."],["AI 代码审查先在 shadow mode 下与人工审查校准；保留人工监督和明确标准。","Calibrate AI review against humans in shadow mode; keep human oversight and a clear bar."],["先试点再推广；模型、prompt、SDK 都有版本；每个阶段都能回滚。","Pilot before broad rollout; version models, prompts and SDKs; rollback at every stage."]],[["安全门禁 → 不可绕过；质量例外需审批、理由和到期日。","Safety gate → never overridable; quality exceptions need approval, reason and expiry."],["agent 写的代码 → 合并前验证；限制 agent 的范围。","Agent-written code → verify before merge; limit the agent's scope."],["集群迁移 → 试点、对比、保留回退。","Fleet migration → pilot, compare, keep revert."],["无人值守运行 → checkpoint、失败通知、超出权限就升级给人。","Unattended run → checkpoint, notify on failure, escalate beyond its authority."]],["P2 和 P3。","P2 and P3."]]];
+const REP=[
+[["Tomar（LinkedIn），14 个 AWS + 5 个 Claude 证书","Tomar (LinkedIn), 14 AWS + 5 Claude certs"],"1000",["未说明","Not stated"],["未说明","Not stated"],["未说明","Not stated"],"https://www.linkedin.com/posts/nirmaltomar_claude-certified-developer-professional-ugcPost-7533788432527982592-_n6X/"],
+[["Udemy 题包作者","Udemy pack author"],"950",["未说明","Not stated"],["未说明","Not stated"],["未说明","Not stated"],"https://www.udemy.com/course/claude-certified-developer-professional-practice-exam-pack/"],
+[["zenn.dev（acntechjp）","zenn.dev (acntechjp)"],"955",["约 2 小时；做了一套 AI 出的模拟题","About 2 hours; one AI-written mock"],["五门中第二难，仅次于 CCAR-F","2nd hardest of 5, after CCAR-F"],["未说明","Not stated"],"https://zenn.dev/acntechjp/articles/bc0074cde66605"],
+[["blog.usize-tech.com","blog.usize-tech.com"],"823",["系列前几篇的积累","Earlier study for the series"],["第二难；当成设计评审来做会容易些","2nd hardest; easier as a design review"],["紧","Tight"],"https://blog.usize-tech.com/claude-ccdv-p-exam-review/"],
+[["qiita（tomokoro）","qiita (tomokoro)"],"800+",["没准备；有云和运维背景","None; cloud and ops background"],["题目好；没有实战经验会难","Good items; hard without hands-on"],["几乎用完 120 分钟","Nearly all 120 min"],"https://qiita.com/tomokoro/items/bc9173741761a42fd1c3"],
+[["NRI atlax 博客，100+ 证书","NRI atlax blog, 100+ certs"],["未说明","Not stated"],["文档、Academy、AI 出题、分析错误选项","Docs, Academy, AI items, wrong-option review"],["难于 CCAR-P、CCDV-F、CCAO-F；远易于 CCAR-F","Above CCAR-P, CCDV-F, CCAO-F; far below CCAR-F"],["非常紧","Very short"],"https://atlaxblogs.nri.co.jp/entry/20261130"],
+[["nasuvit_z（X）","nasuvit_z (X)"],["通过","Pass"],["官方备考课程 3 遍，AI 出题 3 遍","Official prep course 3x, AI items 3x"],["相当难；与 CCAR-F 差不多","Quite difficult; about CCAR-F"],["未说明","Not stated"],"https://x.com/nasuvit_z/status/2125197906370314279"]];
+const SRC=[[["Tomar 的 LinkedIn 帖子","Tomar LinkedIn post"],"https://www.linkedin.com/posts/nirmaltomar_claude-certified-developer-professional-ugcPost-7533788432527982592-_n6X/"],[["Prompt caching 文档","Prompt caching docs"],"https://platform.claude.com/docs/en/build-with-claude/prompt-caching"],[["zenn.dev：发布次日通过 CCDV-P","zenn.dev: CCDV-P passed the day after release"],"https://zenn.dev/acntechjp/articles/bc0074cde66605"],[["usize-tech：CCDV-P 经验，823 分","usize-tech: CCDV-P review, 823"],"https://blog.usize-tech.com/claude-ccdv-p-exam-review/"],[["qiita：CCDV-P 考试经验","qiita: CCDV-P exam experience"],"https://qiita.com/tomokoro/items/bc9173741761a42fd1c3"],[["NRI atlax 博客：五个 Claude 认证全部通过","NRI atlax blog: all five Claude certifications"],"https://atlaxblogs.nri.co.jp/entry/20261130"],[["nasuvit_z 在 X 上的帖子","nasuvit_z on X"],"https://x.com/nasuvit_z/status/2125197906370314279"],[["Prlić CCDV-P 速查表（非官方）","Prlić CCDV-P cheat sheet (unofficial)"],"https://prlic.io/assets/downloads/ccdv-p-cheat-sheet.pdf"],[["Udemy CCDV-P 练习题包","Udemy CCDV-P practice pack"],"https://www.udemy.com/course/claude-certified-developer-professional-practice-exam-pack/"],[["timolabs CCDV-P 考试信息","timolabs CCDV-P facts"],"https://www.timolabs.dev/certifications/developer-professional"],[["官方 CCDV-P 考试指南（第 7 节样题）","Official CCDV-P exam guide (Section 7 samples)"],"https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794947325/Claude_Certified_Developer-Professional_Exam_Guide.pdf"]];
+const L={
+postsays:[["Nirmal Singh Tomar（首席 AI 架构师；简介列出 14 个 AWS 证书和 5 个 Claude 证书；曾在 AWS、Infosys 任职）称 CCDV-P 考了 1000/1000，每个领域都满分。指南封面写的考试日期是 2026 年 11 月 26 日（周四）。","Nirmal Singh Tomar (Principal AI Architect; headline lists 14 AWS and 5 Claude certifications; ex-AWS, ex-Infosys) reports passing CCDV-P with 1000/1000, full marks in every domain. The guide's cover dates the result Thursday 26 November 2026."],["很多人找他要笔记，他就整理成了\"CCDV-P Field Guide\"：8 个领域的复习笔记和取舍框架、70 道原创练习题、解释每个选项的答案。","After many requests for notes, he packaged his material as a \"CCDV-P Field Guide\": revision notes and trade-off frameworks for all eight domains, 70 original practice items, and an answer key that explains every option."],["技巧 1：考题挂在大约 10 到 15 个高层场景下。","Tip 1: the exam's items hang off roughly 10 to 15 high-level scenarios."],["技巧 2：很多题只看题干末尾的问题就能答，不必重读整个场景，可以节省 120 分钟里的时间。","Tip 2: many items can be answered from the question line alone, without rereading the whole scenario, which saves time in the 120 minutes."],["免责声明：基于公开考纲的独立资料，与 Anthropic 无关，不含真实考题。","Disclaimer: independent material built on the public blueprint, not affiliated with Anthropic, not taken from live exam content."]],
+postobs:[["2026-12-02 美东时间约 11:45 抓取，发帖后约 9 小时：175 个回应，34 条评论，15 次转发。","Captured 2026-12-02 about 11:45 ET, roughly 9 hours after posting: 175 reactions, 34 comments, 15 reposts."],["评论多是祝贺。有读者赞赏对正确和错误选项都有解释；作者回复说，理解干扰项为什么会在生产中失败，和知道正确模式同样重要。","Comments were mostly congratulations. One reader valued the explanations for both right and wrong options; the author replied that knowing why distractors fail in production matters as much as knowing the right pattern."],["两条技巧都与独立报告一致：日本考生描述场景固定在左侧、右侧有多道题，而且时间很紧（见\"考生反馈\"）。","Both tips agree with independent reports: Japanese candidates describe a shared scenario pinned on the left with several questions on the right, and heavy time pressure (see Candidate reports)."],["附件文档是 55 页，不是 60 页。本地保存在 SUPP-tomar-fieldguide\\source\\CCDVP-Field-Guide-Tomar.pdf，每页图片在 pages\\。","The attached document is 55 pages, not 60. Saved locally as SUPP-tomar-fieldguide\\source\\CCDVP-Field-Guide-Tomar.pdf, with page images in pages\\."]],
+cues:[["正确选项的平均长度是选项平均长度的 1.56 倍。","Keyed options average 1.56 times the mean option length."],["我们自己的 230 题题库也有这个倾向：83% 的单选题正确答案是最长选项（1.15 倍）；63 道双选题中有 37 道的两个正确答案正好是最长的两个（随机为 17%）。","Our own 230-item bank leans the same way: 83% of single-answer keys are the longest option (1.15x mean length), and in 37 of 63 select-2 items the two correct options are the two longest (chance 17%)."],["官方 3 道样题的选项长度均衡，所以这个线索在真考里没用。","The three official samples have balanced option lengths, so this cue will not help on the real exam."]],
+facts:[["缓存最小长度：指南当作统一的 1,024 token。当前文档：5.x 模型（Opus 5.5、Sonnet 5.5、Haiku 5.5、Fable 和 Mythos 5.x）为 512；Sonnet 5 和部分 4.x 模型为 1,024；Opus 4.7 为 2,048；Opus 4.5、4.6 和 Haiku 4.5 为 4,096。","Cache minimum: the guide treats 1,024 tokens as universal. Current docs list 512 for the 5.x models (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable and Mythos 5.x), 1,024 for Sonnet 5 and several 4.x models, 2,048 for Opus 4.7, and 4,096 for Opus 4.5 and 4.6 and Haiku 4.5."],["缓存读取价格：指南说读取打一折。旧模型是 0.1x；Opus 5.5 和 Sonnet 5.5 是 0.05x，Fable 或 Mythos 5.1 到 5.2 是 0.025x。写入：5 分钟 TTL 为 1.25x，1 小时为 2x。","Cache read price: the guide says reads are 90% off. That holds at 0.1x for older models; Opus 5.5 and Sonnet 5.5 read at 0.05x and Fable or Mythos 5.1 to 5.2 at 0.025x. Writes: 1.25x for the 5-minute TTL, 2x for 1 hour."],["缓存范围：按组织隔离，第一方 API 上还按工作区隔离。与客户自己的客户端实例无关。","Cache scope: caches are isolated by organization, and also by workspace on the first-party API. Nothing ties them to a customer's client instances."],["refusal：以正常响应返回，stop_reason 为 refusal；指南在 Q3 里处理正确。","Refusal: arrives as a normal response with stop_reason refusal, which the guide handles correctly (Q3)."]],
+wrong:[["Q1：把缓存失效归因于流量分散到多个实例。缓存按组织或工作区隔离，约每分钟 10 次请求会让 5 分钟 TTL 持续刷新。94% 的调用都在写缓存，更可能是断点之前有随请求变化的值。","Q1: blames cold caches on traffic spread over instances. Scope is org or workspace, and about 10 requests per minute keeps a 5-minute TTL warm because each hit refreshes it. With writes on 94% of calls, a per-request value before the breakpoint is the better diagnosis."],["Q60：标准答案是\"360 毫秒\"。它自己的计算得出 375 毫秒，没有对应选项；而且中位数的加权平均不是 p50。","Q60: keyed '360 ms'. The guide's own worked math gives 375 ms, which matches no option, and a weighted mean of medians is not a p50."],["Q66：标准答案是\"维持当前前缀\"。按它自己的数字，扩大后每天省约 248 美元，现在约 161 美元，额外写入每天只要几美分，所以应该扩大。","Q66: keyed 'keep the current prefix'. With its own numbers, the larger prefix saves about $248 a day against about $161 today, and the extra writes cost cents a day, so expanding wins."]],
+arg:[["Q11 对比 Q6：Q6 选共享索引加元数据预过滤；Q11 选物理隔离的索引，并称其为唯一保证。两者在各自情境下都可能对，但绝对化措辞是干扰项的风格。","Q11 vs Q6: Q6 keys a shared index with a metadata pre-filter; Q11 keys physically separate indexes and calls them the only guarantee. Both can be right in context, but absolute wording is a distractor style."],["Q13：部分依赖对模型的指示；指南自己第一部分的规则（已取代过滤）是更强的控制。","Q13: partly relies on instructing the model; the guide's own Part 1 rule (supersession filters) is the stronger control."],["Q46：标准答案选 SQL 校验而不是只读连接。最小权限的数据库角色能直接去掉 DDL；真考更可能选去掉能力的控制。","Q46: SQL validation is keyed over a read-only connection. A least-privilege database role removes DDL outright; expect the real exam to favor the control that removes the capability."],["Q61、Q62、Q63：根因建立在题干没有证明的假设上。","Q61, Q62, Q63: root causes rest on assumptions the stems do not establish."]],
+consensus:[["CCDV-P 在五门 Claude 考试中排第二难：低于 CCAR-F，高于 CCAR-P、CCDV-F 和 CCAO-F。","CCDV-P ranks second hardest of the five Claude exams, below CCAR-F and above CCAR-P, CCDV-F and CCAO-F."],["时间紧是最常见的反馈：120 分钟 70 题，每题约 1 分 43 秒。","Time pressure is the most repeated complaint: 70 items in 120 minutes is about 1 minute 43 seconds each."],["考的是运维判断，不是记参数：模型之外的确定性控制、judge 校准后才能做门禁、先分类故障再处理、先缓解再找根因。","Items reward operator judgment over memorized parameters: deterministic controls outside the model, calibrating a judge before it gates, classifying a failure before handling it, mitigating before root cause."],["题目的问法决定答案：同一场景下\"先查什么\"和\"怎样防止再发\"答案不同。","The question line changes the answer: 'check first' and 'prevent recurrence' on the same scenario have different keys."],["生产运维的实战经验被认为是最大优势。","Hands-on production operations experience is named as the biggest advantage."]],
+evid:[["诊断错题集中在：P5（凭最近一次改动而不是证据下结论）、P2（先校准 judge）、D5 两道、D3.2 告警、D6.2 双选题少选、D1.4 上下文。","Diagnostic misses cluster on P5 (latest change over evidence), P2 (calibrate the judge first), D5 twice, D3.2 alerting, D6.2 under-selecting on a select-2 item, and D1.4 context."],["之后：20 次作答，14 道不同的题，100%，平均 76 秒。其中 6 次是重答。","Since then: 20 attempts, 14 distinct items, 100%, average 76 seconds. Six attempts were repeats."],["知识图谱：solid 23，weak 17，untested 20。诊断之后没有任何状态因做题而改变。","Knowledge map: 23 solid, 17 weak, 20 untested. No status has changed from practice since the diagnostic."],["精力主要花在制作材料上（8 本领域教材、10 本 FDE 书、导图、quest 应用）。这扩大了覆盖面，但没有测出正确率。","Effort went mostly into building materials (8 domain textbooks, 10 FDE books, maps, the quest app). That widened coverage but did not measure accuracy."]],
+plan:[["第 1 天：修正题库的长度线索，然后用没见过的题做一次 70 题限时模拟考。","Day 1: fix the length cue in our bank, then a 70-item timed mock on unseen items."],["第 2 到 3 天：只练模拟考中低于 75% 的目标，加上 D3.2、D5.1、D5.3、D6.2；每天 20 题，每题 100 秒。","Days 2–3: drill only objectives under 75% on the mock, plus D3.2, D5.1, D5.3, D6.2; 20 items a day at 100 seconds each."],["第 4 天：限时做 Tomar 的 70 题，先答再看解析。这套题比真考容易，低于 85% 就是警报。","Day 4: Tomar's 70 as a timed run, answered before reading explanations. Under 85% is a red flag because this set is easier than the exam."],["第 5 天：换一套题再做一次限时模拟考。","Day 5: a second timed mock from a different item set."],["预约条件：去掉长度线索的模拟考达到 80% 以上，且 D3、D5 各自达到 75% 以上。","Book when a de-cued mock reaches 80% or more and D3 and D5 each reach 75% or more."]]};
+for(const id in L){const el=document.getElementById(id);if(el)el.innerHTML=li(L[id]);}
+const PG=[["1",["封面","Cover"],["成绩卡：1000/1000，及格线 720，8 个领域，70 题，声称 26 个场景。","Score card: 1000/1000, pass mark 720, 8 domains, 70 items, 26 scenarios claimed."]],["2",["前言","Front matter"],["目录；四步法（复习、一次性做完 120 分钟测试、按 72% 自评、读每一条解析）；考纲权重和大致题数。","Contents; a four-step method (revise, test in one 120-minute sitting, mark against 72%, read every explanation); blueprint weights with approximate item counts."]],["3–6",["第一部分 · 复习笔记","Part 1 · Revision notes"],["每个领域：4 个核心模式和 4 个场景决策。摘要见下文。","Per domain: four core patterns and four scenario decisions. Digest below."]],["7–31",["第二部分 · 练习题","Part 2 · Practice test"],["70 道单选题，分在 29 个场景标题下（27 家公司，两家重复）。场景只印一次，之后每题注明场景名。","70 single-answer items under 29 scenario headers (27 distinct companies; two reused). Scenario printed once, then named on each item."]],["32–55",["第三部分 · 答案","Part 3 · Answer key"],["先给速查答案，再逐题给出正确选项、理由，以及每个错误选项一句话。","Quick key, then per item: the keyed option, why it is right, and one line on each wrong option."]]];
+document.querySelector('#pagetab tbody').innerHTML=PG.map(r=>`<tr><td class="n">${r[0]}</td><td>${bi(r[1])}</td><td>${bi(r[2])}</td></tr>`).join('');
+const flawed=new Set(IT.filter(r=>r[6]==='flawed').map(r=>r[0]));
+document.getElementById('strip').innerHTML=KEY.map((k,i)=>`<a href="#i${i+1}" class="cell ${flawed.has(i+1)?'f':k==='B'?'b':''}" title="Q${i+1}: ${k}">${k}</a>`).join('');
+const BP={D1:12,D2:14,D3:8,D4:7,D5:8,D6:6,D7:8,D8:7};const cnt={};IT.forEach(r=>cnt[r[2]]=(cnt[r[2]]||0)+1);
+document.getElementById('dombars').innerHTML=Object.keys(BP).map(d=>`<div class="bar"><span>${d} (${BP[d]})</span><i style="width:${(cnt[d]||0)/14*100}%"></i><span>${cnt[d]||0}</span></div>`).join('');
+document.getElementById('domcards').innerHTML=DOM.map(d=>`<div class="card"><h3>${esc(d[0])} · ${d[1]}</h3><b>核心模式 / Core patterns</b><ul>${li(d[2])}</ul><b>场景决策 / Scenario decisions</b><ul>${li(d[3])}</ul><p class="small">我们的答题模式 / Our patterns: ${esc(d[4][0])} ${esc(d[4][1])}</p></div>`).join('');
+document.querySelector('#scentab tbody').innerHTML=SC.map(s=>`<tr><td class="n">${esc(s[0])}</td><td>${esc(s[1])}</td><td>${bi(s[2])}</td></tr>`).join('');
+const cellv=v=>Array.isArray(v)?bi(v):esc(v);
+document.getElementById('reptab').innerHTML=REP.map(r=>`<tr><td><a href="${esc(r[5])}">${bi(r[0])}</a></td><td class="n">${cellv(r[1])}</td><td>${bi(r[2])}</td><td>${bi(r[3])}</td><td>${bi(r[4])}</td></tr>`).join('');
+document.getElementById('srclist').innerHTML=SRC.map(s=>`<li><a href="${esc(s[1])}">${bi(s[0])}</a></li>`).join('');
+const VL={ok:'成立 ok',debatable:'有争议 debatable',flawed:'答案错误 flawed'};
+let fd='All',fv='All';const tb=document.querySelector('#itab tbody'),q=document.getElementById('q');
+const mk=(el,vals,lab,set)=>{el.innerHTML=vals.map(v=>`<button type="button" aria-pressed="${v==='All'}" data-v="${v}">${lab(v)}</button>`).join('');el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset.v);render();});};
+mk(document.getElementById('fdom'),['All','D1','D2','D3','D4','D5','D6','D7','D8'],v=>v==='All'?'全部 All':v,v=>fd=v);
+mk(document.getElementById('fver'),['All','ok','debatable','flawed'],v=>v==='All'?'全部 All':VL[v],v=>fv=v);
+function render(){const s=q.value.trim().toLowerCase();const rows=IT.filter(r=>(fd==='All'||r[2]===fd)&&(fv==='All'||r[6]===fv)&&(!s||JSON.stringify(r).toLowerCase().includes(s)));
+tb.innerHTML=rows.map(r=>`<tr id="i${r[0]}"><td class="n">Q${r[0]} · ${KEY[r[0]-1]}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${bi(r[3])}</td><td>${bi(r[4])}</td><td>${bi(r[5])}</td><td><span class="tag v-${r[6]}">${VL[r[6]]}</span>${r[7]?bi(r[7]):''}</td></tr>`).join('');
+document.getElementById('count').textContent=`显示 ${rows.length} / 70 题 · ${rows.length} of 70 items shown`;}
+q.addEventListener('input',render);render();
+}
+</script>
+</body></html>
