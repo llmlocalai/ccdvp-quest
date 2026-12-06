@@ -1,4 +1,4 @@
-import BankClient from '@/components/BankClient';
-import { allQuestions } from '@/lib/content';
-export const metadata = { title: 'Question Bank · CCDV-P Quest' };
-export default function Page() { return <BankClient items={allQuestions()} />; }
+import { CaseBank } from '@/components/CaseClient';
+import { caseBank } from '@/lib/cases';
+export const metadata = { title: 'Case Bank · CCDV-P Quest' };
+export default function Page() { return <CaseBank bank={caseBank()} />; }
