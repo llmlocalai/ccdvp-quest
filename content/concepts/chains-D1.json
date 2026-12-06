@@ -35,9 +35,9 @@
   "D1.1.d": {
     "plain": ["Put a human approval in front of any irreversible or high-impact step, and enforce it in the harness, not in the prompt.", "在任何不可逆或高影响的步骤前加入人工审批，并在 harness 中强制，而不是写在 prompt 里。"],
     "chain": [
-      ["You see an agent that drafts valuations and can also post them, with a prompt line saying to wait for approval.", "你看到一个 agent 既能起草估值，也能直接过账，prompt 里写着要等审批。"],
+      ["You see an agent that drafts journal entrys and can also post them, with a prompt line saying to wait for approval.", "你看到一个 agent 既能起草日记账分录，也能直接过账，prompt 里写着要等审批。"],
       ["The model may skip an instruction if a document or a long session nudges it. The harness controls whether the posting tool runs at all.", "如果某份文档或长时间会话引导了模型，它可能跳过指令。而 harness 决定过账工具是否真的执行。"],
-      ["A posted valuation becomes part of the official record. Undoing it takes a correcting entry and an explanation.", "已过账的估值会成为正式记录的一部分。撤销它需要冲正分录和说明。"],
+      ["A posted journal entry becomes part of the official record. Undoing it takes a correcting entry and an explanation.", "已过账的日记账分录会成为正式记录的一部分。撤销它需要冲正分录和说明。"],
       ["Make the harness pause before the posting tool, show the human the exact payload, and run only after an explicit approval.", "让 harness 在过账工具前暂停，向人展示确切的载荷，只有明确批准后才执行。"],
       ["Trap: a prompt instruction to ask for approval. Instructions are not an enforceable boundary.", "陷阱：在 prompt 里写“请先征求批准”。指令不是可强制的边界。"]
     ],
@@ -46,7 +46,7 @@
   "D1.1.e": {
     "plain": ["An investigation loop works leads from a shared case file: subagents gather evidence, code does the math, a skeptic challenges, and humans decide at gates.", "调查循环围绕一个共享的案卷工作：子 agent 收集证据，代码做计算，怀疑者提出反驳，人在关口做决定。"],
     "chain": [
-      ["You see an agent asked to find every cost line tied to CVN 79 across a large GL, producing confident totals that do not reconcile.", "你看到一个 agent 被要求在庞大的总账中找出与 CVN 79 相关的每条成本行，给出自信却对不上账的总额。"],
+      ["You see an agent asked to find every cost line tied to OpenLedger across a large GL, producing confident totals that do not reconcile.", "你看到一个 agent 被要求在庞大的总账中找出与 OpenLedger 相关的每条成本行，给出自信却对不上账的总额。"],
       ["A single agent mixes searching, judging, and summing in one context. An investigation loop separates them: a persistent case file holds leads; subagents trace; deterministic tools query and sum; a skeptic tries to refute; people decide at gates; the loop stops on saturation or budget.", "单个 agent 在同一上下文里混合了搜索、判断和求和。调查循环把它们分开：持久的案卷保存线索；子 agent 追踪；确定性工具查询和求和；怀疑者试图反驳；人在关口做决定；循环在饱和或预算用尽时停止。"],
       ["When the model does the arithmetic or accepts one weak signal, small errors compound into a wrong total that looks authoritative.", "当模型自己做算术或只凭一个弱信号就采纳时，小错误会累积成一个看似权威的错误总额。"],
       ["Require two signals per lead, keep obligations, invoices, and disbursements separate, compute with code, never write inferences back to the source, and compare only same-basis numbers.", "每条线索要求两个信号，把承付、发票、付款分开，用代码计算，推断值绝不写回源数据，只比较同口径的数字。"],
@@ -57,13 +57,13 @@
   "D1.1.f": {
     "plain": ["A generic investigation engine attaches evidence to identifiers and lets labels spread across linked records. A new case needs a registry file, not new code.", "通用调查引擎把证据挂在标识符上，让标签沿关联记录传播。新案件只需要一个登记文件，不需要新代码。"],
     "chain": [
-      ["You see a team rewriting the investigation logic for each new weapon system.", "你看到一个团队为每个新武器系统重写调查逻辑。"],
+      ["You see a team rewriting the investigation logic for each new weapon system.", "你看到一个团队为每个新公司间转账重写调查逻辑。"],
       ["The engine treats document numbers, contract numbers, and line items as identifiers. Evidence attaches to identifier values, labels propagate through lineage, and the engine learns which identifiers are shared by many programs. Humans answer the highest-dollar ambiguous questions.", "引擎把文件号、合同号和行项目当作标识符。证据挂在标识符的值上，标签沿数据血缘传播，引擎学会识别哪些标识符被多个项目共用。人来回答金额最大的模糊问题。"],
       ["Hard-coded rules from one sample break on the next program, and a shared code wrongly anchors unrelated lines.", "从一个样本硬编码的规则在下一个项目上就会失效，共享代码还会错误地把无关的行锚定进来。"],
       ["Drive the engine with an identifier registry, resolve collisions on shared codes, use four-eyes review on human answers, and do not treat closed status as assurance.", "用标识符登记文件驱动引擎，消解共享代码上的冲突，对人工回答采用双人复核，不要把“已关闭”状态当成保证。"],
-      ["Trap: hard-code 'BLI only with BSN' as a universal rule, or trust a document anchor on a code that many programs share.", "陷阱：把“BLI 只与 BSN 一起用”硬编码为通用规则，或者信任一个许多项目共用代码上的文档锚点。"]
+      ["Trap: hard-code 'line item only with contract ID' as a universal rule, or trust a document anchor on a code that many programs share.", "陷阱：把“line item 只与 contract ID 一起用”硬编码为通用规则，或者信任一个许多项目共用代码上的文档锚点。"]
     ],
-    "analogy": ["Like building a reusable data lineage service on Advana instead of a one-off reconciliation spreadsheet per program.", "就像在 Advana 上建一个可复用的数据血缘服务，而不是为每个项目做一次性的对账表格。"]
+    "analogy": ["Like building a reusable data lineage service on the data platform instead of a one-off reconciliation spreadsheet per program.", "就像在数据平台上建一个可复用的数据血缘服务，而不是为每个项目做一次性的对账表格。"]
   },
   "D1.2.a": {
     "plain": ["Save a checkpoint after every side effect and send an idempotency key with it, so a restart neither repeats nor loses work.", "每个副作用之后保存一个 checkpoint，并附带幂等键，这样重启既不会重复也不会丢失工作。"],

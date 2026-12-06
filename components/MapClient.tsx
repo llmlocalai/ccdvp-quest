@@ -25,7 +25,7 @@ export default function MapClient({ idx }: { idx: IdxRow[] }) {
   return (
     <div>
       <div className="kicker">CAMPAIGN · 战役地图</div>
-      <h1 style={{ margin: '6px 0 4px' }}>The Shipyard</h1>
+      <h1 style={{ margin: '6px 0 4px' }}>The Operations Floor</h1>
       <p className="dim" style={{ marginTop: 0 }}>Eight work zones, one per exam domain. Ring size is exam weight. Fill shows your mastery. Red flags mark High-priority domains from your diagnostic. · 八个作业区对应八个领域；圆环大小代表权重，填充代表掌握度。</p>
 
       <div className="panel corners scan" style={{ padding: 0, overflow: 'hidden' }}>

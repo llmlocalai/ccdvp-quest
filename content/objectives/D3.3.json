@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "8,400 failures, one cause",
       "body": [
-        "The CVN 79 agent processed about 400,000 contract lines last week. 2.1% failed recon_checker validation. The on-call engineer opens 20 failed traces and finds 20 different-looking problems: a long narrative here, an odd contract number there, a slow tool call, a short answer. Each trace has a plausible local explanation. None of them generalizes.",
+        "The OpenLedger agent processed about 400,000 contract lines last week. 2.1% failed recon_checker validation. The on-call engineer opens 20 failed traces and finds 20 different-looking problems: a long narrative here, an odd contract number there, a slow tool call, a short answer. Each trace has a plausible local explanation. None of them generalizes.",
         "Then she groups all failures by prompt version, model, tenant, tool, and input type, and compares failure rates per group. Every dimension is flat except one: lines whose source system is the legacy feeder fail at 19%, while all other sources fail at 0.4%. The legacy feeder sends amounts as text with commas. One cause, hiding in 8,400 traces that each looked unique.",
         "That is failure-cohort analysis. It finds systemic issues that are invisible in any single trace."
       ],
-      "zh": "上周 CVN 79 处理了约 40 万行，2.1% 未通过 recon_checker。值班工程师打开 20 条失败 trace，看到 20 种看似不同的问题，每个都有局部解释，但都无法推广。她把所有失败按 prompt 版本、模型、租户、工具、输入类型分组比较失败率：只有一个维度跳变，来自旧前端系统的行失败率 19%，其他来源 0.4%。旧系统把金额作为带逗号的文本发送。一个原因藏在 8400 条看似各不相同的 trace 里，这就是失败群组分析。"
+      "zh": "上周 OpenLedger 处理了约 40 万行，2.1% 未通过 recon_checker。值班工程师打开 20 条失败 trace，看到 20 种看似不同的问题，每个都有局部解释，但都无法推广。她把所有失败按 prompt 版本、模型、租户、工具、输入类型分组比较失败率：只有一个维度跳变，来自旧前端系统的行失败率 19%，其他来源 0.4%。旧系统把金额作为带逗号的文本发送。一个原因藏在 8400 条看似各不相同的 trace 里，这就是失败群组分析。"
     },
     {
       "id": "background",
@@ -71,12 +71,12 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "Every CVN 79 span carries tenant, prompt version, model, tool version, and `source_system` (the feeder that produced the line). Tail-based sampling keeps all failed and refused runs and 5% of normal runs, stratified by tenant. A weekly cohort report ranks dimensions by how far their worst value sits above baseline.",
-        "In the story the report shows `source_system=legacy_feeder` at 19% against a 0.4% baseline, accounting for 94% of failures. Reading ten failures and ten successes from that cohort shows the commas in the amount text. The fix goes into the `get_cost_lines` tool contract, a regression case goes into the eval suite, and a monitor on failure rate per source system is added."
+        "Every OpenLedger span carries tenant, prompt version, model, tool version, and `source_system` (the feeder that produced the line). Tail-based sampling keeps all failed and refused runs and 5% of normal runs, stratified by tenant. A weekly cohort report ranks dimensions by how far their worst value sits above baseline.",
+        "In the story the report shows `source_system=legacy_feeder` at 19% against a 0.4% baseline, accounting for 94% of failures. Reading ten failures and ten successes from that cohort shows the commas in the amount text. The fix goes into the `get_ledger_lines` tool contract, a regression case goes into the eval suite, and a monitor on failure rate per source system is added."
       ],
-      "zh": "CVN 79 的每个 span 都带租户、prompt 版本、模型、工具版本和 source_system。尾部采样保留所有失败和拒绝的运行，加上按租户分层的 5% 正常运行。每周群组报告按最差取值高出基线的程度给维度排序。故事中 legacy_feeder 失败率 19%，基线 0.4%，占全部失败的 94%。在该群组内对比 10 条失败和 10 条成功，就看到了金额文本里的逗号。修复放进 get_cost_lines 的工具契约，并补回归用例和按来源系统的失败率监控。"
+      "zh": "OpenLedger 的每个 span 都带租户、prompt 版本、模型、工具版本和 source_system。尾部采样保留所有失败和拒绝的运行，加上按租户分层的 5% 正常运行。每周群组报告按最差取值高出基线的程度给维度排序。故事中 legacy_feeder 失败率 19%，基线 0.4%，占全部失败的 94%。在该群组内对比 10 条失败和 10 条成功，就看到了金额文本里的逗号。修复放进 get_ledger_lines 的工具契约，并补回归用例和按来源系统的失败率监控。"
     },
     {
       "id": "exam",
@@ -408,7 +408,7 @@
     ]
   },
   "narration": [
-    "Last week the CVN 79 agent processed four hundred thousand contract lines. Two point one percent failed validation.",
+    "Last week the OpenLedger agent processed four hundred thousand contract lines. Two point one percent failed validation.",
     "The engineer opens twenty failed traces and finds twenty different stories. A long narrative. An odd contract number. A slow tool call.",
     "Each story is plausible. None of them generalizes.",
     "So she stops reading traces and starts grouping them.",
@@ -427,7 +427,7 @@
     "On the exam, this is pattern P five. Find the evidence that explains the numbers. A recent change or a scary log line is only a hypothesis until it matches the count."
   ],
   "narrationZh": [
-    "上周 CVN 79 agent 处理了 40 万行合同数据，2.1% 未通过校验。",
+    "上周 OpenLedger agent 处理了 40 万行合同数据，2.1% 未通过校验。",
     "工程师打开 20 条失败 trace，看到 20 个不同的故事：长叙述、奇怪的合同号、慢的工具调用。",
     "每个故事都说得通，但都无法推广。",
     "于是她不再逐条看 trace，而是开始分组。",

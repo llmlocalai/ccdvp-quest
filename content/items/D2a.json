@@ -543,7 +543,7 @@
 "id": "D2.1-q16",
 "scenario": "S7",
 "tag": "D2 · Reliability Engineering",
-"stem": "A tenant on the gateway's free trial plan runs a large evaluation job that starts failing every request with HTTP 429 halfway through the month. Response bodies show error_code enforced_spend_limit_reached, and no retry-after header is present. The tenant's wrapper is configured for 8 retries with exponential backoff and is generating heavy traffic visible on the shared gateway dashboard. The gateway enforces per-tenant spend limits by plan, and this tenant hit its plan limit. Interactive tenants are not yet affected. The tenant's admin is asking why requests fail.",
+"stem": "A tenant on the gateway's free trial plan runs a large ejournal entry job that starts failing every request with HTTP 429 halfway through the month. Response bodies show error_code enforced_spend_limit_reached, and no retry-after header is present. The tenant's wrapper is configured for 8 retries with exponential backoff and is generating heavy traffic visible on the shared gateway dashboard. The gateway enforces per-tenant spend limits by plan, and this tenant hit its plan limit. Interactive tenants are not yet affected. The tenant's admin is asking why requests fail.",
 "evidence": [
 "every request: 429 enforced_spend_limit_reached",
 "no retry-after header",

@@ -6,18 +6,18 @@
   "guide": "Analyzing rate-limit strategy, queueing and backpressure, batch pipeline design, multi-tenant quota and isolation, and capacity planning for high-volume Claude workloads, and identifying whether rate limits, token throughput, or batch economics is the binding constraint.",
   "level": "solid",
   "minutes": 35,
-  "hook": "Quarter-end close: every program office wants its cost report at the same time. The CVN 79 agent starts returning 429s, and one tenant's job is eating everyone else's capacity. Throughput problems look alike from the outside. The fix depends on which limit you are actually hitting.",
+  "hook": "Quarter-end close: every client finance team wants its cost report at the same time. The OpenLedger agent starts returning 429s, and one tenant's job is eating everyone else's capacity. Throughput problems look alike from the outside. The fix depends on which limit you are actually hitting.",
   "sections": [
     {
       "id": "story",
       "kind": "story",
       "title": "Quarter-end, and everyone gets 429s",
       "body": [
-        "FM Insight serves 9 tenants (program offices) through one Claude organization. At quarter-end the shipbuilding office launches a job that maps 180,000 historical lines in one go. Within ten minutes analysts in the other eight offices start seeing 429 errors on simple questions. The on-call engineer raises retries, which makes it worse.",
+        "OpenLedger serves 9 tenants (client finance teams) through one Claude organization. At quarter-end the revenue operations team launches a job that maps 180,000 historical lines in one go. Within ten minutes analysts in the other eight offices start seeing 429 errors on simple questions. The on-call engineer raises retries, which makes it worse.",
         "Looking at the usage data, the engineer finds three different things. The bulk job is consuming most of the organization's **input tokens per minute (ITPM)**, not its requests per minute. Its prompts include a 7,000-token system prompt and skill block that is identical on every call but not cached. And the job has no deadline tighter than \"by Monday.\"",
         "Three levers fix it: cache the shared prefix, move the bulk job to the Batch API, and put per-tenant quotas in front of the shared limit. None of them is \"retry harder.\""
       ],
-      "zh": "FM Insight 用一个 Claude 组织服务 9 个租户。季度末造船办公室一次性启动 18 万行历史映射任务，十分钟内其他 8 个办公室的分析员在简单问题上收到 429。值班工程师加大重试，情况更糟。查看用量发现：批量任务吃掉的是组织的每分钟输入 token（ITPM）而不是每分钟请求数；每次调用都带一个相同但未缓存的 7000 token 系统提示和 skill；而这个任务的截止时间只是\"周一前\"。三个杠杆：缓存共享前缀、改用 Batch API、在共享限额前加按租户配额。没有一个是\"更猛地重试\"。"
+      "zh": "OpenLedger 用一个 Claude 组织服务 9 个租户。季度末收入运营团队一次性启动 18 万行历史映射任务，十分钟内其他 8 个办公室的分析员在简单问题上收到 429。值班工程师加大重试，情况更糟。查看用量发现：批量任务吃掉的是组织的每分钟输入 token（ITPM）而不是每分钟请求数；每次调用都带一个相同但未缓存的 7000 token 系统提示和 skill；而这个任务的截止时间只是\"周一前\"。三个杠杆：缓存共享前缀、改用 Batch API、在共享限额前加按租户配额。没有一个是\"更猛地重试\"。"
     },
     {
       "id": "background",
@@ -59,12 +59,12 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 platform",
+      "title": "In the OpenLedger platform",
       "body": [
-        "After quarter-end, FM Insight's gateway gives each tenant a quota and its own queue. Interactive analyst questions get priority; bulk work is routed to the Batch API automatically when a job has more than 5,000 lines or no deadline inside an hour. The 7,000-token system prompt and `cvn-cost-mapping` skill block are cached, which cut ITPM usage on mapping calls by about 80%.",
+        "After quarter-end, OpenLedger's gateway gives each tenant a quota and its own queue. Interactive analyst questions get priority; bulk work is routed to the Batch API automatically when a job has more than 5,000 lines or no deadline inside an hour. The 7,000-token system prompt and `gl-account-mapping` skill block are cached, which cut ITPM usage on mapping calls by about 80%.",
         "Capacity planning now happens two weeks before each quarter-end: each tenant files expected volumes, and the team checks peak ITPM with the cache hit rate applied against the organization limit."
       ],
-      "zh": "季度末之后，FM Insight 的网关给每个租户配额和独立队列；分析员的交互问题优先；超过 5000 行或一小时内没有截止要求的批量任务自动走 Batch API。7000 token 的系统提示和 cvn-cost-mapping skill 块被缓存，映射调用的 ITPM 用量降了约 80%。容量规划提前到每个季度末前两周：各租户提交预计用量，团队按缓存命中率核算峰值 ITPM 是否在组织限额内。"
+      "zh": "季度末之后，OpenLedger 的网关给每个租户配额和独立队列；分析员的交互问题优先；超过 5000 行或一小时内没有截止要求的批量任务自动走 Batch API。7000 token 的系统提示和 gl-account-mapping skill 块被缓存，映射调用的 ITPM 用量降了约 80%。容量规划提前到每个季度末前两周：各租户提交预计用量，团队按缓存命中率核算峰值 ITPM 是否在组织限额内。"
     },
     {
       "id": "exam",
@@ -351,7 +351,7 @@
     ]
   },
   "narration": [
-    "Quarter end. One program office launches a job to map a hundred eighty thousand lines, and analysts in eight other offices start getting four twenty nine errors.",
+    "Quarter end. One client finance team launches a job to map a hundred eighty thousand lines, and analysts in eight other offices start getting four twenty nine errors.",
     "The on call engineer raises the retries. It gets worse.",
     "A rate limit error means the bucket is empty. A retry is another request against the same empty bucket.",
     "So first, find which limit binds. Requests per minute, input tokens per minute, or output tokens per minute.",
@@ -368,7 +368,7 @@
     "On the exam, name the binding limit first. Then cache, batch, queue, or isolate. Retrying harder is never the answer."
   ],
   "narrationZh": [
-    "季度末，一个项目办公室启动了 18 万行的映射任务，另外 8 个办公室的分析员开始收到 429 错误。",
+    "季度末，一个客户财务团队启动了 18 万行的映射任务，另外 8 个办公室的分析员开始收到 429 错误。",
     "值班工程师加大了重试，情况更糟。",
     "限流错误表示桶空了，重试就是对同一个空桶再发请求。",
     "所以先找出是哪个限额在约束：每分钟请求、每分钟输入 token 还是每分钟输出 token。",

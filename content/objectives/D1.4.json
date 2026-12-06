@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "78% old tool results",
       "body": [
-        "The CVN 79 quarterly reconciliation runs as one long conversation for four hours. By hour three, each turn sends about 160,000 input tokens. Cost per turn is climbing, and the agent occasionally contradicts decisions it made early on. The team inspects the context: 78% of it is old `get_cost_lines` and `search_fmr` results from contracts the agent finished hours ago.",
+        "The OpenLedger quarterly reconciliation runs as one long conversation for four hours. By hour three, each turn sends about 160,000 input tokens. Cost per turn is climbing, and the agent occasionally contradicts decisions it made early on. The team inspects the context: 78% of it is old `get_ledger_lines` and `search_policy` results from contracts the agent finished hours ago.",
         "Someone proposes summarizing the whole conversation every 20 turns. They try it, and the agent forgets an exact decision it made in hour one: \"contract N0002420C2400 line 14 excluded as duplicate of line 9.\" The summary had said \"several duplicates were excluded.\"",
         "The right answer combines three tools: clear stale tool results, compact what is left, and keep exact facts in memory that summarization cannot blur."
       ],
-      "zh": "CVN 79 季度对账作为一段长对话跑四小时，第三小时每轮约 16 万输入 token，单轮成本攀升，agent 偶尔与早先的决定自相矛盾。检查上下文发现 78% 是几小时前已处理完合同的 get_cost_lines 和 search_fmr 旧结果。有人提议每 20 轮把整段对话总结一次，试了以后 agent 忘了第一小时的精确决定\"合同 N0002420C2400 第 14 行作为第 9 行的重复被排除\"，摘要只写了\"排除了若干重复\"。正确答案组合三种工具：清除过期工具结果、压缩剩余内容、把摘要会模糊的精确事实放进记忆。"
+      "zh": "OpenLedger 季度对账作为一段长对话跑四小时，第三小时每轮约 16 万输入 token，单轮成本攀升，agent 偶尔与早先的决定自相矛盾。检查上下文发现 78% 是几小时前已处理完合同的 get_ledger_lines 和 search_policy 旧结果。有人提议每 20 轮把整段对话总结一次，试了以后 agent 忘了第一小时的精确决定\"合同 N0002420C2400 第 14 行作为第 9 行的重复被排除\"，摘要只写了\"排除了若干重复\"。正确答案组合三种工具：清除过期工具结果、压缩剩余内容、把摘要会模糊的精确事实放进记忆。"
     },
     {
       "id": "background",
@@ -59,13 +59,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "The quarterly run now uses three layers. Context editing clears `get_cost_lines` and `search_fmr` results older than the last 3 uses, with `clear_at_least` set so each clearing is worth the cache write; `recon_checker` results are excluded because the agent re-reads them. Server-side compaction triggers at 150,000 tokens with a custom prompt that preserves contract IDs and open questions. Every exclusion, override, and analyst decision is written to `/memories/cvn79/decisions.md` by the memory tool, whose handler only accepts paths under `/memories/cvn79/`.",
-        "The `mcp__fm_knowledge__*` server exposes 40 tools; all but `search_fmr` are deferred through tool search, so only the few needed appear in context.",
+        "The quarterly run now uses three layers. Context editing clears `get_ledger_lines` and `search_policy` results older than the last 3 uses, with `clear_at_least` set so each clearing is worth the cache write; `recon_checker` results are excluded because the agent re-reads them. Server-side compaction triggers at 150,000 tokens with a custom prompt that preserves contract IDs and open questions. Every exclusion, override, and analyst decision is written to `/memories/openledger/decisions.md` by the memory tool, whose handler only accepts paths under `/memories/openledger/`.",
+        "The `mcp__policy_kb__*` server exposes 40 tools; all but `search_policy` are deferred through tool search, so only the few needed appear in context.",
         "Input per turn at hour three dropped from 160,000 to about 35,000 tokens, and the hour-one exclusion decision survived to the final report."
       ],
-      "zh": "季度运行现在用三层：context editing 清理最近 3 次以前的 get_cost_lines 和 search_fmr 结果，设置 clear_at_least 让每次清理值得缓存重写，recon_checker 的结果因 agent 会重读而排除；服务端压缩在 15 万 token 触发，自定义提示保留合同 ID 和未决问题；每个排除、覆盖和分析员决定由 memory 工具写入 /memories/cvn79/decisions.md，handler 只接受该目录下的路径。fm_knowledge 服务器的 40 个工具中除 search_fmr 外都通过 tool search 延迟加载。第三小时每轮输入从 16 万降到约 3.5 万 token，第一小时的排除决定一直保留到最终报告。"
+      "zh": "季度运行现在用三层：context editing 清理最近 3 次以前的 get_ledger_lines 和 search_policy 结果，设置 clear_at_least 让每次清理值得缓存重写，recon_checker 的结果因 agent 会重读而排除；服务端压缩在 15 万 token 触发，自定义提示保留合同 ID 和未决问题；每个排除、覆盖和分析员决定由 memory 工具写入 /memories/openledger/decisions.md，handler 只接受该目录下的路径。policy_kb 服务器的 40 个工具中除 search_policy 外都通过 tool search 延迟加载。第三小时每轮输入从 16 万降到约 3.5 万 token，第一小时的排除决定一直保留到最终报告。"
     },
     {
       "id": "exam",
@@ -181,7 +181,7 @@
         "y": 240,
         "w": 200,
         "label": "Memory tool",
-        "sub": "/memories/cvn79",
+        "sub": "/memories/openledger",
         "kind": "store"
       },
       {
@@ -358,7 +358,7 @@
     ]
   },
   "narration": [
-    "Three hours into the CVN 79 quarterly run, each turn sends a hundred sixty thousand input tokens.",
+    "Three hours into the OpenLedger quarterly run, each turn sends a hundred sixty thousand input tokens.",
     "Seventy eight percent of that is old tool output from contracts the agent finished hours ago.",
     "The first idea is to summarize the whole conversation every twenty turns. The agent then forgets an exact decision from hour one. Line fourteen excluded as a duplicate of line nine.",
     "The summary said, several duplicates were excluded. Accurate, and useless.",
@@ -377,7 +377,7 @@
     "On the exam, match the tool to the problem. Clear stale results, compact long history, keep exact facts in memory, defer big tool catalogs."
   ],
   "narrationZh": [
-    "CVN 79 季度运行进行到第三小时，每轮发送 16 万输入 token。",
+    "OpenLedger 季度运行进行到第三小时，每轮发送 16 万输入 token。",
     "其中 78% 是几小时前已处理完合同的旧工具输出。",
     "第一个想法是每 20 轮把整段对话总结一次，结果 agent 忘了第一小时的精确决定：第 14 行作为第 9 行的重复被排除。",
     "摘要写的是\"排除了若干重复\"。准确，但没用。",

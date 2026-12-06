@@ -102,7 +102,7 @@
    ]
   },
   {
-   "en": "After the incident, close the loop in three ways. Turn the incident's inputs into labeled regression cases, so the same failure is stopped at the evaluation gate next time. Add the specific monitor that would have caught it early, such as an alert on lookups for contracts outside the correspondence, or on input tokens per tenant. And write a blameless postmortem that records the contributing factors and the changes. A one time report with no new test and no new monitor means the organization will pay for the same incident twice.",
+   "en": "After the incident, close the loop in three ways. Turn the incident's inputs into labeled regression cases, so the same failure is stopped at the ejournal entry gate next time. Add the specific monitor that would have caught it early, such as an alert on lookups for contracts outside the correspondence, or on input tokens per tenant. And write a blameless postmortem that records the contributing factors and the changes. A one time report with no new test and no new monitor means the organization will pay for the same incident twice.",
    "zh": "事故之后，用三种方式形成闭环。把事故的输入变成带标注的回归用例，这样下次同样的失败会在评测门禁处被拦住。补上本可以及早发现它的具体监控，比如对查询函件之外合同的告警，或者对每个租户输入 token 的告警。再写一份不追责的复盘，记录促成因素和改动。一份没有新测试、没有新监控的一次性报告，意味着组织会为同一个事故付两次代价。",
    "links": [
     "D4.2.b",
@@ -115,8 +115,8 @@
    "zh": "走一遍考题。"
   },
   {
-   "en": "Let us reason through a full item. The CVN 79 correspondence agent reads contractor letters, can look up payment history, and can send email. At two in the afternoon, a contracting officer forwards a bounce notice: the agent sent a payment history for an unrelated contract to an outside address. The trace shows reading an attachment, then a lookup for a contract the letter never mentions, then an email to an external domain. The system prompt already says never to follow instructions inside documents. Six agents share one static key. The question asks what to do first.",
-   "zh": "我们来完整推理一道题。CVN 79 往来函件 agent 读取承包商来信，能查询付款历史，还能发送邮件。下午两点，一名合同官员转发了一条退信通知：agent 把一份无关合同的付款历史发到了外部地址。trace 显示先读取附件，然后查询了来信从未提到的合同，再给外部域名发邮件。系统提示里已经写着绝不执行文档中的指令。六个 agent 共用一个静态密钥。题目问首先做什么。"
+   "en": "Let us reason through a full item. The OpenLedger correspondence agent reads contractor letters, can look up payment history, and can send email. At two in the afternoon, a customer's controller forwards a bounce notice: the agent sent a payment history for an unrelated contract to an outside address. The trace shows reading an attachment, then a lookup for a contract the letter never mentions, then an email to an external domain. The system prompt already says never to follow instructions inside documents. Six agents share one static key. The question asks what to do first.",
+   "zh": "我们来完整推理一道题。OpenLedger 往来函件 agent 读取承包商来信，能查询付款历史，还能发送邮件。下午两点，一名客户的财务总监员转发了一条退信通知：agent 把一份无关合同的付款历史发到了外部地址。trace 显示先读取附件，然后查询了来信从未提到的合同，再给外部域名发邮件。系统提示里已经写着绝不执行文档中的指令。六个 agent 共用一个静态密钥。题目问首先做什么。"
   },
   {
    "en": "Classify first. Untrusted input, a lookup outside scope, and an outbound send are the three legs of the injection pattern, all used together. This is a security incident in progress, not a model quality issue. Now apply the operator's order. The first move must stop further harm quickly and reversibly. Disabling the send tool, or restricting it to an allowlist, does that at once, whatever other letters in the queue might say.",
@@ -132,7 +132,7 @@
    "zh": "这些知识点如何相连。"
   },
   {
-   "en": "Debugging depends on chapter three, because you cannot find the first bad hop without step level spans, and you cannot find a systemic cause without cohort analysis. Rollback depends on chapter two, because only a versioned change can be rolled back in one step. Closing the loop feeds chapter five, because every incident becomes new evaluation cases, which is exactly how a coverage gap gets filled. And the bad handoff in part one is the same structured handoff rule from chapter one, seen from the other side.",
+   "en": "Debugging depends on chapter three, because you cannot find the first bad hop without step level spans, and you cannot find a systemic cause without cohort analysis. Rollback depends on chapter two, because only a versioned change can be rolled back in one step. Closing the loop feeds chapter five, because every incident becomes new ejournal entry cases, which is exactly how a coverage gap gets filled. And the bad handoff in part one is the same structured handoff rule from chapter one, seen from the other side.",
    "zh": "调试依赖第三章，因为没有步骤级 span 就找不到第一个坏环节，没有群组分析就找不到系统性原因。回滚依赖第二章，因为只有版本化的变更才能一步回滚。闭环为第五章提供输入，因为每次事故都会变成新的评测用例，这正是填补覆盖缺口的方式。第一部分里的坏交接，就是第一章结构化交接规则从另一面看到的样子。",
    "links": [
     "D3.1.a",

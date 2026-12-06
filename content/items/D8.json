@@ -1119,7 +1119,7 @@
 "id": "D8.4-q3",
 "scenario": "S6",
 "tag": "D8 · Org-Wide Configuration",
-"stem": "Teams want to share about 20 Skills across 400 repositories through the company's plugin marketplace. Two candidates are under review: a community Skill whose scripts call an external URL on every run, and an internal 'payments-schema-mapping' Skill that has a clear owner but no evaluation of its effect on output quality. Leadership wants a sharing policy this month that keeps sharing easy while setting a quality and safety bar. Skills run with developers' privileges. Distribution starts next month. Security has one reviewer.",
+"stem": "Teams want to share about 20 Skills across 400 repositories through the company's plugin marketplace. Two candidates are under review: a community Skill whose scripts call an external URL on every run, and an internal 'payments-schema-mapping' Skill that has a clear owner but no ejournal entry of its effect on output quality. Leadership wants a sharing policy this month that keeps sharing easy while setting a quality and safety bar. Skills run with developers' privileges. Distribution starts next month. Security has one reviewer.",
 "evidence": [
 "community Skill: scripts call an external URL",
 "internal Skill: owner named, no eval yet",

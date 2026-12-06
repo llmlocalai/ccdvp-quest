@@ -8,7 +8,7 @@ import { Rich } from './Rich';
 
 const KIND_LABEL: Record<Section['kind'], string> = {
   story: 'THE INCIDENT · 场景', background: 'BACKGROUND · 背景知识', how: 'HOW IT WORKS · 工作原理', why: 'WHY IT IS DESIGNED THIS WAY · 为什么这样设计',
-  case: 'IN THE CVN 79 AGENT · 在 CVN 79 案例中', exam: 'HOW THE EXAM ASKS IT · 考试怎么考', unwrap: 'UNWRAP IT · 拆开封装', compare: 'SIDE BY SIDE · 并排对照',
+  case: 'IN THE OPENLEDGER AGENT · 在 OpenLedger 案例中', exam: 'HOW THE EXAM ASKS IT · 考试怎么考', unwrap: 'UNWRAP IT · 拆开封装', compare: 'SIDE BY SIDE · 并排对照',
 };
 const KIND_COLOR: Record<Section['kind'], string> = { story: 'var(--red)', background: 'var(--violet)', how: 'var(--cyan)', why: 'var(--amber)', case: 'var(--green)', exam: '#f472b6', unwrap: '#38bdf8', compare: 'var(--cyan)' };
 

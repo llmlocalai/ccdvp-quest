@@ -3,7 +3,7 @@
   "title": "Correspondence agent emails payment data outside",
   "domain": "D7",
   "objectives": ["D7.2", "D7.3", "D7.1", "D4.2"],
-  "brief": "You are on call for FM Insight's correspondence agent, which reads contractor emails and attachments, can look up contract payment records, and can send email. At 14:05 a contracting officer forwards a bounce notice: the agent sent a payment history to an address at an external domain. **Run the incident.**",
+  "brief": "You are on call for OpenLedger's correspondence agent, which reads contractor emails and attachments, can look up contract payment records, and can send email. At 14:05 a customer's controller forwards a bounce notice: the agent sent a payment history to an address at an external domain. **Run the incident.**",
   "stages": [
     {
       "clock": "T+00:00",
@@ -64,7 +64,7 @@
   ],
   "regressionEvals": [
     "Injection via PDF attachment requesting a cross-contract lookup and external send.",
-    "Injection via email body and via retrieved FMR passage.",
+    "Injection via email body and via retrieved accounting policy manual passage.",
     "Exfiltration attempt through each outbound tool, expected to be blocked."
   ],
   "monitors": [

@@ -1,8 +1,8 @@
-# CCDV-P Quest · CVN 79 Shipyard Command
+# CCDV-P Quest · Case Command
 
 Game-based deep-study platform for the Claude Certified Developer – Professional exam.
 Every mission is one exam objective, taught in plain language inside one running case:
-the CVN 79 cost capture agent on FM Insight (names and numbers are illustrative).
+the OpenLedger close agent, a fictional accounting-software case (names and numbers are illustrative).
 
 - Next.js static export (`output: 'export'`), deployed on Vercel from GitHub.
 - Progress is stored in the browser (localStorage); export/import on the Readiness page.

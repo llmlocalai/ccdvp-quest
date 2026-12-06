@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "One key, six agents, no answers",
       "body": [
-        "FM Insight runs six agents (mapping, reconciliation, drafting, correspondence, FMR assistant, CI responder). All of them call Claude and FM Insight's data services with one static API key and one database service account, stored in a shared configuration file. The key has been rotated twice this year after appearing in a log.",
-        "An auditor finds a valuation draft posted at 03:12 that no analyst remembers approving. The database audit log shows the shared service account. Any of six agents could have done it, and the key could have been used from anywhere it had leaked.",
+        "OpenLedger runs six agents (mapping, reconciliation, drafting, correspondence, accounting policy manual assistant, CI responder). All of them call Claude and OpenLedger's data services with one static API key and one database service account, stored in a shared configuration file. The key has been rotated twice this year after appearing in a log.",
+        "An auditor finds a journal entry draft posted at 03:12 that no analyst remembers approving. The database audit log shows the shared service account. Any of six agents could have done it, and the key could have been used from anywhere it had leaked.",
         "Rotating the key more often would not answer a single one of the auditor's questions."
       ],
-      "zh": "FM Insight 运行 6 个 agent，全部用同一个静态 API key 和同一个数据库服务账号调用 Claude 和数据服务，存在共享配置文件里；这个 key 今年因出现在日志中轮换过两次。审计员发现 03:12 有一份没有分析员记得批准过的估值草稿，数据库审计日志只显示共享服务账号，6 个 agent 都可能，而且这个 key 可能在任何泄露过的地方被用过。更频繁地轮换 key 回答不了审计员的任何一个问题。"
+      "zh": "OpenLedger 运行 6 个 agent，全部用同一个静态 API key 和同一个数据库服务账号调用 Claude 和数据服务，存在共享配置文件里；这个 key 今年因出现在日志中轮换过两次。审计员发现 03:12 有一份没有分析员记得批准过的日记账分录草稿，数据库审计日志只显示共享服务账号，6 个 agent 都可能，而且这个 key 可能在任何泄露过的地方被用过。更频繁地轮换 key 回答不了审计员的任何一个问题。"
     },
     {
       "id": "background",
@@ -59,13 +59,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
         "Each of the six agents now runs with its own workload identity federated from its runtime role, receiving credentials that expire after one hour. The shared key and service account are deleted.",
-        "The mapping agent's identity has read access to cost tables and the FMR index. The drafting agent can call `post_valuation_draft`, which also requires the analyst's approval token; the audit record carries both the agent identity and the analyst. The CI responder's identity can open PRs but has no push permission on protected branches.",
-        "Audit events for posts, approvals, permission denials, and external sends record agent identity, user, tool, hashed arguments, and result, and go to the FM Insight audit store. The next unexplained post would be traced to one run in seconds."
+        "The mapping agent's identity has read access to cost tables and the accounting policy manual index. The drafting agent can call `post_journal entry_draft`, which also requires the analyst's approval token; the audit record carries both the agent identity and the analyst. The CI responder's identity can open PRs but has no push permission on protected branches.",
+        "Audit events for posts, approvals, permission denials, and external sends record agent identity, user, tool, hashed arguments, and result, and go to the OpenLedger audit store. The next unexplained post would be traced to one run in seconds."
       ],
-      "zh": "六个 agent 现在各自使用从运行角色联合的 workload identity，凭据一小时过期，共享 key 和服务账号已删除。映射 agent 的身份只能读成本表和 FMR 索引；起草 agent 能调用 post_valuation_draft，同时还需要分析员的审批令牌，审计记录同时带 agent 身份和分析员；CI 首响的身份能开 PR，但对受保护分支没有推送权限。过账、审批、权限拒绝和外发的审计事件记录 agent 身份、用户、工具、哈希参数和结果，存入 FM Insight 审计库。下一次无法解释的过账能在几秒内追溯到一次运行。"
+      "zh": "六个 agent 现在各自使用从运行角色联合的 workload identity，凭据一小时过期，共享 key 和服务账号已删除。映射 agent 的身份只能读成本表和会计政策手册索引；起草 agent 能调用 post_日记账分录_draft，同时还需要分析员的审批令牌，审计记录同时带 agent 身份和分析员；CI 首响的身份能开 PR，但对受保护分支没有推送权限。过账、审批、权限拒绝和外发的审计事件记录 agent 身份、用户、工具、哈希参数和结果，存入 OpenLedger 审计库。下一次无法解释的过账能在几秒内追溯到一次运行。"
     },
     {
       "id": "exam",
@@ -374,9 +374,9 @@
     ]
   },
   "narration": [
-    "Six FM Insight agents share one static API key and one database account, stored in a config file for a year.",
+    "Six OpenLedger agents share one static API key and one database account, stored in a config file for a year.",
     "The key has been rotated twice after it showed up in logs.",
-    "Then an auditor finds a valuation draft posted at three twelve in the morning. The log says, service account. Any of six agents could have done it.",
+    "Then an auditor finds a journal entry draft posted at three twelve in the morning. The log says, service account. Any of six agents could have done it.",
     "Rotating the key more often would not answer that question. A rotated shared key is still shared, and still long lived.",
     "The fix is an identity per agent. Workload identity federation issues each agent short lived credentials based on where it runs.",
     "Nothing long lived sits in a config file.",
@@ -390,9 +390,9 @@
     "On the exam, replace shared static keys with per agent federated identities, scope permissions, and audit with attribution."
   ],
   "narrationZh": [
-    "FM Insight 的六个 agent 共用一个静态 API key 和一个数据库账号，在配置文件里放了一年。",
+    "OpenLedger 的六个 agent 共用一个静态 API key 和一个数据库账号，在配置文件里放了一年。",
     "这个 key 因出现在日志中轮换过两次。",
-    "然后审计员发现凌晨 3:12 有一份估值草稿被提交，日志只写着服务账号，六个 agent 都有可能。",
+    "然后审计员发现凌晨 3:12 有一份日记账分录草稿被提交，日志只写着服务账号，六个 agent 都有可能。",
     "更频繁地轮换回答不了这个问题。轮换后的共享 key 仍然共享，仍然长期有效。",
     "修复是每个 agent 一个身份：workload identity federation 根据运行位置给每个 agent 签发短期凭据。",
     "配置文件里没有任何长期凭据。",

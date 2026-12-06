@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "Eight agents, one file",
       "body": [
-        "The FM Insight team needs to migrate the CVN 79 codebase from an old cost-line client library to a new one: about 140 call sites in 60 files. A developer launches eight Claude Code agents in parallel, each told to \"migrate a share of the call sites.\" All eight work in the same checkout.",
+        "The OpenLedger team needs to migrate the OpenLedger codebase from an old cost-line client library to a new one: about 140 call sites in 60 files. A developer launches eight Claude Code agents in parallel, each told to \"migrate a share of the call sites.\" All eight work in the same checkout.",
         "Within an hour, agents are overwriting each other's edits. Five of them edit `cost_client.py`, the shared adapter, each adding its own helper. Test runs fail for reasons unrelated to the agent that sees them. The final merge has 31 conflicts, and two agents spent most of their time re-reading files the others had changed.",
         "The second attempt takes an afternoon. One agent first plans the decomposition along module boundaries and lands the shared adapter change by itself. Then eight agents each get their own git worktree and one module, run that module's tests, and open a pull request. The merges are nearly conflict-free."
       ],
-      "zh": "FM Insight 团队要把 CVN 79 代码从旧成本行客户端库迁移到新库：60 个文件约 140 处调用。开发者并行启动 8 个 Claude Code agent，各自\"迁移一部分\"，全在同一个工作目录。一小时内 agent 互相覆盖修改，5 个同时改共享适配器 cost_client.py，测试因别人的改动失败，最终合并 31 处冲突。第二次一个下午完成：先由一个 agent 按模块边界规划拆分并单独完成共享适配器改动，然后 8 个 agent 各有自己的 git worktree 和一个模块，跑本模块测试后开 PR，合并几乎无冲突。"
+      "zh": "OpenLedger 团队要把 OpenLedger 代码从旧成本行客户端库迁移到新库：60 个文件约 140 处调用。开发者并行启动 8 个 Claude Code agent，各自\"迁移一部分\"，全在同一个工作目录。一小时内 agent 互相覆盖修改，5 个同时改共享适配器 cost_client.py，测试因别人的改动失败，最终合并 31 处冲突。第二次一个下午完成：先由一个 agent 按模块边界规划拆分并单独完成共享适配器改动，然后 8 个 agent 各有自己的 git worktree 和一个模块，跑本模块测试后开 PR，合并几乎无冲突。"
     },
     {
       "id": "background",
@@ -71,13 +71,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 codebase",
+      "title": "In the OpenLedger codebase",
       "body": [
-        "The CVN 79 agent's own code is a normal repository: the harness, tool implementations (`get_cost_lines`, `post_valuation_draft`), the `recon_checker` definition, the `cvn-cost-mapping` skill, and the eval suite. Engineering work on it is done by a small fleet of Claude Code agents supervised by the team.",
+        "The OpenLedger agent's own code is a normal repository: the harness, tool implementations (`get_ledger_lines`, `post_journal entry_draft`), the `recon_checker` definition, the `gl-account-mapping` skill, and the eval suite. Engineering work on it is done by a small fleet of Claude Code agents supervised by the team.",
         "For the client-library migration, the plan assigns one worktree per package (ingest, mapping, reconciliation, drafting, evals, and three tool packages), lands the new `cost_client` adapter first, and caps each agent's session budget. Fleet telemetry is exported through managed settings (D8.4), so the dashboard shows cost and PRs per worktree.",
         "When CI wait times tripled midway, the dashboard showed every agent's test step waiting on the same runner pool. The team paused four agents instead of adding more."
       ],
-      "zh": "CVN 79 agent 的代码就是一个普通仓库：harness、工具实现、recon_checker 定义、cvn-cost-mapping skill 和评测套件，由团队监督的一小组 Claude Code agent 开发。客户端库迁移时，每个包一个 worktree，先落地新的 cost_client 适配器，给每个 agent 设会话预算；集群遥测通过 managed settings 导出，看板显示每个 worktree 的成本和 PR。中途 CI 等待时间涨了三倍，看板显示所有 agent 的测试步骤都在等同一个 runner 池，团队暂停了四个 agent 而不是再加。"
+      "zh": "OpenLedger agent 的代码就是一个普通仓库：harness、工具实现、recon_checker 定义、gl-account-mapping skill 和评测套件，由团队监督的一小组 Claude Code agent 开发。客户端库迁移时，每个包一个 worktree，先落地新的 cost_client 适配器，给每个 agent 设会话预算；集群遥测通过 managed settings 导出，看板显示每个 worktree 的成本和 PR。中途 CI 等待时间涨了三倍，看板显示所有 agent 的测试步骤都在等同一个 runner 池，团队暂停了四个 agent 而不是再加。"
     },
     {
       "id": "exam",
@@ -393,7 +393,7 @@
     ]
   },
   "narration": [
-    "The team launches eight coding agents to migrate the CVN 79 code to a new cost client library. All eight work in the same checkout.",
+    "The team launches eight coding agents to migrate the OpenLedger code to a new cost client library. All eight work in the same checkout.",
     "Within an hour they are overwriting each other's edits. Five of them change the same shared adapter file.",
     "Tests fail because of another agent's change. The final merge has thirty one conflicts.",
     "The second attempt starts with a plan. Split the work along module boundaries, so each agent owns files nobody else edits.",
@@ -411,7 +411,7 @@
     "On the exam, classify the fleet symptom first. Then fix the plan or the shared dependency, not the number of agents."
   ],
   "narrationZh": [
-    "团队启动 8 个编码 agent 把 CVN 79 代码迁移到新的成本客户端库，8 个都在同一个工作目录。",
+    "团队启动 8 个编码 agent 把 OpenLedger 代码迁移到新的成本客户端库，8 个都在同一个工作目录。",
     "一小时内它们互相覆盖修改，5 个同时改同一个共享适配器文件。",
     "测试因为别的 agent 的改动而失败，最终合并有 31 处冲突。",
     "第二次从计划开始：按模块边界拆分，让每个 agent 拥有别人不改的文件。",

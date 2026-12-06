@@ -3,7 +3,7 @@
   "title": "Quality drop after the Tuesday prompt release",
   "domain": "D4",
   "objectives": ["D4.2", "D4.1", "D2.3", "D3.2"],
-  "brief": "You are on call for the CVN 79 cost capture agent on FM Insight. At 09:12 an analyst reports that this morning's cost mappings look wrong. A new mapping prompt, `cvn-map v14`, went to 100% of traffic at 08:30 after passing the CI regression gate. Availability is green. **Run the incident.**",
+  "brief": "You are on call for the OpenLedger close agent. At 09:12 an analyst reports that this morning's cost mappings look wrong. A new mapping prompt, `cvn-map v14`, went to 100% of traffic at 08:30 after passing the CI regression gate. Availability is green. **Run the incident.**",
   "stages": [
     {
       "clock": "T+00:00",
@@ -22,7 +22,7 @@
     {
       "clock": "T+00:06",
       "reveal": [
-        { "kind": "trace", "title": "Cohort view · last 40 min", "lines": ["by prompt_version:  v13 judge 0.94 (n=0, retired)   v14 judge 0.71 (n=2,310)", "by tenant:          all tenants ~0.70-0.73", "by model:           claude-sonnet (unchanged since Nov 12)", "by tool:            get_cost_lines ok 100%, search_fmr ok 99.8%"] },
+        { "kind": "trace", "title": "Cohort view · last 40 min", "lines": ["by prompt_version:  v13 judge 0.94 (n=0, retired)   v14 judge 0.71 (n=2,310)", "by tenant:          all tenants ~0.70-0.73", "by model:           claude-sonnet (unchanged since Nov 12)", "by tool:            get_ledger_lines ok 100%, search_policy ok 99.8%"] },
         { "kind": "log", "title": "Release system", "lines": ["cvn-map v13 still deployable · rollback = one click · ETA 2 min"] }
       ],
       "prompt": "The cohort view points at v14. What do you do now?",
@@ -30,7 +30,7 @@
         { "t": "Roll back to cvn-map v13 now, then watch the online judge score to confirm recovery.", "tag": "rollback", "pts": 10, "fb": "Correct operator order. The regression lines up with the release, rollback is reversible and fast, and you confirm on the same metric that showed the problem." },
         { "t": "Keep v14 live but lower the online judge alert threshold to 0.70 so the alert stops firing while you investigate.", "tag": "wrong", "pts": -5, "fb": "That silences the signal instead of fixing the harm. A gate or alert threshold is not the problem here." },
         { "t": "Fail over to the Bedrock route, since a different platform may produce better mappings.", "tag": "wrong", "pts": -2, "fb": "Tools and model are healthy and unchanged; the prompt version is the one dimension where quality moved. A platform change touches a healthy layer." },
-        { "t": "Hot-patch v14 by editing the live prompt to add three example mappings for hull steel.", "tag": "wrong", "pts": 0, "fb": "An untested edit to a live prompt is a second unreviewed change during an incident. Roll back to the known good version first." }
+        { "t": "Hot-patch v14 by editing the live prompt to add three example mappings for freight cost.", "tag": "wrong", "pts": 0, "fb": "An untested edit to a live prompt is a second unreviewed change during an incident. Roll back to the known good version first." }
       ]
     },
     {
@@ -41,18 +41,18 @@
       "prompt": "Users are recovering. What next?",
       "choices": [
         { "t": "Quarantine the 2,310 v14 mappings, re-run them on v13, and post a status update with impact, mitigation, and the next update time.", "tag": "mitigate", "pts": 10, "fb": "Yes. Rollback stops new harm, but bad data already produced must be contained. One incident commander, fixed-cadence updates with impact and next update time." },
-        { "t": "Close the incident: the metric recovered, so there is nothing left to do.", "tag": "wrong", "pts": -2, "fb": "2,310 wrong mappings are still in the system and may flow into post_valuation_draft. Contain them before closing." },
-        { "t": "Immediately release v15 with the hull-steel fix so the improvements in v14 are not lost.", "tag": "wrong", "pts": -3, "fb": "Shipping a new prompt before you know why v14 passed CI repeats the failure mode. Fix the gate first." }
+        { "t": "Close the incident: the metric recovered, so there is nothing left to do.", "tag": "wrong", "pts": -2, "fb": "2,310 wrong mappings are still in the system and may flow into post_journal entry_draft. Contain them before closing." },
+        { "t": "Immediately release v15 with the freight-cost fix so the improvements in v14 are not lost.", "tag": "wrong", "pts": -3, "fb": "Shipping a new prompt before you know why v14 passed CI repeats the failure mode. Fix the gate first." }
       ]
     },
     {
       "clock": "T+02:00",
       "reveal": [
-        { "kind": "log", "title": "Investigation", "lines": ["CI regression suite: 400 cases, v14 passed 99.5%", "suite has 0 cases with hull steel narratives written after the FY27 format change", "canary 5% ran 07:50-08:30 · only 3 hull steel lines in that slice"] }
+        { "kind": "log", "title": "Investigation", "lines": ["CI regression suite: 400 cases, v14 passed 99.5%", "suite has 0 cases with freight cost narratives written after the FY27 format change", "canary 5% ran 07:50-08:30 · only 3 freight cost lines in that slice"] }
       ],
       "prompt": "Why did the gate pass, and how do you close the loop?",
       "choices": [
-        { "t": "Coverage gap: add labeled hull-steel cases from this incident to the regression suite, add a per-category quality monitor, and write a blameless postmortem.", "tag": "learn", "pts": 10, "fb": "Correct. The suite never contained the failing category, so it could not catch it. Add the cases, add the monitor that would have caught it, and write the postmortem." },
+        { "t": "Coverage gap: add labeled freight-cost cases from this incident to the regression suite, add a per-category quality monitor, and write a blameless postmortem.", "tag": "learn", "pts": 10, "fb": "Correct. The suite never contained the failing category, so it could not catch it. Add the cases, add the monitor that would have caught it, and write the postmortem." },
         { "t": "Recalibrate the online judge against human labels, since the judge must have missed the regression.", "tag": "wrong", "pts": 0, "fb": "The online judge caught it (0.93 to 0.71). The CI suite missed it because the cases were absent. A perfect judge still scores only the cases you have." },
         { "t": "Raise the CI pass threshold from 99% to 99.8% so future prompts face a stricter gate.", "tag": "wrong", "pts": -3, "fb": "v14 already scored 99.5% on cases that did not include the failure. A stricter threshold on the same cases changes nothing." },
         { "t": "Replace prompt-based mapping with a fine-tuned model so prompt releases stop causing incidents.", "tag": "redesign", "pts": -5, "fb": "A redesign, and it does not address the actual root cause: the release gate had no coverage for the category that broke." }
@@ -63,10 +63,10 @@
     "Availability and latency stayed green the whole time. The only signal was quality: the online judge and an analyst ticket.",
     "The cohort view isolated one changed dimension, the prompt version. Tools and model were healthy.",
     "Rollback first, confirm on the metric, contain the bad output, then investigate.",
-    "Root cause: the regression suite and the canary slice had almost no hull-steel cases in the new FY27 format."
+    "Root cause: the regression suite and the canary slice had almost no freight-cost cases in the new FY27 format."
   ],
   "regressionEvals": [
-    "Add the 30+ misrouted hull-steel lines from ticket #4471, with human labels.",
+    "Add the 30+ misrouted freight-cost lines from ticket #4471, with human labels.",
     "Add a category floor to the CI gate: release only if every cost category meets its threshold, not just the average.",
     "Stratify the canary slice by cost category so rare categories are present."
   ],

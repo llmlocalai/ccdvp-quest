@@ -2,7 +2,7 @@
 {
 "id": "D5.1-q1",
 "scenario": "S3",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "For eight weeks, the extraction pipeline's regression suite has passed every release at 97% or higher, while reviewer complaints about wrong fields have grown each week. Most complaints concern a revised claim form that a large provider network adopted in October, which moved several fields and added two new ones. The suite was built a year ago from historical claims. The online judge last showed 91% agreement with human reviewers. The next release is scheduled for Thursday, and the team lead asks what to do first.",
 "evidence": [
 "suite composition: 0 revised-form cases",
@@ -57,7 +57,7 @@
 {
 "id": "D5.1-q2",
 "scenario": "S1",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "The support team is defining release criteria for agent changes before running the gate on a new prompt. Current production scores 95.8% overall, with billing at 94.0% and account access at 93.1%. Last quarter, a release improved the average but let the agent issue refunds above the $500 cap in a few test cases, and another produced replies citing order numbers that no tool had returned. The release committee meets Friday and wants criteria fixed in advance. Leadership wants no repeat of last quarter's surprises.",
 "evidence": [
 "production: overall 95.8%, billing 94.0%, account access 93.1%",
@@ -110,7 +110,7 @@
 {
 "id": "D5.1-q3",
 "scenario": "S4",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "Last month, an engineer improved the policy assistant by adding 60 worked examples to its prompt, copied from the regression suite because they were 'already well labeled.' This month the suite score jumped from 91% to 97%, and the team wants to report the improvement to agency leadership. Reviewers notice that caseworker complaints about the topics those examples cover fell only 8%. The suite has 1,200 questions, and the online judge on live traffic shows little change. The prompt change shipped four weeks ago.",
 "evidence": [
 "60 suite cases copied into the prompt",
@@ -163,7 +163,7 @@
 {
 "id": "D5.1-q4",
 "scenario": "S2",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "The research system's quality score, measured on a 500-question labeled set as 'final answer correct,' fell from 89% to 83% this month. Two changes shipped in that window: a new chunking strategy for the filings index and answer prompt v8. The team must decide which change to keep, but a single end-to-end score cannot tell which stage got worse. Each labeled question already records which filing passages contain the answer. Portfolio managers want the better configuration back within a week.",
 "evidence": [
 "eval metric: single combined score",
@@ -217,7 +217,7 @@
 {
 "id": "D5.1-q5",
 "scenario": "S7",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "The gateway team runs a 4,000-case regression suite on every pull request that changes a prompt, about six pull requests a day. Each run goes through the realtime API in the same organization as production traffic, consuming rate-limit headroom during business hours, and costs about $640. Results are needed within a few hours, not minutes. Every case shares an identical 6,500-token system prompt and tool block. Engineers have started skipping the suite to save money. Releases ship from the same pipeline.",
 "evidence": [
 "suite runs share production rate limits",
@@ -270,8 +270,8 @@
 {
 "id": "D5.1-q11",
 "scenario": "S3",
-"tag": "D5 · Evaluation System Design",
-"stem": "The extraction team evaluates every prompt change by having two reviewers read 15 outputs each and vote on whether the change is better. Each evaluation takes two days, so the team ships about one change a month. Last month a regression on multi-page itemized bills, a category neither reviewer happened to sample, reached production and corrupted 300 claims. About 90% of each output is structured JSON with fixed fields; the rest is a short free-text note explaining anomalies. The team has 2,000 historical outputs with reviewer-corrected fields.",
+"tag": "D5 · Ejournal entry System Design",
+"stem": "The extraction team evaluates every prompt change by having two reviewers read 15 outputs each and vote on whether the change is better. Each ejournal entry takes two days, so the team ships about one change a month. Last month a regression on multi-page itemized bills, a category neither reviewer happened to sample, reached production and corrupted 300 claims. About 90% of each output is structured JSON with fixed fields; the rest is a short free-text note explaining anomalies. The team has 2,000 historical outputs with reviewer-corrected fields.",
 "evidence": [
 "current eval: 30 hand-read outputs per change",
 "turnaround: 2 days",
@@ -304,7 +304,7 @@
 ],
 "reasoning": [
 [
-"Classify: coverage and speed problems in offline evaluation.",
+"Classify: coverage and speed problems in offline ejournal entry.",
 "分类：离线评测的覆盖和速度问题。"
 ],
 [
@@ -322,7 +322,7 @@
 {
 "id": "D5.1-q12",
 "scenario": "S1",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "A release candidate for the support agent raised the regression suite's average score from 0.86 to 0.88. By category, order lookups rose 4 points, shipping questions rose 3, and billing disputes fell 8. Billing disputes are only 15% of suite cases but drive most chargebacks and escalations. The CI gate checks only the overall average against 0.85, so the release passed and is scheduled for tomorrow. The product owner asks how the gate should be designed so this cannot slip through again.",
 "evidence": [
 "average: 0.86 → 0.88",
@@ -375,7 +375,7 @@
 {
 "id": "D5.1-q13",
 "scenario": "S4",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "The policy assistant's regression suite has passed at 99 to 100% for nine consecutive releases. Since a new benefit program launched on October 1, thumbs-down ratings on questions about that program have tripled, and supervisors are emailing complaints. The suite has no questions about the new program, because it was built before the launch. The online judge agrees with humans at 0.87 on existing suite cases. A teammate proposes recalibrating the judge, since 'something is off with scoring.' The next release is Friday.",
 "evidence": [
 "suite pass: 99 to 100% for 9 releases",
@@ -430,7 +430,7 @@
 {
 "id": "D5.1-q14",
 "scenario": "S1",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "Last quarter, an engineer improved the support agent's prompt by adding six few-shot examples copied directly from the regression suite, because they were 'already well labeled.' Since then, those six suite cases score perfectly every release, and the overall suite pass rate jumped from 91% to 99%. Meanwhile, the online judge shows live conversations similar to those examples scoring 0.74, no better than before. The team is about to cite the 99% in a readiness review for launching the agent to two new regions.",
 "evidence": [
 "suite pass: 91% → 99%",
@@ -482,7 +482,7 @@
 {
 "id": "D5.1-q15",
 "scenario": "S4",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "The policy assistant's single end-to-end accuracy metric fell from 88% to 80% after a release that shipped two changes together: a new chunking strategy for the index and a rewritten answer prompt. The team cannot tell which change caused the drop and plans to revert both, losing the improvements each was meant to bring. Leadership asks how to make future regressions diagnosable without slowing releases much. The eval set has 600 questions with known source passages, and releases go out weekly.",
 "evidence": [
 "accuracy: 88% → 80%",
@@ -534,7 +534,7 @@
 {
 "id": "D5.1-q16",
 "scenario": "S2",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "Running the research system's 12,000-case regression suite on every pull request costs about $1,900 per run through the realtime API, and during business hours it competes with analyst traffic for rate limits. Results are needed within a few hours, because merges happen at the end of the day. Engineers have started skipping the suite to save money, and two regressions reached production last month as a result. Every case shares a 7,000-token system prompt and tool block. The CI budget is fixed for the year.",
 "evidence": [
 "cases: 12,000",
@@ -586,7 +586,7 @@
 {
 "id": "D5.1-q17",
 "scenario": "S3",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "For a new document classifier in the claims pipeline, the product owner wrote the success criterion 'the model should classify documents well.' After two weeks of development, the team cannot agree whether the current version is ready: engineers point to 91% overall accuracy, while reviewers complain about two rare classes. There are 3,000 labeled documents across 12 classes; three classes have fewer than 60 examples each, and those classes route documents to the fraud team. The launch review is in ten days.",
 "evidence": [
 "criterion: 'classify documents well'",
@@ -638,7 +638,7 @@
 {
 "id": "D5.1-q18",
 "scenario": "S2",
-"tag": "D5 · Evaluation System Design",
+"tag": "D5 · Ejournal entry System Design",
 "stem": "The research system's regression suite of 800 questions was built two years ago. Every candidate prompt and model change for the past four months has scored between 99.2% and 99.8%, so the suite no longer separates good changes from mediocre ones. Meanwhile, portfolio managers' requests have shifted toward multi-company comparisons and scenario analysis, which make up 40% of traffic but only 5% of the suite. A recent change that analysts liked and one they disliked scored the same. The team wants the gate to mean something again.",
 "evidence": [
 "suite pass rate: 99.2% to 99.8% for 4 months",

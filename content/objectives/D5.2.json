@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The judge that liked whatever came first",
       "body": [
-        "The CVN 79 team gates prompt releases with a pairwise judge: it reads the production answer and the candidate answer for the same FMR question and picks the better one. A candidate ships if it wins at least 55% of comparisons. Over six weeks, every candidate shipped. Analyst satisfaction did not move.",
+        "The OpenLedger team gates prompt releases with a pairwise judge: it reads the production answer and the candidate answer for the same accounting policy manual question and picks the better one. A candidate ships if it wins at least 55% of comparisons. Over six weeks, every candidate shipped. Analyst satisfaction did not move.",
         "A data scientist takes 300 pairs that analysts had already compared by hand and runs the judge on them. The judge agrees with the analysts 57% of the time, barely better than a coin. Worse, it picks whichever answer is shown first 78% of the time; the analysts picked the first one 51% of the time. The pipeline always showed the candidate first.",
         "The judge was not measuring quality. It was measuring position. And because it held gating authority, every release passed."
       ],
-      "zh": "CVN 79 用成对比较的 judge 门禁 prompt 发布：读生产答案和候选答案，选更好的一个，候选胜率 ≥55% 就发布。六周内每个候选都发布了，满意度没变。数据科学家拿分析员已人工比较过的 300 对来测：judge 与分析员一致率 57%，接近抛硬币；而且 78% 选择先展示的那个，分析员只有 51%。流水线总是先展示候选。judge 测的不是质量而是位置，而它握有门禁权，所以每次都通过。"
+      "zh": "OpenLedger 用成对比较的 judge 门禁 prompt 发布：读生产答案和候选答案，选更好的一个，候选胜率 ≥55% 就发布。六周内每个候选都发布了，满意度没变。数据科学家拿分析员已人工比较过的 300 对来测：judge 与分析员一致率 57%，接近抛硬币；而且 78% 选择先展示的那个，分析员只有 51%。流水线总是先展示候选。judge 测的不是质量而是位置，而它握有门禁权，所以每次都通过。"
     },
     {
       "id": "background",
@@ -25,7 +25,7 @@
       "title": "Background: what calibration means",
       "body": [
         "**Calibration** for an LLM judge means measuring how often its verdicts agree with careful human verdicts on the same items, and correcting the judge until that agreement is acceptable for the decision it will drive. It is the same idea as calibrating a scale against a known weight.",
-        "You need a **human-labeled set**: items where qualified people gave the verdict the judge is supposed to give. For CVN 79, analysts mark each answer correct or incorrect, or mark which of two answers is better.",
+        "You need a **human-labeled set**: items where qualified people gave the verdict the judge is supposed to give. For OpenLedger, analysts mark each answer correct or incorrect, or mark which of two answers is better.",
         "**Agreement** is the simplest measure: the share of items where judge and humans give the same verdict. For pass/fail decisions you also look at the confusion matrix: how many bad answers the judge passes (false passes) and how many good answers it fails (false fails). A gate cares most about false passes.",
         "**Inter-rater reliability** sets the ceiling. Before you expect the judge to agree with humans 90% of the time, check how often two humans agree with each other on the same items. If analysts agree with each other only 84% of the time, a target of 95% judge-human agreement is not achievable, and the rubric probably needs to be clearer."
       ],
@@ -39,7 +39,7 @@
         "**1. Build the labeled set.** Sample real items across categories, including hard ones. Have at least two qualified people label a subset independently to measure human agreement.",
         "**2. Control known biases before measuring.** **Position bias:** in pairwise judging, score each pair twice with the order swapped, or randomize the order, and count a win only when it holds both ways. **Length bias:** check whether the judge prefers longer answers regardless of correctness; compare its verdicts on pairs where the shorter answer is the one humans prefer. **Self-preference:** a judge can favor outputs from its own model family; the docs recommend grading with a different model from the one that generated the output.",
         "**3. Measure agreement against the labels**, overall and per category, and look at false passes specifically.",
-        "**4. Improve the rubric if agreement is low.** Make it detailed and observable: \"the cost element matches the contract line's appropriation and the FMR rule cited is the one that governs it\" instead of \"the answer is accurate.\" Ask for a constrained output (correct/incorrect, or a 1-5 score with defined anchors), not free text. Let the judge reason before it gives the verdict; the docs note that enabling thinking on the grader improves complex judgments.",
+        "**4. Improve the rubric if agreement is low.** Make it detailed and observable: \"the cost element matches the contract line's appropriation and the accounting policy manual rule cited is the one that governs it\" instead of \"the answer is accurate.\" Ask for a constrained output (correct/incorrect, or a 1-5 score with defined anchors), not free text. Let the judge reason before it gives the verdict; the docs note that enabling thinking on the grader improves complex judgments.",
         "**5. Grant gating authority only when agreement is acceptable.** Until then the judge runs in report-only mode: its scores are logged and watched, but they do not block or approve releases.",
         "**6. Re-calibrate whenever the judge's model version changes**, and periodically, because a new judge model may score differently even with the same rubric (judge drift)."
       ],
@@ -60,13 +60,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "CVN 79 uses two judges. The **release judge** compares candidate and production answers to FMR questions offline. The **online judge** scores a 5% sample of live mappings for the quality SLI (D3.2). Both are calibrated on a 400-item analyst-labeled set; 100 of those items were labeled by two analysts, who agree 89% of the time.",
-        "After the story, the release judge is changed to score each pair in both orders and count a win only if it wins both. Its rubric now names the specific checks (appropriation match, governing FMR paragraph, amount traceable to `get_cost_lines`). It uses a different model family from the agent and reasons before its verdict. Re-measured, it agrees with analysts 86% of the time, close to the 89% human ceiling, with a false-pass rate of 4%. Only then is it given gating authority again.",
+        "OpenLedger uses two judges. The **release judge** compares candidate and production answers to accounting policy manual questions offline. The **online judge** scores a 5% sample of live mappings for the quality SLI (D3.2). Both are calibrated on a 400-item analyst-labeled set; 100 of those items were labeled by two analysts, who agree 89% of the time.",
+        "After the story, the release judge is changed to score each pair in both orders and count a win only if it wins both. Its rubric now names the specific checks (appropriation match, governing accounting policy manual paragraph, amount traceable to `get_ledger_lines`). It uses a different model family from the agent and reasons before its verdict. Re-measured, it agrees with analysts 86% of the time, close to the 89% human ceiling, with a false-pass rate of 4%. Only then is it given gating authority again.",
         "Its calibration report lives with the release criteria. When the judge model was upgraded last month, the report was re-run before the gate was re-enabled."
       ],
-      "zh": "CVN 79 用两个 judge：发布 judge 离线比较候选与生产答案；在线 judge 为质量 SLI 对 5% 线上映射打分。两者都用 400 条分析员标注集校准，其中 100 条由两人标注，人与人一致率 89%。故事之后，发布 judge 改为两种顺序各评一次、两次都赢才算赢；rubric 写明具体检查项；使用与 agent 不同的模型家族并先推理再判。重测与分析员一致 86%，接近 89% 的人工上限，误放率 4%，之后才恢复门禁权。上个月 judge 模型升级时，先重跑校准报告再恢复门禁。"
+      "zh": "OpenLedger 用两个 judge：发布 judge 离线比较候选与生产答案；在线 judge 为质量 SLI 对 5% 线上映射打分。两者都用 400 条分析员标注集校准，其中 100 条由两人标注，人与人一致率 89%。故事之后，发布 judge 改为两种顺序各评一次、两次都赢才算赢；rubric 写明具体检查项；使用与 agent 不同的模型家族并先推理再判。重测与分析员一致 86%，接近 89% 的人工上限，误放率 4%，之后才恢复门禁权。上个月 judge 模型升级时，先重跑校准报告再恢复门禁。"
     },
     {
       "id": "exam",
@@ -392,7 +392,7 @@
     ]
   },
   "narration": [
-    "The CVN 79 release judge reads two answers, the candidate and production, and picks the better one.",
+    "The OpenLedger release judge reads two answers, the candidate and production, and picks the better one.",
     "If the candidate wins at least fifty five percent of the time, it ships. For six weeks, every candidate shipped.",
     "And analyst satisfaction did not move. So someone tested the judge.",
     "They took three hundred pairs that analysts had already compared by hand, and ran the judge on them.",
@@ -412,7 +412,7 @@
     "On the exam, this is pattern P two. Calibrate before gating."
   ],
   "narrationZh": [
-    "CVN 79 的发布 judge 读两个答案，候选和生产，选更好的那个。",
+    "OpenLedger 的发布 judge 读两个答案，候选和生产，选更好的那个。",
     "候选胜率 ≥55% 就发布。六周里每个候选都发布了。",
     "但分析员满意度没变，于是有人测试了这个 judge。",
     "取 300 对分析员已人工比较过的答案，让 judge 来评。",

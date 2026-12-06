@@ -6,18 +6,18 @@
   "guide": "Evaluating fleet-level optimization strategies using usage and cost data, including cost modeling and forecasting, model routing and cascades across the Claude model family, caching strategy and cache diagnostics, batch-versus-realtime economics, and per-tenant budget enforcement.",
   "level": "solid",
   "minutes": 35,
-  "hook": "Finance asks why the CVN 79 platform costs three times its forecast. The answer is almost never \"the model is expensive.\" It is usually one of four things: an uncached prefix, the wrong model for easy requests, realtime calls for work nobody is waiting for, or one tenant's runaway loop. Read the data, then pull the right lever.",
+  "hook": "Finance asks why the OpenLedger platform costs three times its forecast. The answer is almost never \"the model is expensive.\" It is usually one of four things: an uncached prefix, the wrong model for easy requests, realtime calls for work nobody is waiting for, or one tenant's runaway loop. Read the data, then pull the right lever.",
   "sections": [
     {
       "id": "story",
       "kind": "story",
       "title": "Three times the forecast",
       "body": [
-        "FM Insight's monthly Claude bill for the CVN 79 platform is 3.1x the forecast. A manager proposes moving everything to the smallest model and turning thinking off for all traffic.",
+        "OpenLedger's monthly Claude bill for the OpenLedger platform is 3.1x the forecast. A manager proposes moving everything to the smallest model and turning thinking off for all traffic.",
         "The usage data tells a different story. 41% of spend is the nightly bulk mapping, run as realtime calls at 02:00 when nobody is waiting. 23% is input on a 9,000-token prefix that is identical on every call but not cached. Three tenants account for 61% of spend, and one of them has a dashboard widget that regenerates the same summary every 10 minutes with no change in input. Only a small share of requests are hard enough to need the largest model, and those are the ones analysts rely on most.",
         "Each finding has its own lever. None of them is \"downgrade everything.\""
       ],
-      "zh": "FM Insight CVN 79 平台的月度 Claude 账单是预测的 3.1 倍，经理提议全部改用最小模型并对所有流量关闭 thinking。用量数据讲的是另一回事：41% 的花费是凌晨两点没人等待的夜间批量映射，却以实时调用运行；23% 是每次都相同却没缓存的 9000 token 前缀的输入；3 个租户占 61% 花费，其中一个的看板组件每 10 分钟在输入不变的情况下重新生成同一份摘要；只有一小部分请求难到需要最大模型，恰恰是分析员最依赖的。每个发现都有自己的杠杆，没有一个是\"全部降级\"。"
+      "zh": "OpenLedger OpenLedger 平台的月度 Claude 账单是预测的 3.1 倍，经理提议全部改用最小模型并对所有流量关闭 thinking。用量数据讲的是另一回事：41% 的花费是凌晨两点没人等待的夜间批量映射，却以实时调用运行；23% 是每次都相同却没缓存的 9000 token 前缀的输入；3 个租户占 61% 花费，其中一个的看板组件每 10 分钟在输入不变的情况下重新生成同一份摘要；只有一小部分请求难到需要最大模型，恰恰是分析员最依赖的。每个发现都有自己的杠杆，没有一个是\"全部降级\"。"
     },
     {
       "id": "background",
@@ -59,12 +59,12 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 platform",
+      "title": "In the OpenLedger platform",
       "body": [
-        "After the breakdown: the nightly mapping moves to Message Batches with the 9,000-token prefix on a 1-hour cache, cutting that job's cost by roughly three quarters. Realtime analyst calls cache the same prefix on the 5-minute cache. A cheap classifier routes cost-element extraction and routing requests to a smaller model at low effort after an eval showed no accuracy loss on those types; reconciliation reasoning and FMR interpretation keep the larger model. The dashboard widget now regenerates only when its input changes.",
+        "After the breakdown: the nightly mapping moves to Message Batches with the 9,000-token prefix on a 1-hour cache, cutting that job's cost by roughly three quarters. Realtime analyst calls cache the same prefix on the 5-minute cache. A cheap classifier routes cost-element extraction and routing requests to a smaller model at low effort after an eval showed no accuracy loss on those types; reconciliation reasoning and accounting policy manual interpretation keep the larger model. The dashboard widget now regenerates only when its input changes.",
         "Each tenant gets a workspace spend limit and a gateway budget with alerts at 80%. The monthly forecast is rebuilt from tenant volumes with the cache hit rate and batch share applied, and the next month lands within 6% of it."
       ],
-      "zh": "拆分之后：夜间映射移到 Message Batches，9000 token 前缀用 1 小时缓存，该任务成本降低约四分之三；实时分析员调用对同一前缀用 5 分钟缓存。评测显示成本科目抽取和路由类请求在小模型低 effort 下准确率无损后，便宜的分类器把它们路由过去；对账推理和 FMR 解释保留大模型。看板组件改为只在输入变化时重新生成。每个租户设 workspace 花费上限和网关预算并在 80% 告警。月度预测按租户用量、缓存命中率和 batch 占比重建，下个月实际与预测相差 6% 以内。"
+      "zh": "拆分之后：夜间映射移到 Message Batches，9000 token 前缀用 1 小时缓存，该任务成本降低约四分之三；实时分析员调用对同一前缀用 5 分钟缓存。评测显示成本科目抽取和路由类请求在小模型低 effort 下准确率无损后，便宜的分类器把它们路由过去；对账推理和会计政策手册解释保留大模型。看板组件改为只在输入变化时重新生成。每个租户设 workspace 花费上限和网关预算并在 80% 告警。月度预测按租户用量、缓存命中率和 batch 占比重建，下个月实际与预测相差 6% 以内。"
     },
     {
       "id": "exam",
@@ -379,7 +379,7 @@
     ]
   },
   "narration": [
-    "The CVN 79 platform's monthly bill is three point one times the forecast.",
+    "The OpenLedger platform's monthly bill is three point one times the forecast.",
     "A manager proposes moving everything to the smallest model and turning thinking off everywhere.",
     "Read the breakdown first. Spend is almost always concentrated.",
     "Forty one percent is the nightly bulk mapping, run as realtime calls at two in the morning. Nobody is waiting.",
@@ -395,7 +395,7 @@
     "On the exam, find where the cost is concentrated, then pull the lever that matches it. Free levers, caching and batching, come first."
   ],
   "narrationZh": [
-    "CVN 79 平台的月度账单是预测的 3.1 倍。",
+    "OpenLedger 平台的月度账单是预测的 3.1 倍。",
     "经理提议全部改用最小模型，并在所有地方关闭 thinking。",
     "先看拆分：花费几乎总是集中的。",
     "41% 是夜间批量映射，凌晨两点以实时调用运行，没有人在等。",

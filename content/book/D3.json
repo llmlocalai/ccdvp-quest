@@ -37,8 +37,8 @@
    ]
   },
   {
-   "en": "Tokens deserve their own attention, because they explain cost. Every response reports three input numbers: tokens read from the cache, tokens written to the cache, and uncached input after the last cache breakpoint. Their sum is the total input. Learn to read the pattern. If cache reads collapse to zero while cache writes jump, the cached prefix is changing on every call. If both are zero, the prompt was shorter than the minimum length the cache accepts. In one CVN 79 incident, cost per request tripled after a deploy while traffic stayed flat. The fields showed nine thousand tokens written and zero read on every call. The deploy had added the analyst's name and the current time to the first line of the system prompt. Moving that line below the last cache breakpoint fixed it.",
-   "zh": "token 值得单独关注，因为它们解释成本。每个响应都报告三个输入数字：从缓存读取的 token、写入缓存的 token，以及最后一个缓存断点之后的未缓存输入。三者之和就是总输入。要学会读这个模式。如果缓存读取跌到零而缓存写入跳升，说明缓存前缀在每次调用时都在变。如果两者都是零，说明 prompt 短于缓存接受的最小长度。在一次 CVN 79 事故中，一次部署后单请求成本涨了两倍，而流量没变。字段显示每次调用都写入九千 token、读取为零。原来那次部署把分析员姓名和当前时间加到了系统提示的第一行。把这一行移到最后一个缓存断点之后，问题就解决了。",
+   "en": "Tokens deserve their own attention, because they explain cost. Every response reports three input numbers: tokens read from the cache, tokens written to the cache, and uncached input after the last cache breakpoint. Their sum is the total input. Learn to read the pattern. If cache reads collapse to zero while cache writes jump, the cached prefix is changing on every call. If both are zero, the prompt was shorter than the minimum length the cache accepts. In one OpenLedger incident, cost per request tripled after a deploy while traffic stayed flat. The fields showed nine thousand tokens written and zero read on every call. The deploy had added the analyst's name and the current time to the first line of the system prompt. Moving that line below the last cache breakpoint fixed it.",
+   "zh": "token 值得单独关注，因为它们解释成本。每个响应都报告三个输入数字：从缓存读取的 token、写入缓存的 token，以及最后一个缓存断点之后的未缓存输入。三者之和就是总输入。要学会读这个模式。如果缓存读取跌到零而缓存写入跳升，说明缓存前缀在每次调用时都在变。如果两者都是零，说明 prompt 短于缓存接受的最小长度。在一次 OpenLedger 事故中，一次部署后单请求成本涨了两倍，而流量没变。字段显示每次调用都写入九千 token、读取为零。原来那次部署把分析员姓名和当前时间加到了系统提示的第一行。把这一行移到最后一个缓存断点之后，问题就解决了。",
    "links": [
     "D3.1.b",
     "F3",
@@ -126,8 +126,8 @@
    "zh": "走一遍考题。"
   },
   {
-   "en": "Here is how a typical item in this domain reads, and how to reason through it out loud. The CVN 79 assistant runs on the first party API under a zero data retention agreement. After a deploy on Tuesday, cost per request triples. Traffic, model, and output length are unchanged. Latency at the ninety fifth percentile rose by a little under a second. Three new tenants joined last month. The question asks what the team should do first.",
-   "zh": "下面是本领域一道典型考题的样子，以及如何把推理过程说出来。CVN 79 助手在零数据保留协议下运行于第一方 API。周二一次部署后，单请求成本涨了两倍。流量、模型和输出长度都没变。第九十五百分位延迟上升了不到一秒。上个月新加入了三个租户。题目问团队首先应该做什么。"
+   "en": "Here is how a typical item in this domain reads, and how to reason through it out loud. The OpenLedger assistant runs on the first party API under a zero data retention agreement. After a deploy on Tuesday, cost per request triples. Traffic, model, and output length are unchanged. Latency at the ninety fifth percentile rose by a little under a second. Three new tenants joined last month. The question asks what the team should do first.",
+   "zh": "下面是本领域一道典型考题的样子，以及如何把推理过程说出来。OpenLedger 助手在零数据保留协议下运行于第一方 API。周二一次部署后，单请求成本涨了两倍。流量、模型和输出长度都没变。第九十五百分位延迟上升了不到一秒。上个月新加入了三个租户。题目问团队首先应该做什么。"
   },
   {
    "en": "Step one is to classify. Cost per request changed while traffic did not, so this is not a volume problem, and the new tenants are a distraction. Output did not change, so the change is on the input side. Step two is to find the evidence that explains the number. The three cache fields are the tool for exactly this. If they show reads near zero and writes jumping after Tuesday, the cached prefix started changing on every call. The latency bump fits that story too, since cache misses mean more processing before the first token, but it is a symptom, not the cause.",

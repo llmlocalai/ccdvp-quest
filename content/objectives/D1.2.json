@@ -14,10 +14,10 @@
       "title": "Hour four, and everything twice",
       "body": [
         "The nightly reconciliation agent processes 3,000 contract lines and posts a journal entry for each adjustment. At hour four, the container is restarted by a platform update. The agent restarts from the beginning. It has no record of which lines it already handled, and the posting tool has no way to tell a new entry from a repeat. By morning, 1,140 journal entries exist twice.",
-        "A month later the team moves the agent to Claude Managed Agents for its hosted sessions. The CVN 79 analyst app opens an event stream, sends the kickoff, and then loses its network connection for 40 minutes. When it reconnects with a new stream, it sees only new events. It never sees the `requires_action` pause that asked an analyst to approve `post_valuation_draft`, so the session waits all night.",
+        "A month later the team moves the agent to Claude Managed Agents for its hosted sessions. The OpenLedger analyst app opens an event stream, sends the kickoff, and then loses its network connection for 40 minutes. When it reconnects with a new stream, it sees only new events. It never sees the `requires_action` pause that asked an analyst to approve `post_journal entry_draft`, so the session waits all night.",
         "Two different interruptions, one lesson: durable work needs explicit state, and every side effect must be safe to repeat."
       ],
-      "zh": "夜间对账 agent 处理 3000 行，每次调整都过一笔分录。第四小时平台更新重启了容器，agent 从头开始，它不记得哪些行处理过，记账工具也分不出新分录和重复分录，早上有 1140 笔分录重复。一个月后团队迁到 Claude Managed Agents，CVN 79 分析员应用打开事件流、发出启动事件，然后断网 40 分钟；重连开新流只看到新事件，错过了请求审批 post_valuation_draft 的 requires_action 暂停，会话等了一整夜。两种中断，一个教训：持久工作需要显式状态，每个副作用都必须可安全重复。"
+      "zh": "夜间对账 agent 处理 3000 行，每次调整都过一笔分录。第四小时平台更新重启了容器，agent 从头开始，它不记得哪些行处理过，记账工具也分不出新分录和重复分录，早上有 1140 笔分录重复。一个月后团队迁到 Claude Managed Agents，OpenLedger 分析员应用打开事件流、发出启动事件，然后断网 40 分钟；重连开新流只看到新事件，错过了请求审批 post_日记账分录_draft 的 requires_action 暂停，会话等了一整夜。两种中断，一个教训：持久工作需要显式状态，每个副作用都必须可安全重复。"
     },
     {
       "id": "background",
@@ -59,13 +59,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "The nightly run now writes a checkpoint row after each contract line's adjustment is posted: line ID, adjustment ID, status. `post_valuation_draft` and the journal-entry tool both accept an idempotency key built from `contract_line_id + adjustment_type + fiscal_period`; the ledger ignores duplicates. A restart at hour four resumes at line 1,141.",
-        "The analyst app opens its event stream before sending the kickoff, and on reconnect lists the session history and deduplicates by event ID, so a `requires_action` approval request is never missed. Because FM Insight requires CUI to stay in the boundary and Managed Agents is not ZDR eligible, the production CVN 79 workload uses the Agent SDK in its own process; the Managed Agents pattern applies only to a non-CUI pilot.",
+        "The nightly run now writes a checkpoint row after each contract line's adjustment is posted: line ID, adjustment ID, status. `post_journal entry_draft` and the journal-entry tool both accept an idempotency key built from `contract_line_id + adjustment_type + fiscal_period`; the ledger ignores duplicates. A restart at hour four resumes at line 1,141.",
+        "The analyst app opens its event stream before sending the kickoff, and on reconnect lists the session history and deduplicates by event ID, so a `requires_action` approval request is never missed. Because OpenLedger requires customer financial data to stay in the boundary and Managed Agents is not ZDR eligible, the production OpenLedger workload uses the Agent SDK in its own process; the Managed Agents pattern applies only to a non-customer financial data pilot.",
         "When the team upgraded the model, in-flight nightly sessions finished on the old model; new sessions started on the new one after migration testing (D2.3)."
       ],
-      "zh": "夜间运行现在每过完一行调整就写一条 checkpoint；post_valuation_draft 和分录工具都接受由合同行 ID、调整类型、会计期间组成的幂等键，账本忽略重复。第四小时重启会从第 1141 行继续。分析员应用先开流再发启动事件，重连时列出会话历史并按事件 ID 去重，不会错过 requires_action 审批请求。由于 FM Insight 要求 CUI 不出边界而 Managed Agents 不支持 ZDR，生产工作负载在自己的进程中使用 Agent SDK，Managed Agents 模式只用于非 CUI 试点。升级模型时，进行中的夜间会话用旧模型跑完，新会话经迁移测试后才用新模型。"
+      "zh": "夜间运行现在每过完一行调整就写一条 checkpoint；post_日记账分录_draft 和分录工具都接受由合同行 ID、调整类型、会计期间组成的幂等键，账本忽略重复。第四小时重启会从第 1141 行继续。分析员应用先开流再发启动事件，重连时列出会话历史并按事件 ID 去重，不会错过 requires_action 审批请求。由于 OpenLedger 要求客户财务数据不出边界而 Managed Agents 不支持 ZDR，生产工作负载在自己的进程中使用 Agent SDK，Managed Agents 模式只用于非客户财务数据试点。升级模型时，进行中的夜间会话用旧模型跑完，新会话经迁移测试后才用新模型。"
     },
     {
       "id": "exam",

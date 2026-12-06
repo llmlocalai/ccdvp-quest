@@ -24,15 +24,15 @@ export default function HomeClient({ idx, reviewIds }: { idx: IdxRow[]; reviewId
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="panel corners" style={{ padding: '26px 28px', overflow: 'hidden' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <div style={{ maxWidth: 560 }}>
-            <div className="kicker">SHIPYARD COMMAND · 船厂指挥部</div>
-            <h1 style={{ fontSize: 40, margin: '8px 0 6px', lineHeight: 1.1 }}>Operate the CVN 79 agent.<br /><span className="cyan">Pass CCDV-P.</span></h1>
+            <div className="kicker">CASE COMMAND · 案例指挥部</div>
+            <h1 style={{ fontSize: 40, margin: '8px 0 6px', lineHeight: 1.1 }}>Operate production agents.<br /><span className="cyan">Pass CCDV-P.</span></h1>
             <p className="dim" style={{ fontSize: 16, lineHeight: 1.7 }}>
-              Every mission is one exam objective, taught from the ground up in plain language, inside one running case: the CVN 79 cost capture agent on FM Insight. Listen to the briefing, read the deep dive, recall, then fight real-difficulty scenarios.
+              Every mission is one exam objective, taught from the ground up in plain language, inside one worked case: the OpenLedger close agent. Listen to the briefing, read the deep dive, recall, then fight real-difficulty scenarios.
             </p>
-            <p className="zh" style={{ lineHeight: 1.7 }}>每个任务对应一个考试目标：从原理讲起，用大白话，全部放在 CVN 79 成本归集 agent 这个案例里。先听简报，再读深入讲解，然后回忆，最后做真实难度的场景题。</p>
+            <p className="zh" style={{ lineHeight: 1.7 }}>每个任务对应一个考试目标：从原理讲起，用大白话，全部放在 OpenLedger 结账 agent 这个示例案例里。先听简报，再读深入讲解，然后回忆，最后做真实难度的场景题。</p>
           </div>
           <div style={{ display: 'grid', gap: 10, minWidth: 260 }}>
-            <Stat label="Rank · 军衔" value={h ? r.name : '…'} sub={h ? `${g.xp} XP · ${r.next ? `${r.next.xp - g.xp} to ${r.next.name}` : 'max'}` : ''} />
+            <Stat label="Level · 级别" value={h ? r.name : '…'} sub={h ? `${g.xp} XP · ${r.next ? `${r.next.xp - g.xp} to ${r.next.name}` : 'max'}` : ''} />
             <Stat label="Exam in · 距考试" value={h ? `${daysLeft} days` : '…'} sub={
               h ? <input type="date" value={g.examDate} onChange={(e) => g.set({ examDate: e.target.value })} className="mono" style={{ background: 'transparent', color: 'var(--dim)', border: '1px solid var(--line-2)', borderRadius: 6, padding: '2px 6px' }} /> : ''} />
             <Stat label="Readiness estimate · 准备度估计" value={h && ready.covered ? `${ready.scaled}` : '—'} sub={h ? (ready.covered ? `${Math.round(ready.acc * 100)}% weighted · pass line 720 (rough)` : 'Answer items to start the estimate') : ''} color={ready.scaled >= 720 ? 'var(--green)' : 'var(--amber)'} />

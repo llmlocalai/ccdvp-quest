@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The agent that always took the same path",
       "body": [
-        "The CVN 79 intake step was built as an agent: it reads a new contract document, decides which tools to call, and produces a structured record. After six months, the team pulls 40,000 traces. In 97% of them, the agent did exactly the same thing: call `get_cost_lines`, call `search_fmr` once, extract eight fields, stop. It costs $0.11 per document, sometimes loops, and 2% of runs skip a step.",
+        "The OpenLedger intake step was built as an agent: it reads a new contract document, decides which tools to call, and produces a structured record. After six months, the team pulls 40,000 traces. In 97% of them, the agent did exactly the same thing: call `get_ledger_lines`, call `search_policy` once, extract eight fields, stop. It costs $0.11 per document, sometimes loops, and 2% of runs skip a step.",
         "A workflow with the same three steps in fixed order would cost about a third as much, never skip a step, and be easier to test. The remaining 3% of documents (unusual modifications) still need judgment.",
         "The data says: move the common path back to a workflow, and keep an agent only for the cases whose path cannot be predefined. That is architecture selection at scale."
       ],
-      "zh": "CVN 79 的接收步骤做成了 agent：读新合同、决定调用哪些工具、输出结构化记录。六个月后拉出 4 万条 trace，97% 都做完全相同的事：get_cost_lines、一次 search_fmr、抽取 8 个字段、结束。每份文档 0.11 美元，偶尔循环，2% 的运行漏步。按固定顺序执行同样三步的 workflow 成本约三分之一、不会漏步、更易测试；剩下 3% 的特殊修改仍需判断。数据说：常见路径退回 workflow，只有路径无法预定义的情况保留 agent。这就是规模化架构选择。"
+      "zh": "OpenLedger 的接收步骤做成了 agent：读新合同、决定调用哪些工具、输出结构化记录。六个月后拉出 4 万条 trace，97% 都做完全相同的事：get_ledger_lines、一次 search_policy、抽取 8 个字段、结束。每份文档 0.11 美元，偶尔循环，2% 的运行漏步。按固定顺序执行同样三步的 workflow 成本约三分之一、不会漏步、更易测试；剩下 3% 的特殊修改仍需判断。数据说：常见路径退回 workflow，只有路径无法预定义的情况保留 agent。这就是规模化架构选择。"
     },
     {
       "id": "background",
@@ -27,9 +27,9 @@
         "**Workflows** follow predefined paths: prompt chaining (step after step), routing (classify, then send to a specialized path), parallelization (independent calls at once). The code decides the path. **Agents** decide their own path at run time: which tool next, when to stop. Use an agent only where the path cannot be predefined.",
         "**Harness options** (who runs the loop): the **Client SDK** (you write the loop and call the Messages API yourself); the **Agent SDK** (Claude Code's loop as a library in your process, with built-in tools, hooks, subagents, MCP, permissions, sessions, skills, plugins); **Claude Code headless** (`-p` with `--output-format json`, to drive the loop from other languages or pipelines); **Claude Managed Agents** (a hosted harness with agents, environments, and stateful sessions and sandboxes).",
         "**The SDK tool runner** automates the tool-use loop in the Client SDK: it keeps calling until Claude returns no tool use or `max_iterations` is reached. It saves code, not tokens or latency: it sends the same requests a hand-written loop would.",
-        "**Reusable standards:** Skills (SKILL.md with progressive disclosure: about 100 tokens of metadata always loaded, the body under 5k tokens when triggered, bundled files cost nothing until read), plugins, and shared MCP servers. Skills hold **procedures**; edition-dated corpora such as the FMR belong in a retrieval index with citations."
+        "**Reusable standards:** Skills (SKILL.md with progressive disclosure: about 100 tokens of metadata always loaded, the body under 5k tokens when triggered, bundled files cost nothing until read), plugins, and shared MCP servers. Skills hold **procedures**; edition-dated corpora such as the accounting policy manual belong in a retrieval index with citations."
       ],
-      "zh": "workflow 走预定义路径：prompt 链、路由、并行化，由代码决定路径；agent 在运行时自己决定路径，只在路径无法预定义时使用。harness 选项：Client SDK（自己写循环）；Agent SDK（Claude Code 循环作为库在你的进程里，带内置工具、hook、子 agent、MCP、权限、会话、skill、插件）；Claude Code headless（-p 加 JSON 输出）；Managed Agents（托管 harness、有状态会话和沙箱）。SDK tool runner 自动化工具循环直到没有 tool use 或达到 max_iterations，省代码不省 token 或延迟。可复用标准：skill（渐进披露：元数据约 100 token 常驻、正文触发时 5k 以内、附带文件读到才计费）、插件、共享 MCP。skill 放流程，FMR 这类按版本的文本放带引用的检索索引。"
+      "zh": "workflow 走预定义路径：prompt 链、路由、并行化，由代码决定路径；agent 在运行时自己决定路径，只在路径无法预定义时使用。harness 选项：Client SDK（自己写循环）；Agent SDK（Claude Code 循环作为库在你的进程里，带内置工具、hook、子 agent、MCP、权限、会话、skill、插件）；Claude Code headless（-p 加 JSON 输出）；Managed Agents（托管 harness、有状态会话和沙箱）。SDK tool runner 自动化工具循环直到没有 tool use 或达到 max_iterations，省代码不省 token 或延迟。可复用标准：skill（渐进披露：元数据约 100 token 常驻、正文触发时 5k 以内、附带文件读到才计费）、插件、共享 MCP。skill 放流程，会计政策手册这类按版本的文本放带引用的检索索引。"
     },
     {
       "id": "how",
@@ -57,13 +57,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "The intake step becomes a routing workflow: a cheap classifier decides whether a document is a standard award or an unusual modification. Standard awards follow a fixed chain (`get_cost_lines` → `search_fmr` → extract → validate). Unusual modifications go to the agent. After a two-week canary, cost per document falls from $0.11 to $0.04, skipped steps fall to zero on the workflow path, and task success is unchanged.",
-        "The harness is the Agent SDK in FM Insight's own process, because CUI must stay in the boundary and server tools are off. The `cvn-cost-mapping` procedure is a versioned Skill; the FMR text lives in the retrieval index, not in the skill.",
+        "The intake step becomes a routing workflow: a cheap classifier decides whether a document is a standard award or an unusual modification. Standard awards follow a fixed chain (`get_ledger_lines` → `search_policy` → extract → validate). Unusual modifications go to the agent. After a two-week canary, cost per document falls from $0.11 to $0.04, skipped steps fall to zero on the workflow path, and task success is unchanged.",
+        "The harness is the Agent SDK in OpenLedger's own process, because customer financial data must stay in the boundary and server tools are off. The `gl-account-mapping` procedure is a versioned Skill; the accounting policy manual text lives in the retrieval index, not in the skill.",
         "For a separate model-vendor question (routing one reasoning step to another vendor), the same discipline applies: keep the loop, tools, gates, state, and evals independent of the vendor; put the model behind one gateway route with a small adapter; re-run the suite and re-calibrate the judge before switching (D5.2)."
       ],
-      "zh": "接收步骤改成路由 workflow：便宜的分类器判断是标准授予还是特殊修改。标准授予走固定链（get_cost_lines→search_fmr→抽取→校验），特殊修改交给 agent。两周 canary 后，每份文档成本从 0.11 降到 0.04 美元，workflow 路径漏步为零，任务成功率不变。harness 是 FM Insight 自己进程中的 Agent SDK，因为 CUI 必须留在边界内且服务端工具关闭。cvn-cost-mapping 流程是带版本的 skill，FMR 文本在检索索引而不在 skill 里。换模型厂商同理：循环、工具、门禁、状态、评测与厂商无关，模型放在一条网关路由后，切换前重跑评测并重新校准 judge。"
+      "zh": "接收步骤改成路由 workflow：便宜的分类器判断是标准授予还是特殊修改。标准授予走固定链（get_ledger_lines→search_policy→抽取→校验），特殊修改交给 agent。两周 canary 后，每份文档成本从 0.11 降到 0.04 美元，workflow 路径漏步为零，任务成功率不变。harness 是 OpenLedger 自己进程中的 Agent SDK，因为客户财务数据必须留在边界内且服务端工具关闭。gl-account-mapping 流程是带版本的 skill，会计政策手册文本在检索索引而不在 skill 里。换模型厂商同理：循环、工具、门禁、状态、评测与厂商无关，模型放在一条网关路由后，切换前重跑评测并重新校准 judge。"
     },
     {
       "id": "exam",
@@ -120,8 +120,8 @@
       "why": "It sends the same requests as a hand-written loop."
     },
     {
-      "trap": "Put the FMR regulation text into a skill.",
-      "move": "Skill for the procedure; FMR in a cited retrieval index.",
+      "trap": "Put the accounting policy manual regulation text into a skill.",
+      "move": "Skill for the procedure; accounting policy manual in a cited retrieval index.",
       "why": "Skills hold procedures, not edition-dated corpora."
     },
     {
@@ -361,9 +361,9 @@
     ]
   },
   "narration": [
-    "The CVN 79 intake step was built as an agent. It reads a new contract and decides which tools to call.",
+    "The OpenLedger intake step was built as an agent. It reads a new contract and decides which tools to call.",
     "Six months later, the team reads forty thousand traces. In ninety seven percent, the agent did exactly the same thing in the same order.",
-    "Get cost lines, search F M R once, extract eight fields, stop.",
+    "Get ledger lines, search F M R once, extract eight fields, stop.",
     "It costs eleven cents a document, sometimes loops, and skips a step in two percent of runs. It is paying for decisions nobody needs.",
     "Workflows follow predefined paths. Agents decide their own path. Use an agent only where the path cannot be predefined.",
     "So the common path becomes a workflow. A router sends standard awards down a fixed chain.",
@@ -378,9 +378,9 @@
     "On the exam, read the production data, and choose the smallest evolution it supports."
   ],
   "narrationZh": [
-    "CVN 79 的接收步骤做成了 agent：读新合同，决定调用哪些工具。",
+    "OpenLedger 的接收步骤做成了 agent：读新合同，决定调用哪些工具。",
     "六个月后团队读了四万条 trace，97% 中 agent 以相同顺序做完全相同的事。",
-    "get_cost_lines、search_fmr 一次、抽取八个字段、结束。",
+    "get_ledger_lines、search_policy 一次、抽取八个字段、结束。",
     "每份文档 11 美分，偶尔循环，2% 的运行漏步。它在为没人需要的决策付费。",
     "workflow 走预定义路径，agent 自己决定路径。只有路径无法预定义时才用 agent。",
     "于是常见路径改成 workflow：路由器把标准授予送进固定链。",
@@ -416,7 +416,7 @@
       "zh": "headless：-p 加 JSON 输出。"
     },
     {
-      "q": "Skill or retrieval index for the FMR text?",
+      "q": "Skill or retrieval index for the accounting policy manual text?",
       "a": "Retrieval index with citations; skills hold procedures.",
       "zh": "检索索引；skill 放流程。"
     }

@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The reviewer that was fast",
       "body": [
-        "After the CVN 79 team started using parallel agents (D8.1), open pull requests went from 6 a day to 35. Two senior engineers do all the reviews. The queue grows every day, and people start approving PRs after skimming them.",
+        "After the OpenLedger team started using parallel agents (D8.1), open pull requests went from 6 a day to 35. Two senior engineers do all the reviews. The queue grows every day, and people start approving PRs after skimming them.",
         "A manager proposes turning on an AI code reviewer and letting its verdict block or allow merges immediately: \"It reviews a PR in four minutes. That solves the bottleneck.\"",
         "A senior engineer asks one question: how often does it agree with us about which PRs have real problems? Nobody knows. That question is the whole objective."
       ],
-      "zh": "CVN 79 团队用上并行 agent 后，每天打开的 PR 从 6 个增到 35 个，只有两名资深工程师评审，队列每天变长，大家开始扫一眼就批准。经理提议开启 AI 代码评审，并立即让它的结论决定是否合并：\"四分钟评审一个 PR，瓶颈解决了。\"一位资深工程师只问了一个问题：它和我们对哪些 PR 有真问题的判断一致率是多少？没人知道。这个问题就是本目标的全部。"
+      "zh": "OpenLedger 团队用上并行 agent 后，每天打开的 PR 从 6 个增到 35 个，只有两名资深工程师评审，队列每天变长，大家开始扫一眼就批准。经理提议开启 AI 代码评审，并立即让它的结论决定是否合并：\"四分钟评审一个 PR，瓶颈解决了。\"一位资深工程师只问了一个问题：它和我们对哪些 PR 有真问题的判断一致率是多少？没人知道。这个问题就是本目标的全部。"
     },
     {
       "id": "background",
@@ -39,10 +39,10 @@
         "**1. Shadow mode.** Turn the AI reviewer on in comment-only mode. It posts findings on PRs but cannot block or approve anything. Human review continues as before.",
         "**2. Calibrate against human review.** Over a few weeks, compare the AI's findings with what human reviewers found and with what later turned out to be real bugs. Compute precision and recall, overall and by kind of change (schema changes, financial calculations, test-only changes). Reviewers' reactions to individual comments are useful labels.",
         "**3. Gate only when the numbers meet a target set in advance.** For example: recall at least 85% on high-severity issues and precision at least 70%. Start by gating only the categories where it meets the target. Keep humans on the categories where it does not.",
-        "**4. Design the human oversight that remains.** Decide what always needs a person: changes to `post_valuation_draft`, approval logic, security boundaries, eval criteria. Route those to humans regardless of the AI verdict, and sample AI-approved PRs for spot checks so you notice drift.",
+        "**4. Design the human oversight that remains.** Decide what always needs a person: changes to `post_journal entry_draft`, approval logic, security boundaries, eval criteria. Route those to humans regardless of the AI verdict, and sample AI-approved PRs for spot checks so you notice drift.",
         "**5. Re-calibrate when the reviewer changes** (new model version, new configuration), the same as a judge (D5.2)."
       ],
-      "zh": "一、shadow mode：只评论，不能阻止或批准，人工评审照常。二、对照人工评审校准：几周内比较 AI 发现与人工发现及后来证实的 bug，按变更类型计算 precision 和 recall，评审者对每条评论的反应是有用的标签。三、只有达到事先设定的目标才门禁，先在达标的类别门禁，未达标的类别继续由人评审。四、设计保留的人工监督：post_valuation_draft、审批逻辑、安全边界、评测标准等始终需要人；对 AI 放行的 PR 抽查以发现漂移。五、评审器更换模型或配置时重新校准。"
+      "zh": "一、shadow mode：只评论，不能阻止或批准，人工评审照常。二、对照人工评审校准：几周内比较 AI 发现与人工发现及后来证实的 bug，按变更类型计算 precision 和 recall，评审者对每条评论的反应是有用的标签。三、只有达到事先设定的目标才门禁，先在达标的类别门禁，未达标的类别继续由人评审。四、设计保留的人工监督：post_日记账分录_draft、审批逻辑、安全边界、评测标准等始终需要人；对 AI 放行的 PR 抽查以发现漂移。五、评审器更换模型或配置时重新校准。"
     },
     {
       "id": "service",
@@ -69,13 +69,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 codebase",
+      "title": "In the OpenLedger codebase",
       "body": [
-        "FM Insight operates under ZDR for this workload, so the managed Code Review service is not an option. The team runs the Claude Code GitHub Action in its own CI, in comment-only mode, for six weeks.",
-        "Calibration against the two senior engineers' reviews and later bug reports shows: on test-only and documentation PRs, recall 92% and precision 81%; on changes touching cost calculations or `post_valuation_draft`, recall 61%. The team gates merges with the AI review only for test-only and documentation PRs. Every PR touching financial logic, the approval gate, or eval criteria still requires a human approval, enforced as a CODEOWNERS rule.",
+        "OpenLedger operates under ZDR for this workload, so the managed Code Review service is not an option. The team runs the Claude Code GitHub Action in its own CI, in comment-only mode, for six weeks.",
+        "Calibration against the two senior engineers' reviews and later bug reports shows: on test-only and documentation PRs, recall 92% and precision 81%; on changes touching cost calculations or `post_journal entry_draft`, recall 61%. The team gates merges with the AI review only for test-only and documentation PRs. Every PR touching financial logic, the approval gate, or eval criteria still requires a human approval, enforced as a CODEOWNERS rule.",
         "Every agent PR must also pass the full test suite; agents run under a `Stop` hook that keeps them working until tests pass."
       ],
-      "zh": "FM Insight 这个工作负载在 ZDR 下，托管 Code Review 不可用，团队在自己的 CI 里以只评论模式运行 Claude Code GitHub Action 六周。对照两位资深工程师的评审和后续 bug 报告校准：测试和文档类 PR recall 92%、precision 81%；涉及成本计算或 post_valuation_draft 的变更 recall 只有 61%。于是只对测试和文档类 PR 启用 AI 门禁；涉及财务逻辑、审批门或评测标准的 PR 仍需人工批准，用 CODEOWNERS 强制。所有 agent PR 还必须通过全量测试。"
+      "zh": "OpenLedger 这个工作负载在 ZDR 下，托管 Code Review 不可用，团队在自己的 CI 里以只评论模式运行 Claude Code GitHub Action 六周。对照两位资深工程师的评审和后续 bug 报告校准：测试和文档类 PR recall 92%、precision 81%；涉及成本计算或 post_日记账分录_draft 的变更 recall 只有 61%。于是只对测试和文档类 PR 启用 AI 门禁；涉及财务逻辑、审批门或评测标准的 PR 仍需人工批准，用 CODEOWNERS 强制。所有 agent PR 还必须通过全量测试。"
     },
     {
       "id": "exam",

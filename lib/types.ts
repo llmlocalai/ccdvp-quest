@@ -8,7 +8,7 @@ export interface Domain {
   zh: string;
   weight: number; // percent of scored items
   priority: 'High' | 'Medium';
-  zone: string; // shipyard zone name in the campaign
+  zone: string; // operations-floor zone name in the campaign
   blurb: string;
   objectives: string[]; // objective ids
   pos: { x: number; y: number }; // campaign map position (0-1000 x 0-600)

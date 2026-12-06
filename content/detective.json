@@ -1,8 +1,8 @@
 [
   {
     "id": "case-truncated-handoff", "title": "The Number That Changed in Transit", "zh": "途中被改的数字", "domain": "D4", "concepts": ["D4.1.a", "D1.1.b", "P5"],
-    "brief": "The CVN 79 Q&A pipeline answers obligation questions. A SQL tool returns totals, a supervisor agent passes them to a drafting agent, and the drafter writes the answer. Analysts report wrong totals in 9 of 200 answers this week.",
-    "briefZh": "CVN 79 问答管线回答承付问题。SQL 工具返回总额，supervisor agent 把它们传给撰写 agent，撰写 agent 写出回答。分析员反映本周 200 个回答中有 9 个总额错误。",
+    "brief": "The OpenLedger Q&A pipeline answers obligation questions. A SQL tool returns totals, a supervisor agent passes them to a drafting agent, and the drafter writes the answer. Analysts report wrong totals in 9 of 200 answers this week.",
+    "briefZh": "OpenLedger 问答管线回答承付问题。SQL 工具返回总额，supervisor agent 把它们传给撰写 agent，撰写 agent 写出回答。分析员反映本周 200 个回答中有 9 个总额错误。",
     "clues": [
       { "t": "The drafting model's temperature was raised from 0.2 to 0.5 on Monday.", "key": false, "why": "A real change, but it would scatter errors across all answers, and the trace shows the drafter received the wrong number already.", "whyZh": "确实有变化，但它会让错误分散在所有回答中；而且 trace 显示撰写 agent 收到的数字已经是错的。" },
       { "t": "In all 9 bad runs, the SQL tool result holds the correct total.", "key": false, "why": "Important context: it rules out the tool and the data. But it does not locate the break.", "whyZh": "重要背景：它排除了工具和数据。但它没有定位断点。" },
@@ -27,8 +27,8 @@
   },
   {
     "id": "case-stale-suite", "title": "The Green Gate", "zh": "一直是绿灯的门禁", "domain": "D5", "concepts": ["D5.1.c", "P2"],
-    "brief": "The CVN 79 assistant's regression suite of 400 cases has passed at 99 to 100% for eight releases. Since the fiscal-year rollover, analyst thumbs-down on 'carryover funds' questions has tripled.",
-    "briefZh": "CVN 79 助手的 400 个用例回归套件在八次发布中通过率都是 99% 到 100%。财年交替之后，分析员对“结转资金”类问题的点踩增加了两倍。",
+    "brief": "The OpenLedger assistant's regression suite of 400 cases has passed at 99 to 100% for eight releases. Since the fiscal-year rollover, analyst thumbs-down on 'carryover funds' questions has tripled.",
+    "briefZh": "OpenLedger 助手的 400 个用例回归套件在八次发布中通过率都是 99% 到 100%。财年交替之后，分析员对“结转资金”类问题的点踩增加了两倍。",
     "clues": [
       { "t": "The suite contains zero carryover-funds questions; that question type appeared only after the rollover.", "key": true, "why": "The gate cannot fail on cases it does not have. This explains both the green suite and the complaints.", "whyZh": "门禁不可能在它没有的用例上失败。这同时解释了绿灯和投诉。" },
       { "t": "The LLM judge agrees with human graders 88% of the time on the existing suite.", "key": false, "why": "The judge is reasonably calibrated; calibration is not the problem.", "whyZh": "judge 校准得还不错；问题不在校准。" },
@@ -52,8 +52,8 @@
   },
   {
     "id": "case-cache-collapse", "title": "The Tripled Bill", "zh": "翻了三倍的账单", "domain": "D3", "concepts": ["D3.1.b", "F3", "D1.4.e"],
-    "brief": "After Tuesday's deploy, cost per request on the CVN 79 assistant tripled. Traffic, model, and output length are unchanged.",
-    "briefZh": "周二部署之后，CVN 79 助手的单请求成本涨了两倍。流量、模型和输出长度都没变。",
+    "brief": "After Tuesday's deploy, cost per request on the OpenLedger assistant tripled. Traffic, model, and output length are unchanged.",
+    "briefZh": "周二部署之后，OpenLedger 助手的单请求成本涨了两倍。流量、模型和输出长度都没变。",
     "clues": [
       { "t": "cache_read_input_tokens dropped from about 9,000 to 0 per request; cache_creation_input_tokens rose from 0 to about 9,000.", "key": true, "why": "Every call now writes the prefix and none reads it: the cached prefix changes on each call.", "whyZh": "每次调用都在写入前缀，没有一次读取：缓存前缀在每次调用时都变了。" },
       { "t": "Tuesday's deploy added the analyst's name and the current time to the first line of the system prompt.", "key": true, "why": "This is why the prefix differs per call. Together with the usage fields, it is the cause.", "whyZh": "这就是前缀每次不同的原因。与 usage 字段合起来，就是原因所在。" },
@@ -78,11 +78,11 @@
   },
   {
     "id": "case-streaming-mirage", "title": "Fast Demo, Slow Job", "zh": "演示很快，任务很慢", "domain": "D6", "concepts": ["D6.2.a", "D6.2.b", "D6.2.c"],
-    "brief": "The CVN 79 reconciliation check has a p95 total-latency SLO of 20 seconds; a downstream batch step waits for its JSON verdict. It runs at 34 seconds. A teammate enabled streaming yesterday.",
-    "briefZh": "CVN 79 对账检查的 p95 总延迟 SLO 是 20 秒；下游批处理步骤在等它的 JSON 结论。现在是 34 秒。一位同事昨天开启了 streaming。",
+    "brief": "The OpenLedger reconciliation check has a p95 total-latency SLO of 20 seconds; a downstream batch step waits for its JSON verdict. It runs at 34 seconds. A teammate enabled streaming yesterday.",
+    "briefZh": "OpenLedger 对账检查的 p95 总延迟 SLO 是 20 秒；下游批处理步骤在等它的 JSON 结论。现在是 34 秒。一位同事昨天开启了 streaming。",
     "clues": [
       { "t": "Time to first token fell from 6.0 to 1.2 seconds after streaming.", "key": false, "why": "True, but the SLO is on total latency, which did not move.", "whyZh": "确实如此，但 SLO 针对的是总延迟，而总延迟没有变。" },
-      { "t": "The trace shows get_cost_lines and two search_fmr calls requested in one turn and executed one after another, about 4 seconds each.", "key": true, "why": "About 8 seconds of avoidable sequential waiting.", "whyZh": "大约 8 秒本可避免的顺序等待。" },
+      { "t": "The trace shows get_ledger_lines and two search_policy calls requested in one turn and executed one after another, about 4 seconds each.", "key": true, "why": "About 8 seconds of avoidable sequential waiting.", "whyZh": "大约 8 秒本可避免的顺序等待。" },
       { "t": "The final output is a 2,400-token explanation; the downstream step reads only the verdict field.", "key": true, "why": "Most of the remaining time is generating text nobody reads.", "whyZh": "剩下的大部分时间都在生成没人读的文字。" },
       { "t": "The model is pinned to a dated version.", "key": false, "why": "Normal practice; it explains nothing.", "whyZh": "正常做法；解释不了任何问题。" }
     ],
@@ -180,8 +180,8 @@
   },
   {
     "id": "case-regression-release", "title": "Prompt v14", "zh": "Prompt v14", "domain": "D4", "concepts": ["D4.2.a", "P4", "D2.3.c"],
-    "brief": "One hour after prompt v14 went live, the CVN 79 online judge score fell from 0.86 to 0.71. The product owner wants a full root-cause analysis before anyone touches production.",
-    "briefZh": "prompt v14 上线一小时后，CVN 79 的在线 judge 分数从 0.86 降到 0.71。产品负责人希望在任何人动生产环境之前先做完整的根因分析。",
+    "brief": "One hour after prompt v14 went live, the OpenLedger online judge score fell from 0.86 to 0.71. The product owner wants a full root-cause analysis before anyone touches production.",
+    "briefZh": "prompt v14 上线一小时后，OpenLedger 的在线 judge 分数从 0.86 降到 0.71。产品负责人希望在任何人动生产环境之前先做完整的根因分析。",
     "clues": [
       { "t": "The score drop starts within minutes of the v14 deploy and only on traffic served by v14.", "key": true, "why": "Timing and cohort both point at the release.", "whyZh": "时间和群组都指向这次发布。" },
       { "t": "v13 ran at 0.86 for three weeks.", "key": true, "why": "A known-good version exists to roll back to.", "whyZh": "存在一个已知正常、可回滚的版本。" },
@@ -206,10 +206,10 @@
   },
   {
     "id": "case-context-bloat", "title": "The Slowing Session", "zh": "越来越慢的会话", "domain": "D1", "concepts": ["D1.4.a", "D1.4.b", "D1.4.c"],
-    "brief": "A long CVN 79 investigation session gets slower and more expensive each turn. By turn 60 cost per turn has quadrupled, and the agent sometimes re-asks for mappings it confirmed earlier.",
-    "briefZh": "一个长时间的 CVN 79 调查会话每一轮都更慢、更贵。到第 60 轮，单轮成本涨到四倍，而且 agent 有时会重新询问它早先确认过的映射。",
+    "brief": "A long OpenLedger investigation session gets slower and more expensive each turn. By turn 60 cost per turn has quadrupled, and the agent sometimes re-asks for mappings it confirmed earlier.",
+    "briefZh": "一个长时间的 OpenLedger 调查会话每一轮都更慢、更贵。到第 60 轮，单轮成本涨到四倍，而且 agent 有时会重新询问它早先确认过的映射。",
     "clues": [
-      { "t": "78% of input tokens are old get_cost_lines results the agent no longer references.", "key": true, "why": "Stale tool output drives the size and cost.", "whyZh": "过时的工具输出推高了上下文大小和成本。" },
+      { "t": "78% of input tokens are old get_ledger_lines results the agent no longer references.", "key": true, "why": "Stale tool output drives the size and cost.", "whyZh": "过时的工具输出推高了上下文大小和成本。" },
       { "t": "Confirmed mappings were only stated in early turns, never saved anywhere.", "key": true, "why": "They get lost when context is trimmed or summarized.", "whyZh": "一旦上下文被裁剪或总结，它们就会丢失。" },
       { "t": "The system prompt is 3,000 tokens.", "key": false, "why": "Small and cached; not the driver.", "whyZh": "很小且已缓存；不是推动因素。" },
       { "t": "The model is set to medium effort.", "key": false, "why": "Not related to context growth.", "whyZh": "与上下文增长无关。" }
@@ -257,8 +257,8 @@
   },
   {
     "id": "case-bedrock-failover", "title": "The Quiet Failover", "zh": "悄无声息的切换", "domain": "D2", "concepts": ["D2.1.d", "F9", "D2.1.b"],
-    "brief": "During a capacity event the CVN 79 agent failed over from the first-party API to the same model on Amazon Bedrock. Requests return 200, but recon_checker now rejects 30% of results as incomplete.",
-    "briefZh": "一次容量事件中，CVN 79 agent 从第一方 API 切换到 Amazon Bedrock 上的同一模型。请求都返回 200，但 recon_checker 现在拒收 30% 的结果，认为不完整。",
+    "brief": "During a capacity event the OpenLedger agent failed over from the first-party API to the same model on Amazon Bedrock. Requests return 200, but recon_checker now rejects 30% of results as incomplete.",
+    "briefZh": "一次容量事件中，OpenLedger agent 从第一方 API 切换到 Amazon Bedrock 上的同一模型。请求都返回 200，但 recon_checker 现在拒收 30% 的结果，认为不完整。",
     "clues": [
       { "t": "The primary route references contract PDFs by Files API file ID.", "key": true, "why": "Bedrock does not support the Files API, so those documents are missing on the failover route.", "whyZh": "Bedrock 不支持 Files API，所以切换后的路径上缺少这些文档。" },
       { "t": "The same model name is configured on both routes.", "key": false, "why": "Same model does not mean same features.", "whyZh": "同一模型不等于同样功能。" },

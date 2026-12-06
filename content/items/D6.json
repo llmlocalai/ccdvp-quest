@@ -266,11 +266,11 @@
 "id": "D6.1-q13",
 "scenario": "S2",
 "tag": "D6 · Cost Architecture",
-"stem": "The research firm ran its eval suite for each subagent type on a smaller model at low effort, compared with the current largest model at high effort everywhere. Filings search and news triage showed no measurable change; summarization dropped 1 point; valuation reasoning dropped 9 points; regulatory interpretation dropped 14. Search and triage are 68% of calls. Finance wants the largest safe saving, and the quality bar says no subagent type may drop more than 2 points. Reports cost $4.10 on average against a $3 target.",
+"stem": "The research firm ran its eval suite for each subagent type on a smaller model at low effort, compared with the current largest model at high effort everywhere. Filings search and news triage showed no measurable change; summarization dropped 1 point; journal entry reasoning dropped 9 points; regulatory interpretation dropped 14. Search and triage are 68% of calls. Finance wants the largest safe saving, and the quality bar says no subagent type may drop more than 2 points. Reports cost $4.10 on average against a $3 target.",
 "evidence": [
 "search, triage: ±0 (68% of calls)",
 "summarization: -1",
-"valuation reasoning: -9",
+"journal entry reasoning: -9",
 "regulatory interpretation: -14"
 ],
 "ask": "Which routing policy fits best?",

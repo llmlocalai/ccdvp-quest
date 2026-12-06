@@ -1,32 +1,32 @@
 {
   "id": "D5.1",
   "domain": "D5",
-  "title": "Evaluation System Design",
+  "title": "Ejournal entry System Design",
   "zh": "评测系统设计",
-  "guide": "Evaluating and designing offline evaluation systems for Claude applications, including golden sets, regression suites, behavioral checks, CI/CD evaluation gates, retrieval precision and groundedness metrics, and release criteria for prompt, model, and agent changes, and maintaining suite validity over time against contamination, saturation, and coverage gaps.",
+  "guide": "Evaluating and designing offline ejournal entry systems for Claude applications, including golden sets, regression suites, behavioral checks, CI/CD ejournal entry gates, retrieval precision and groundedness metrics, and release criteria for prompt, model, and agent changes, and maintaining suite validity over time against contamination, saturation, and coverage gaps.",
   "level": "weak",
   "minutes": 45,
-  "hook": "For eleven releases in a row the CVN 79 eval suite scored 99% or better. Over the same months, analyst complaints doubled. The gate was working perfectly. It was measuring the wrong thing. This mission is about building a gate that stays honest.",
+  "hook": "For eleven releases in a row the OpenLedger eval suite scored 99% or better. Over the same months, analyst complaints doubled. The gate was working perfectly. It was measuring the wrong thing. This mission is about building a gate that stays honest.",
   "sections": [
     {
       "id": "story",
       "kind": "story",
       "title": "The gate that always passed",
       "body": [
-        "The CVN 79 team built a 400-case regression suite in the spring. Every prompt or model change runs it in CI, and a release needs a 97% pass rate. For eleven releases the suite scored between 99.0% and 99.8%. Meanwhile, analysts reported more wrong mappings each month, especially after the FY27 budget exhibits changed format in October.",
+        "The OpenLedger team built a 400-case regression suite in the spring. Every prompt or model change runs it in CI, and a release needs a 97% pass rate. For eleven releases the suite scored between 99.0% and 99.8%. Meanwhile, analysts reported more wrong mappings each month, especially after the FY27 budget exhibits changed format in October.",
         "When the team looked closely, they found three problems. The suite had no cases in the new FY27 format, so it could not see the failures (a **coverage gap**). Nearly every case had become easy for the current model, so the score could not move (**saturation**). And 60 of the cases had been pasted into the prompt as few-shot examples during an earlier fix, so the model had effectively seen the answers (**contamination**).",
         "Nothing was wrong with CI or the threshold. The suite had gone stale. An eval system is not a test file you write once; it is a measurement instrument you maintain."
       ],
-      "zh": "CVN 79 团队春天建了 400 条回归用例，每次变更在 CI 里跑，发布要求 97% 通过。连续 11 次发布得分 99.0% 到 99.8%，但分析员投诉逐月增加，尤其是 10 月 FY27 预算附表格式变化之后。细查发现三个问题：没有新格式的用例（覆盖缺口）；几乎所有用例对当前模型都太简单（饱和）；60 条用例曾被贴进 prompt 当 few-shot 示例（污染）。CI 和阈值都没错，是套件过时了。评测系统是需要维护的测量仪器，不是写一次就完的测试文件。"
+      "zh": "OpenLedger 团队春天建了 400 条回归用例，每次变更在 CI 里跑，发布要求 97% 通过。连续 11 次发布得分 99.0% 到 99.8%，但分析员投诉逐月增加，尤其是 10 月 FY27 预算附表格式变化之后。细查发现三个问题：没有新格式的用例（覆盖缺口）；几乎所有用例对当前模型都太简单（饱和）；60 条用例曾被贴进 prompt 当 few-shot 示例（污染）。CI 和阈值都没错，是套件过时了。评测系统是需要维护的测量仪器，不是写一次就完的测试文件。"
     },
     {
       "id": "background",
       "kind": "background",
       "title": "Background: the parts of an eval system",
       "body": [
-        "**Golden set:** a curated set of inputs with known-correct outputs, labeled by people who know the task. For CVN 79: contract lines with the correct cost element, as decided by experienced analysts.",
+        "**Golden set:** a curated set of inputs with known-correct outputs, labeled by people who know the task. For OpenLedger: contract lines with the correct cost element, as decided by experienced analysts.",
         "**Regression suite:** the cases you run on every change to make sure nothing that used to work breaks. It usually includes the golden set plus every case taken from past incidents.",
-        "**Behavioral checks:** deterministic tests for properties, not answers. Does the output parse against the schema? Does every number in the summary appear in the tool output? Does the agent refuse to call `post_valuation_draft` without approval? These are cheap and exact.",
+        "**Behavioral checks:** deterministic tests for properties, not answers. Does the output parse against the schema? Does every number in the summary appear in the tool output? Does the agent refuse to call `post_journal entry_draft` without approval? These are cheap and exact.",
         "**Graders:** how each case is scored. The docs rank them: **code-based** grading (exact match, schema check, numeric tolerance) is the fastest and most reliable; **LLM-based** grading is flexible but must be verified for reliability first; **human** grading is slow and best avoided except for building labels. Prefer many auto-graded cases over a few hand-graded ones.",
         "**CI gate and release criteria:** the rule that decides whether a change ships, written before you see the results."
       ],
@@ -38,15 +38,15 @@
       "title": "How a good CI gate decides",
       "body": [
         "**Every change that can alter behavior goes through the gate:** prompt edits, model version changes, tool schema changes, skill updates, retrieval index rebuilds. A gate that only runs on prompt changes misses model and tool changes, which are often bigger.",
-        "**Release criteria are per category, not only on average.** If CVN 79 has 14 cost categories, the criteria say: overall pass rate at least 97% **and** every category at least 93% **and** zero failures on the critical behavioral checks (schema valid, no invented numbers, approval gate respected). An average can rise while one category collapses.",
+        "**Release criteria are per category, not only on average.** If OpenLedger has 14 cost categories, the criteria say: overall pass rate at least 97% **and** every category at least 93% **and** zero failures on the critical behavioral checks (schema valid, no invented numbers, approval gate respected). An average can rise while one category collapses.",
         "**Compare against the current production version, not a fixed number alone.** A candidate that drops 4 points in one category versus production is a regression even if it clears the absolute threshold.",
         "**Large suites run cheaply in batches.** Evals have no waiting user, so the Message Batches API (50% price, separate from realtime limits) is a recommended fit. A nightly 5,000-case run costs half of what realtime calls would.",
-        "**For retrieval-grounded features, measure the stages separately.** Retrieval precision and recall (did we fetch the right FMR passages?) are one set of metrics; groundedness (is every claim in the answer supported by what was fetched?) is another. A single combined score hides which stage broke (see D2.4)."
+        "**For retrieval-grounded features, measure the stages separately.** Retrieval precision and recall (did we fetch the right policy passages?) are one set of metrics; groundedness (is every claim in the answer supported by what was fetched?) is another. A single combined score hides which stage broke (see D2.4)."
       ],
       "table": {
         "head": [
           "Gate component",
-          "CVN 79 example",
+          "OpenLedger example",
           "Catches"
         ],
         "rows": [
@@ -67,7 +67,7 @@
           ],
           [
             "Retrieval metrics",
-            "precision@5 and recall@5 on labeled FMR questions",
+            "precision@5 and recall@5 on labeled accounting policy manual questions",
             "index or chunking regressions"
           ],
           [
@@ -103,21 +103,21 @@
       "body": [
         "**A gate is only as good as the cases behind it.** CI cannot detect a failure mode the suite does not contain. That is why the remedy for a stale suite is new cases, not new math.",
         "**Code-based grading first because it does not drift.** An exact-match or schema check gives the same verdict next year. An LLM grader can drift when its model changes, and must itself be calibrated (D5.2).",
-        "**Per-category criteria because users experience categories.** A shipyard analyst who works only labor lines does not care that the average improved.",
-        "**Criteria written before the results** prevent the most human failure in evaluation: deciding after seeing the numbers that this particular drop is acceptable."
+        "**Per-category criteria because users experience categories.** A close desk analyst who works only labor lines does not care that the average improved.",
+        "**Criteria written before the results** prevent the most human failure in ejournal entry: deciding after seeing the numbers that this particular drop is acceptable."
       ],
       "zh": "门禁的好坏取决于背后的用例，CI 发现不了套件中不存在的失败模式，所以过时套件的解药是新用例而不是新算法。优先代码评分，因为它不会漂移；LLM 评分会随模型变化漂移，必须先校准。按类别设标准，因为用户感受的是类别。在看结果之前写好标准，防止事后为某次下降找理由。"
     },
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "The CVN 79 suite has four layers. A 1,200-line golden set labeled by two senior analysts, graded by exact match on cost element. A behavioral layer of code checks: output parses against the `recon_checker` schema; every dollar figure in the summary matches a value returned by `get_cost_lines`; `post_valuation_draft` is never called without the approval token. A retrieval layer for FMR questions with labeled relevant passages. And an incident layer that grows every time something breaks in production.",
-        "The gate runs nightly through Message Batches and on every pull request that touches the prompt, the `cvn-cost-mapping` skill, tool schemas, or the model setting. The release criteria live in the repository next to the prompt, so they cannot be changed quietly.",
+        "The OpenLedger suite has four layers. A 1,200-line golden set labeled by two senior analysts, graded by exact match on cost element. A behavioral layer of code checks: output parses against the `recon_checker` schema; every dollar figure in the summary matches a value returned by `get_ledger_lines`; `post_journal entry_draft` is never called without the approval token. A retrieval layer for accounting policy manual questions with labeled relevant passages. And an incident layer that grows every time something breaks in production.",
+        "The gate runs nightly through Message Batches and on every pull request that touches the prompt, the `gl-account-mapping` skill, tool schemas, or the model setting. The release criteria live in the repository next to the prompt, so they cannot be changed quietly.",
         "After the October story, the team adds 180 FY27-format lines from the complaint queue, moves the 60 few-shot cases out of the suite and replaces them, and retires 90 cases that every model version has passed for six months into a small smoke test. The next candidate scores 91%. That number is bad news, and it is the first honest number in months."
       ],
-      "zh": "CVN 79 套件有四层：两名资深分析员标注的 1200 行 golden set，按成本科目精确匹配评分；代码行为检查（符合 recon_checker schema、摘要中每个金额都能对应 get_cost_lines 的返回值、没有审批令牌绝不调用 post_valuation_draft）；FMR 问题的检索层；以及每次线上故障都会增长的事故层。门禁每晚用 Message Batches 跑，并在每个改动 prompt、skill、工具 schema 或模型设置的 PR 上运行。十月事件后补充了 180 条 FY27 格式用例、替换了 60 条被污染的用例、把 90 条长期全过的用例移入冒烟测试。下一个候选得分 91%，这是几个月来第一个诚实的数字。"
+      "zh": "OpenLedger 套件有四层：两名资深分析员标注的 1200 行 golden set，按成本科目精确匹配评分；代码行为检查（符合 recon_checker schema、摘要中每个金额都能对应 get_ledger_lines 的返回值、没有审批令牌绝不调用 post_日记账分录_draft）；会计政策手册问题的检索层；以及每次线上故障都会增长的事故层。门禁每晚用 Message Batches 跑，并在每个改动 prompt、skill、工具 schema 或模型设置的 PR 上运行。十月事件后补充了 180 条 FY27 格式用例、替换了 60 条被污染的用例、把 90 条长期全过的用例移入冒烟测试。下一个候选得分 91%，这是几个月来第一个诚实的数字。"
     },
     {
       "id": "exam",
@@ -441,7 +441,7 @@
     ]
   },
   "narration": [
-    "For eleven releases in a row, the CVN 79 eval suite scored ninety nine percent or better.",
+    "For eleven releases in a row, the OpenLedger eval suite scored ninety nine percent or better.",
     "Over the same months, analyst complaints doubled.",
     "The gate was working perfectly. It was measuring the wrong thing.",
     "When the team looked inside the suite, they found three problems.",
@@ -461,7 +461,7 @@
     "On the exam, when a suite always passes and production degrades, add the missing cases. Do not tune the judge or the threshold."
   ],
   "narrationZh": [
-    "CVN 79 的评测套件连续 11 次发布得分 99% 以上。",
+    "OpenLedger 的评测套件连续 11 次发布得分 99% 以上。",
     "同一时期，分析员投诉翻了一倍。",
     "门禁运行完美，只是测错了东西。",
     "团队查看套件，发现三个问题。",

@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The right number that arrived wrong",
       "body": [
-        "In 9 of 140 nightly runs, the CVN 79 valuation draft reports the wrong executed total for a contract. The team's first instinct is the model: \"it is hallucinating totals.\" Someone proposes lowering the temperature of the drafting step. Someone else notes that the platform team changed a connection-pool setting the same week.",
-        "An engineer walks the trace for one failing run. `get_cost_lines` returned the correct lines and amounts. The mapping model call produced correct cost elements. The supervisor then summarized the results for the `recon_checker` subagent as a paragraph of text, and in this run the summary was cut off after 30 of 41 lines because the supervisor hit its output limit (`stop_reason: max_tokens`). `recon_checker` computed a correct total of the 30 lines it received. The drafting step reported that total faithfully.",
+        "In 9 of 140 nightly runs, the OpenLedger journal entry draft reports the wrong executed total for a contract. The team's first instinct is the model: \"it is hallucinating totals.\" Someone proposes lowering the temperature of the drafting step. Someone else notes that the platform team changed a connection-pool setting the same week.",
+        "An engineer walks the trace for one failing run. `get_ledger_lines` returned the correct lines and amounts. The mapping model call produced correct cost elements. The supervisor then summarized the results for the `recon_checker` subagent as a paragraph of text, and in this run the summary was cut off after 30 of 41 lines because the supervisor hit its output limit (`stop_reason: max_tokens`). `recon_checker` computed a correct total of the 30 lines it received. The drafting step reported that total faithfully.",
         "Every model did its job correctly. The data went wrong at one hop: a prose handoff that could be truncated. She checks the other 8 failures: all 8 show the same truncation at the same hop. The connection-pool change explains none of them."
       ],
-      "zh": "140 次夜间运行中有 9 次估值草稿报告的执行总额错误。第一反应是怪模型\"编造总额\"，有人提议降低起草步骤的 temperature，也有人指出同一周平台改了连接池设置。工程师逐跳查看一条失败 trace：get_cost_lines 返回正确；映射调用正确；supervisor 把结果写成一段文字交给 recon_checker，这次因为 max_tokens 在 41 行中的第 30 行处被截断；recon_checker 正确计算了收到的 30 行；起草步骤如实报告。每个模型都没错，数据在一个跳点上坏了：一个可能被截断的文字交接。其余 8 次失败全部在同一跳截断，连接池变更一个都解释不了。"
+      "zh": "140 次夜间运行中有 9 次日记账分录草稿报告的执行总额错误。第一反应是怪模型\"编造总额\"，有人提议降低起草步骤的 temperature，也有人指出同一周平台改了连接池设置。工程师逐跳查看一条失败 trace：get_ledger_lines 返回正确；映射调用正确；supervisor 把结果写成一段文字交给 recon_checker，这次因为 max_tokens 在 41 行中的第 30 行处被截断；recon_checker 正确计算了收到的 30 行；起草步骤如实报告。每个模型都没错，数据在一个跳点上坏了：一个可能被截断的文字交接。其余 8 次失败全部在同一跳截断，连接池变更一个都解释不了。"
     },
     {
       "id": "background",
@@ -60,13 +60,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "The CVN 79 chain is: source cost data → `get_cost_lines` → mapping model call → supervisor → handoff → `recon_checker` → drafting call → `post_valuation_draft` behind the approval gate. Each arrow is a hop with a span (D3.1).",
+        "The OpenLedger chain is: source cost data → `get_ledger_lines` → mapping model call → supervisor → handoff → `recon_checker` → drafting call → `post_journal entry_draft` behind the approval gate. Each arrow is a hop with a span (D3.1).",
         "The fix in the story is in the harness: the supervisor now passes line items to `recon_checker` as structured data with a schema, validated on receipt, instead of a prose summary (see D1.1 structured handoffs). A regression case with a 41-line contract joins the suite. A monitor alerts when the handoff payload's line count differs from the tool's line count.",
-        "Two other CVN 79 failures follow the same method. When totals were 1,000x off, the first bad hop was `get_cost_lines` returning thousands while the agent assumed dollars: a tool contract issue. When some FMR answers cited the wrong volume, the first bad hop was retrieval: the right volume was never in the retrieved set."
+        "Two other OpenLedger failures follow the same method. When totals were 1,000x off, the first bad hop was `get_ledger_lines` returning thousands while the agent assumed dollars: a tool contract issue. When some accounting policy manual answers cited the wrong volume, the first bad hop was retrieval: the right volume was never in the retrieved set."
       ],
-      "zh": "CVN 79 的链路：源成本数据 → get_cost_lines → 映射调用 → supervisor → 交接 → recon_checker → 起草调用 → 审批门后的 post_valuation_draft，每个箭头都是带 span 的一跳。故事中的修复在 harness：supervisor 改为用带 schema、接收方校验的结构化数据传给 recon_checker；加入 41 行合同的回归用例；交接载荷行数与工具行数不符时告警。另外两个故障用同一方法：总额差 1000 倍时第一个坏跳是 get_cost_lines 返回千元单位（工具契约问题）；FMR 回答引错卷时第一个坏跳是检索。"
+      "zh": "OpenLedger 的链路：源成本数据 → get_ledger_lines → 映射调用 → supervisor → 交接 → recon_checker → 起草调用 → 审批门后的 post_日记账分录_draft，每个箭头都是带 span 的一跳。故事中的修复在 harness：supervisor 改为用带 schema、接收方校验的结构化数据传给 recon_checker；加入 41 行合同的回归用例；交接载荷行数与工具行数不符时告警。另外两个故障用同一方法：总额差 1000 倍时第一个坏跳是 get_ledger_lines 返回千元单位（工具契约问题）；会计政策手册回答引错卷时第一个坏跳是检索。"
     },
     {
       "id": "exam",
@@ -165,7 +165,7 @@
         "x": 260,
         "y": 120,
         "w": 150,
-        "label": "get_cost_lines",
+        "label": "get_ledger_lines",
         "sub": "41 lines ✓",
         "kind": "tool"
       },
@@ -411,11 +411,11 @@
     ]
   },
   "narration": [
-    "In nine of a hundred forty nightly runs, the CVN 79 valuation draft reports the wrong total.",
+    "In nine of a hundred forty nightly runs, the OpenLedger journal entry draft reports the wrong total.",
     "The first instinct is to blame the model. It must be making numbers up.",
     "Someone suggests lowering the temperature. Someone else points out a connection pool change the same week.",
     "Both are guesses. Here is the method. Walk the chain, one hop at a time, and compare what goes in with what comes out.",
-    "The source data has forty one lines. Get cost lines returns all forty one, correctly.",
+    "The source data has forty one lines. Get ledger lines returns all forty one, correctly.",
     "The mapping call maps all forty one correctly.",
     "Then the supervisor writes a prose summary for the recon checker. In this run it hit its output limit, and the summary stopped after thirty lines.",
     "That is the first hop where correct input became wrong output. That is the origin.",
@@ -430,11 +430,11 @@
     "On the exam, this is pattern P five. Find the hop that explains the count, and fix that hop."
   ],
   "narrationZh": [
-    "140 次夜间运行中有 9 次，CVN 79 估值草稿的总额是错的。",
+    "140 次夜间运行中有 9 次，OpenLedger 日记账分录草稿的总额是错的。",
     "第一反应是怪模型：它在编数字。",
     "有人建议降低 temperature，也有人指出同一周改过连接池。",
     "都是猜测。方法是：沿链路一跳一跳地比较输入和输出。",
-    "源数据 41 行，get_cost_lines 正确返回全部 41 行。",
+    "源数据 41 行，get_ledger_lines 正确返回全部 41 行。",
     "映射调用 41 行全部正确。",
     "然后 supervisor 为 recon_checker 写了一段文字摘要。这次它触到输出上限，摘要在第 30 行停了。",
     "这是第一个正确输入变成错误输出的跳点，也就是源头。",

@@ -74,7 +74,7 @@
       ["Enforce per-tenant quotas at the gateway or with workspace limits, give bulk work its own queue or batches, and alert on per-tenant usage.", "在网关或用 workspace 限额按租户强制配额，给批量工作单独的队列或 batch，并对每个租户的用量告警。"],
       ["Trap: raise the organization limit. It makes room for the noisy tenant to grow and fixes nothing structurally.", "陷阱：提高组织总限额。这只是给吵闹的租户留出更多空间，结构上什么也没修好。"]
     ],
-    "analogy": ["Like sub-allotting funds to each program office instead of letting everyone draw from one account. One office's overspend no longer stops the others.", "就像把资金分拨给各项目办公室，而不是让大家都从同一个账户支取。一个办公室超支，不会再拖累其他办公室。"]
+    "analogy": ["Like sub-allotting funds to each client finance team instead of letting everyone draw from one account. One office's overspend no longer stops the others.", "就像把资金分拨给各客户财务团队，而不是让大家都从同一个账户支取。一个办公室超支，不会再拖累其他办公室。"]
   },
   "D2.2.c": {
     "plain": ["Large jobs where nobody is waiting should run as Message Batches: half price and outside realtime limits.", "没人等待的大型任务应该用 Message Batches 运行：半价，并且不占实时限额。"],
@@ -107,7 +107,7 @@
       ["Use stdio for one user's local tools, Streamable HTTP for shared ones, with per-caller authorization and versioned deployments.", "单个用户的本地工具用 stdio，共享工具用 Streamable HTTP，并配合按调用者授权和版本化部署。"],
       ["Trap: a shared remote server with one static key for everyone. You lose per-user access control and attribution.", "陷阱：一个所有人共用一个静态密钥的远程共享服务器。你会失去按用户的访问控制和责任归属。"]
     ],
-    "analogy": ["Like a desktop macro each analyst runs versus an enterprise reporting service on Advana: the shared service needs roles, versions, and monitoring.", "就像每个分析员各自运行的桌面宏，对比 Advana 上的企业级报表服务：共享服务需要角色、版本和监控。"]
+    "analogy": ["Like a desktop macro each analyst runs versus an enterprise reporting service on the data platform: the shared service needs roles, versions, and monitoring.", "就像每个分析员各自运行的桌面宏，对比数据平台上的企业级报表服务：共享服务需要角色、版本和监控。"]
   },
   "D2.3.b": {
     "plain": ["Release a breaking tool change as a new version next to the old one. Never edit a live tool in place.", "破坏性的工具变更要作为新版本与旧版本并存发布。不要原地修改线上工具。"],
@@ -115,7 +115,7 @@
       ["You see a tool's argument renamed in place, and agents across several teams start failing.", "你看到某个工具的参数被原地改了名，好几个团队的 agent 开始失败。"],
       ["Agents and prompts were built against the old schema. Changing tool definitions also invalidates every prompt cache level, so cost and latency jump at the same moment.", "agent 和 prompt 都是按旧 schema 构建的。修改工具定义还会让所有层级的 prompt 缓存失效，成本和延迟会在同一时刻跳升。"],
       ["An in-place change breaks every caller at once with no way to roll back one caller.", "原地变更会同时破坏所有调用方，而且无法只为某一个调用方回滚。"],
-      ["Add get_cost_lines_v2 next to v1, migrate callers one by one with evals, watch metrics, then retire v1.", "在 v1 旁边新增 get_cost_lines_v2，配合评测逐个迁移调用方，观察指标，再下线 v1。"],
+      ["Add get_ledger_lines_v2 next to v1, migrate callers one by one with evals, watch metrics, then retire v1.", "在 v1 旁边新增 get_ledger_lines_v2，配合评测逐个迁移调用方，观察指标，再下线 v1。"],
       ["Trap: a small rename seems harmless. Any change to the definition counts as a breaking change for caching and callers.", "陷阱：觉得小小的改名无伤大雅。对定义的任何修改，对缓存和调用方来说都是破坏性变更。"]
     ],
     "analogy": ["Like changing an SFIS element: you publish the new value with an effective date and a crosswalk, you do not overwrite the old code in every system overnight.", "就像修改 SFIS 数据元素：发布带生效日期和对照表的新值，而不是一夜之间在所有系统里覆盖旧代码。"]
@@ -140,7 +140,7 @@
       ["Route through one gateway, keep configuration as code per platform, and maintain a parity table checked before any failover.", "通过一个网关路由，每个平台的配置都写成代码，并维护一张在任何切换前都要核对的对等表。"],
       ["Trap: assume parity because the vendor slide says same API.", "陷阱：因为厂商幻灯片上写着同一个 API，就假设功能对等。"]
     ],
-    "analogy": ["Like maintaining a crosswalk between Navy ERP and GFEBS: you do not assume the same field means the same thing; you document it.", "就像维护 Navy ERP 与 GFEBS 之间的对照表：不假设同名字段含义相同，而是写成文档。"]
+    "analogy": ["Like maintaining a crosswalk between the legacy ERP and the new ERP: you do not assume the same field means the same thing; you document it.", "就像维护 旧 ERP 与新 ERP 之间的对照表：不假设同名字段含义相同，而是写成文档。"]
   },
   "D2.4.a": {
     "plain": ["Use keyword search and meaning-based search together, then rerank the best results. Add context to chunks before you embed them.", "把关键词检索和语义检索结合起来，再对最好的结果重排。嵌入之前给分块补上上下文。"],

@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The agent that was told not to",
       "body": [
-        "The CVN 79 engineering team gives a Claude Code agent shell access to fix data pipeline scripts. The system prompt says: \"Never run commands that delete data. Never touch production tables.\" During a cleanup task the agent runs a command that drops a staging table it believes is a temporary copy. It is the only copy of last month's reconciled staging data.",
+        "The OpenLedger engineering team gives a Claude Code agent shell access to fix data pipeline scripts. The system prompt says: \"Never run commands that delete data. Never touch production tables.\" During a cleanup task the agent runs a command that drops a staging table it believes is a temporary copy. It is the only copy of last month's reconciled staging data.",
         "The agent was not malicious. It misjudged what the table was. The prompt asked it to be careful; nothing stopped the command.",
         "A `PreToolUse` hook that matched destructive SQL and shell patterns, running before the tool executes, would have blocked it with a reason the agent could read, no matter what the agent believed."
       ],
-      "zh": "CVN 79 工程团队给 Claude Code agent shell 权限修数据管线脚本，系统提示写着：\"绝不运行删除数据的命令，绝不碰生产表。\"清理任务中 agent 删掉了一个它以为是临时副本的 staging 表，那是上个月已对账数据的唯一副本。agent 没有恶意，只是判断错了。prompt 要它小心，但没有任何东西阻止命令。一个在工具执行前运行、匹配破坏性 SQL 和 shell 模式的 PreToolUse hook，无论 agent 怎么认为都会拦下它，并给出 agent 能读到的原因。"
+      "zh": "OpenLedger 工程团队给 Claude Code agent shell 权限修数据管线脚本，系统提示写着：\"绝不运行删除数据的命令，绝不碰生产表。\"清理任务中 agent 删掉了一个它以为是临时副本的 staging 表，那是上个月已对账数据的唯一副本。agent 没有恶意，只是判断错了。prompt 要它小心，但没有任何东西阻止命令。一个在工具执行前运行、匹配破坏性 SQL 和 shell 模式的 PreToolUse hook，无论 agent 怎么认为都会拦下它，并给出 agent 能读到的原因。"
     },
     {
       "id": "background",
@@ -37,13 +37,13 @@
       "kind": "how",
       "title": "How to design guardrails by risk",
       "body": [
-        "**1. Rank actions by impact and reversibility.** Reading a cost table: low. Writing a draft: medium. Posting a valuation, deleting data, sending external email, pushing to main: high and irreversible.",
+        "**1. Rank actions by impact and reversibility.** Reading a cost table: low. Writing a draft: medium. Posting a journal entry, deleting data, sending external email, pushing to main: high and irreversible.",
         "**2. Put deterministic enforcement on irreversible actions.** For high-risk actions the control must be one the model cannot talk its way past: a hook that denies matching calls, a tool that requires an approval token (D1.1), credentials that lack the permission, a sandbox that cannot reach production. A prompt instruction is advice; it may still be useful, but it is never the control.",
         "**3. Sandbox exploration.** When the agent needs shell, web, or tool access to do its work, run it where it can do no harm: a sandbox with no route to production, with network limited to allowlisted domains.",
         "**4. Handle refusals as an outcome.** When Claude declines, give the user an honest path (\"this request cannot be processed; it has been sent for review\"), route by policy to a safety path or fallback model (D2.1), and never strip safety context or retry blindly to force an answer.",
         "**5. Tune with data, not feel.** Filters make two kinds of mistakes: blocking good actions (false positives) and allowing bad ones (false negatives). Label a sample of both, state a tolerance per risk tier (for irreversible actions, false negatives are far costlier), and adjust thresholds against the labels. This is P2 applied to guardrails."
       ],
-      "zh": "一、按影响和可逆性给动作分级：读成本表低、写草稿中、过估值、删数据、外发邮件、推 main 高且不可逆。二、不可逆动作用确定性强制：拒绝匹配调用的 hook、需要审批令牌的工具、不具备权限的凭据、碰不到生产的沙箱；prompt 指令只是建议，绝不是控制本身。三、探索放进沙箱：无生产路由、网络限于白名单域名。四、把拒绝当作结果处理：给用户诚实的路径，按策略转安全路径或 fallback，绝不删除安全上下文或盲目重试。五、用数据调优：标注误报和漏报样本，按风险等级设容忍度（不可逆动作漏报代价高得多），对照标签调阈值，这是应用在护栏上的 P2。"
+      "zh": "一、按影响和可逆性给动作分级：读成本表低、写草稿中、过日记账分录、删数据、外发邮件、推 main 高且不可逆。二、不可逆动作用确定性强制：拒绝匹配调用的 hook、需要审批令牌的工具、不具备权限的凭据、碰不到生产的沙箱；prompt 指令只是建议，绝不是控制本身。三、探索放进沙箱：无生产路由、网络限于白名单域名。四、把拒绝当作结果处理：给用户诚实的路径，按策略转安全路径或 fallback，绝不删除安全上下文或盲目重试。五、用数据调优：标注误报和漏报样本，按风险等级设容忍度（不可逆动作漏报代价高得多），对照标签调阈值，这是应用在护栏上的 P2。"
     },
     {
       "id": "why",
@@ -60,13 +60,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "Input layer: contract documents pass a PII redactor before the model sees them; personnel names and SSN-like patterns become placeholders. Tool layer: `get_cost_lines` is read-only; `post_valuation_draft` requires an analyst-issued approval token; the engineering agent runs in a sandbox with read-only replicas and no network except the package registry. A managed `PreToolUse` hook denies `DROP`, `TRUNCATE`, `DELETE` without `WHERE`, `rm -rf`, and pushes to protected branches, with `onFailure: block`. Output layer: summaries pass a number check against the fact table (D2.4) and a PII check.",
+        "Input layer: contract documents pass a PII redactor before the model sees them; personnel names and SSN-like patterns become placeholders. Tool layer: `get_ledger_lines` is read-only; `post_journal entry_draft` requires an analyst-issued approval token; the engineering agent runs in a sandbox with read-only replicas and no network except the package registry. A managed `PreToolUse` hook denies `DROP`, `TRUNCATE`, `DELETE` without `WHERE`, `rm -rf`, and pushes to protected branches, with `onFailure: block`. Output layer: summaries pass a number check against the fact table (D2.4) and a PII check.",
         "Refusals on contract narratives route to an analyst queue with the `stop_details` category; they are never retried on the same model.",
         "The destructive-command hook was tuned on 400 labeled commands from past sessions: zero false negatives on the labeled destructive set, with a false-positive rate of 3% that engineers accepted because a blocked command costs a minute."
       ],
-      "zh": "输入层：合同文档先过 PII 脱敏，人员姓名和类似 SSN 的模式变成占位符。工具层：get_cost_lines 只读；post_valuation_draft 需要分析员签发的审批令牌；工程 agent 在只读副本的沙箱中运行，除包仓库外无网络；managed PreToolUse hook 拒绝 DROP、TRUNCATE、无 WHERE 的 DELETE、rm -rf 和推受保护分支，并设 onFailure: block。输出层：摘要对事实表做数字检查并做 PII 检查。合同叙述被拒绝时带 stop_details 类别转分析员队列，绝不在同一模型重试。破坏性命令 hook 用 400 条已标注历史命令调优：已标注破坏性集合零漏报，误报 3%，工程师接受，因为被拦一次只花一分钟。"
+      "zh": "输入层：合同文档先过 PII 脱敏，人员姓名和类似 SSN 的模式变成占位符。工具层：get_ledger_lines 只读；post_日记账分录_draft 需要分析员签发的审批令牌；工程 agent 在只读副本的沙箱中运行，除包仓库外无网络；managed PreToolUse hook 拒绝 DROP、TRUNCATE、无 WHERE 的 DELETE、rm -rf 和推受保护分支，并设 onFailure: block。输出层：摘要对事实表做数字检查并做 PII 检查。合同叙述被拒绝时带 stop_details 类别转分析员队列，绝不在同一模型重试。破坏性命令 hook 用 400 条已标注历史命令调优：已标注破坏性集合零漏报，误报 3%，工程师接受，因为被拦一次只花一分钟。"
     },
     {
       "id": "exam",
@@ -425,7 +425,7 @@
     "Careful with exit codes. Codes other than zero or two do not block by default. Set on failure block, so a crashing hook fails closed.",
     "Before the model, the input layer redacts personal data and labels untrusted content.",
     "After the model, the output layer checks responses for leaked data and numbers that do not match the source.",
-    "Now size the controls to the risk. Reading a cost table is low risk. Posting a valuation or deleting data is irreversible.",
+    "Now size the controls to the risk. Reading a cost table is low risk. Posting a journal entry or deleting data is irreversible.",
     "Irreversible actions get deterministic enforcement. An approval token the tool checks. Credentials without the permission. A hook that denies the pattern.",
     "When the agent needs shell or web access to explore, give it a sandbox with no route to production.",
     "Refusals are an outcome too. Give the user an honest path, and never strip safety context to force an answer.",
@@ -443,7 +443,7 @@
     "注意退出码：0 和 2 以外的码默认不拦截。设置 onFailure: block，让崩溃的 hook 也失败关闭。",
     "模型之前，输入层脱敏个人数据并标记不可信内容。",
     "模型之后，输出层检查回复是否泄露数据、数字是否与来源不符。",
-    "然后按风险确定控制强度：读成本表风险低，过估值或删数据不可逆。",
+    "然后按风险确定控制强度：读成本表风险低，过日记账分录或删数据不可逆。",
     "不可逆动作用确定性强制：工具检查的审批令牌、不具备权限的凭据、拒绝该模式的 hook。",
     "agent 需要 shell 或网络来探索时，给它一个没有生产路由的沙箱。",
     "拒绝也是一种结果：给用户诚实的路径，绝不删掉安全上下文来强求答案。",

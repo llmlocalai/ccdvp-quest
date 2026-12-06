@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The schema edit that broke three agents",
       "body": [
-        "The FM Insight knowledge team owns the `fm_knowledge` MCP server, which serves the `search_fmr` tool to the CVN 79 agent and two other agents. To support chapter filtering, they rename the tool's `volume` parameter to `fmr_volume` and make it required. They deploy the change to the shared remote server on a Thursday afternoon.",
-        "Within minutes, all three agents start failing their FMR lookups: their prompts and examples still use `volume`, and the model keeps producing calls with the old parameter name. The CVN 79 team also notices its cost per call has risen: because the tool definitions changed, every cached prefix that contained them was invalidated at once.",
+        "The OpenLedger knowledge team owns the `policy_kb` MCP server, which serves the `search_policy` tool to the OpenLedger agent and two other agents. To support chapter filtering, they rename the tool's `volume` parameter to `fmr_volume` and make it required. They deploy the change to the shared remote server on a Thursday afternoon.",
+        "Within minutes, all three agents start failing their accounting policy manual lookups: their prompts and examples still use `volume`, and the model keeps producing calls with the old parameter name. The OpenLedger team also notices its cost per call has risen: because the tool definitions changed, every cached prefix that contained them was invalidated at once.",
         "Nothing about the new parameter was wrong. The change was shipped in place, to everyone, all at once, with no old version to fall back to."
       ],
-      "zh": "FM Insight 知识团队维护 fm_knowledge MCP 服务器，为 CVN 79 agent 和另外两个 agent 提供 search_fmr 工具。为支持章节筛选，他们把 volume 参数改名为 fmr_volume 并设为必填，周四下午直接部署到共享远程服务器。几分钟内三个 agent 的 FMR 查询全部失败：它们的 prompt 和示例仍在用 volume，模型继续生成旧参数名的调用。CVN 79 团队还发现单次调用成本上升：工具定义变了，包含它们的所有缓存前缀同时失效。新参数本身没错，错在原地修改、一次性推给所有人、没有旧版本可回退。"
+      "zh": "OpenLedger 知识团队维护 policy_kb MCP 服务器，为 OpenLedger agent 和另外两个 agent 提供 search_policy 工具。为支持章节筛选，他们把 volume 参数改名为 fmr_volume 并设为必填，周四下午直接部署到共享远程服务器。几分钟内三个 agent 的会计政策手册查询全部失败：它们的 prompt 和示例仍在用 volume，模型继续生成旧参数名的调用。OpenLedger 团队还发现单次调用成本上升：工具定义变了，包含它们的所有缓存前缀同时失效。新参数本身没错，错在原地修改、一次性推给所有人、没有旧版本可回退。"
     },
     {
       "id": "background",
@@ -37,7 +37,7 @@
       "title": "How to change things safely",
       "body": [
         "**Version everything that changes behavior:** prompts, model selection, tool and MCP schemas, skills, retrieval indexes. Each version has an ID that is recorded on every request's span (D3.1), so you can tell which version produced which output.",
-        "**Tool and schema changes ship as a new version alongside the old.** Add `search_fmr_v2` (or a versioned server endpoint) while `search_fmr` keeps working. Migrate clients one at a time, then retire the old version when nothing uses it. Never edit a live schema in place. Remember the cost side: changing tool definitions invalidates every cache level (tools, system, messages), so schedule tool changes deliberately rather than in a hurry.",
+        "**Tool and schema changes ship as a new version alongside the old.** Add `search_policy_v2` (or a versioned server endpoint) while `search_policy` keeps working. Migrate clients one at a time, then retire the old version when nothing uses it. Never edit a live schema in place. Remember the cost side: changing tool definitions invalidates every cache level (tools, system, messages), so schedule tool changes deliberately rather than in a hurry.",
         "**Model migrations get migration tests.** A new model version may change behavior your prompts depend on: output length, formatting, tool-calling habits, refusals. Before switching, run the regression suite (D5.1) and targeted behavior tests on the new model; re-check any LLM judge on the new model's outputs (D5.2); keep in-flight long-running sessions on their original model or migrate them at a checkpoint (D1.2).",
         "**Progressive rollout with rollback.** After the gate passes: canary a small slice of traffic, compare online quality and behavior signals with the control slice (D3.2), expand in steps, and keep one-action rollback to the previous version at every step. Keep online monitoring on after 100%; canary success does not prove rare slices are safe.",
         "**Platform parity and gateways.** If you run on more than one platform (first-party API, Claude Platform on AWS, Bedrock, Google Cloud), keep configuration in parity and record differences. A gateway or router centralizes auth, routing, quotas, and logging across them, and is the natural place to do canaries and rollbacks."
@@ -58,13 +58,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "After the story, `fm_knowledge` serves `search_fmr` and `search_fmr_v2` side by side. The CVN 79 team migrates in its own release: updated prompt and examples, regression suite run, canary at 10% for two days, then 100%. The other two agents migrate on their own schedules. `search_fmr` is retired three weeks later when its call count reaches zero.",
-        "The server runs on Streamable HTTP behind the FM Insight gateway, with per-user OAuth so each analyst's permissions apply to FMR content. The CVN 79 harness pins the MCP server version it was tested with.",
-        "Every CVN 79 release (prompt, model, tool schema, skill) goes through the same path: version → gate → canary → expand → watch, with the previous version deployable in one action. Each mapped line carries the versions that produced it, which is what made the D4.2 quarantine a single query."
+        "After the story, `policy_kb` serves `search_policy` and `search_policy_v2` side by side. The OpenLedger team migrates in its own release: updated prompt and examples, regression suite run, canary at 10% for two days, then 100%. The other two agents migrate on their own schedules. `search_policy` is retired three weeks later when its call count reaches zero.",
+        "The server runs on Streamable HTTP behind the OpenLedger gateway, with per-user OAuth so each analyst's permissions apply to accounting policy manual content. The OpenLedger harness pins the MCP server version it was tested with.",
+        "Every OpenLedger release (prompt, model, tool schema, skill) goes through the same path: version → gate → canary → expand → watch, with the previous version deployable in one action. Each mapped line carries the versions that produced it, which is what made the D4.2 quarantine a single query."
       ],
-      "zh": "故事之后，fm_knowledge 同时提供 search_fmr 和 search_fmr_v2。CVN 79 团队在自己的发布中迁移：更新 prompt 和示例、跑回归套件、canary 10% 两天、再全量。另外两个 agent 按自己的节奏迁移。三周后 search_fmr 调用数归零才下线。服务器在 FM Insight 网关后用 Streamable HTTP，按用户 OAuth 让分析员的权限作用于 FMR 内容；CVN 79 harness 锁定测试过的 MCP 服务器版本。每次发布都走同一条路：版本化→门禁→canary→扩大→监控，上一版一键可部署；每个映射行都带生成它的版本，这让 D4.2 的隔离成为一条查询。"
+      "zh": "故事之后，policy_kb 同时提供 search_policy 和 search_policy_v2。OpenLedger 团队在自己的发布中迁移：更新 prompt 和示例、跑回归套件、canary 10% 两天、再全量。另外两个 agent 按自己的节奏迁移。三周后 search_policy 调用数归零才下线。服务器在 OpenLedger 网关后用 Streamable HTTP，按用户 OAuth 让分析员的权限作用于会计政策手册内容；OpenLedger harness 锁定测试过的 MCP 服务器版本。每次发布都走同一条路：版本化→门禁→canary→扩大→监控，上一版一键可部署；每个映射行都带生成它的版本，这让 D4.2 的隔离成为一条查询。"
     },
     {
       "id": "exam",
@@ -159,7 +159,7 @@
         "x": 140,
         "y": 110,
         "w": 190,
-        "label": "fm_knowledge server",
+        "label": "policy_kb server",
         "sub": "Streamable HTTP · OAuth",
         "kind": "tool"
       },
@@ -168,7 +168,7 @@
         "x": 140,
         "y": 260,
         "w": 170,
-        "label": "search_fmr v1",
+        "label": "search_policy v1",
         "sub": "volume",
         "kind": "tool"
       },
@@ -177,7 +177,7 @@
         "x": 140,
         "y": 400,
         "w": 170,
-        "label": "search_fmr v2",
+        "label": "search_policy v2",
         "sub": "fmr_volume",
         "kind": "tool"
       },
@@ -186,7 +186,7 @@
         "x": 450,
         "y": 110,
         "w": 160,
-        "label": "CVN 79 agent",
+        "label": "OpenLedger agent",
         "kind": "box"
       },
       {
@@ -428,7 +428,7 @@
     ]
   },
   "narration": [
-    "The F M knowledge M C P server serves the search F M R tool to the CVN 79 agent and two other agents.",
+    "The F M knowledge M C P server serves the search F M R tool to the OpenLedger agent and two other agents.",
     "The knowledge team renames one parameter, volume, to F M R volume, and deploys the change to the shared server on a Thursday afternoon.",
     "All three agents start failing. Their prompts and examples still teach the model the old parameter name.",
     "And because the tool definitions changed, every cached prefix that contained them was invalidated at once. Costs jump too.",
@@ -446,7 +446,7 @@
     "On the exam, the safe answer versions the change, runs it beside the old one, rolls it out in steps, and keeps rollback one action away."
   ],
   "narrationZh": [
-    "fm_knowledge MCP 服务器为 CVN 79 agent 和另外两个 agent 提供 search_fmr 工具。",
+    "policy_kb MCP 服务器为 OpenLedger agent 和另外两个 agent 提供 search_policy 工具。",
     "知识团队把参数 volume 改名为 fmr_volume，周四下午部署到共享服务器。",
     "三个 agent 全部开始失败：它们的 prompt 和示例仍在教模型用旧参数名。",
     "而且工具定义变了，所有包含它们的缓存前缀同时失效，成本也跳了上去。",

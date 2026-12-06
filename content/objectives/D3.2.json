@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "Green dashboard, wrong answers",
       "body": [
-        "Two weeks after a model update, the CVN 79 analyst team stops trusting the agent. Their complaint: mappings for shipyard labor lines are often wrong. The on-call engineer opens the dashboard: availability 99.97%, error rate 0.03%, p95 latency 9 seconds against a 20-second target. Nothing has alerted. In the engineer's world, nothing is wrong.",
+        "Two weeks after a model update, the OpenLedger analyst team stops trusting the agent. Their complaint: mappings for close desk labor lines are often wrong. The on-call engineer opens the dashboard: availability 99.97%, error rate 0.03%, p95 latency 9 seconds against a 20-second target. Nothing has alerted. In the engineer's world, nothing is wrong.",
         "This is the central fact of LLM operations: **a quality regression returns HTTP 200.** The service is up, the request succeeds, the answer is wrong. Monitoring built for web services (availability, errors, latency) is necessary, but it is blind to the failure that matters most.",
         "The fix is to treat quality as a first-class service level indicator, measured continuously, with an objective and an alert, exactly like latency."
       ],
-      "zh": "模型升级两周后，CVN 79 分析员不再信任 agent，说船厂人工行的映射经常出错。值班工程师看看板：可用性 99.97%、错误率 0.03%、p95 延迟 9 秒，没有任何告警。这就是 LLM 运维的核心事实：质量回归返回 HTTP 200。为 Web 服务设计的监控是必要的，但对最重要的失败视而不见。解决办法是把质量当作一等 SLI，持续度量，设定目标和告警，和延迟一样。"
+      "zh": "模型升级两周后，OpenLedger 分析员不再信任 agent，说结账台人工行的映射经常出错。值班工程师看看板：可用性 99.97%、错误率 0.03%、p95 延迟 9 秒，没有任何告警。这就是 LLM 运维的核心事实：质量回归返回 HTTP 200。为 Web 服务设计的监控是必要的，但对最重要的失败视而不见。解决办法是把质量当作一等 SLI，持续度量，设定目标和告警，和延迟一样。"
     },
     {
       "id": "background",
@@ -45,7 +45,7 @@
       "table": {
         "head": [
           "SLI",
-          "Example for CVN 79",
+          "Example for OpenLedger",
           "Alert on"
         ],
         "rows": [
@@ -98,20 +98,20 @@
         "**Error rate measures the transport, not the answer.** An HTTP 200 means bytes arrived. For a deterministic web service that is close to correctness. For an LLM it says nothing about whether the content is right.",
         "**Burn rate alerts match how people experience a service.** Users notice when quality is bad for a while, not when one answer is wrong. Burn rate pages you for the first and stays quiet for the second.",
         "**Behavior signals are early and cheap.** A judge costs tokens and has its own error. Output length and refusal rate are free, exact, and move within minutes of a change. They are smoke detectors, not verdicts.",
-        "**Slicing finds the problem averages hide.** If 10% of traffic is shipyard labor and that slice drops from 95% to 60%, the overall quality SLI moves only 3.5 points. The slice view shows it immediately."
+        "**Slicing finds the problem averages hide.** If 10% of traffic is close desk labor and that slice drops from 95% to 60%, the overall quality SLI moves only 3.5 points. The slice view shows it immediately."
       ],
       "zh": "错误率衡量的是传输而不是答案；按 burn rate 告警符合用户的真实感受；行为信号早、便宜、精确，是烟雾报警器而不是判决；切片能发现平均值掩盖的问题：占流量 10% 的切片从 95% 跌到 60%，总体只降 3.5 个点。"
     },
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "CVN 79 samples 5% of mapped lines for an online judge that was calibrated against 400 analyst-labeled lines. The quality SLO is 95% correct over 7 days, sliced by cost category. Behavior panels track mean output tokens, refusal share, `search_fmr` calls per line, and the mix of predicted cost elements.",
+        "OpenLedger samples 5% of mapped lines for an online judge that was calibrated against 400 analyst-labeled lines. The quality SLO is 95% correct over 7 days, sliced by cost category. Behavior panels track mean output tokens, refusal share, `search_policy` calls per line, and the mix of predicted cost elements.",
         "Anomalous usage is its own alert: if one tenant's tokens per hour jump 5x, or a single run makes more than 200 model calls, the run is flagged as a possible loop. A per-run budget cap stops it from draining spend (OWASP LLM10, unbounded consumption; see D6.1).",
-        "In the story, the slice view would have shown shipyard labor quality falling from 94% to 71% two days after the model update, while the overall SLI dropped only 4 points. The category-mix panel would have shown labor lines drifting into the material category on the same day."
+        "In the story, the slice view would have shown close desk labor quality falling from 94% to 71% two days after the model update, while the overall SLI dropped only 4 points. The category-mix panel would have shown labor lines drifting into the material category on the same day."
       ],
-      "zh": "CVN 79 对 5% 的映射行做在线 judge 评分，judge 已用 400 条分析员标注校准；质量 SLO 为 7 天 95%，按成本类别切分；行为面板跟踪平均输出 token、拒绝占比、每行 search_fmr 调用数和预测类别构成。异常用量单独告警：某租户每小时 token 暴涨 5 倍或单次运行超过 200 次模型调用就标记为可能的循环，并用每次运行的预算上限防止耗尽花费。在故事中，切片视图会显示人工类质量从 94% 跌到 71%，而总体只降 4 个点。"
+      "zh": "OpenLedger 对 5% 的映射行做在线 judge 评分，judge 已用 400 条分析员标注校准；质量 SLO 为 7 天 95%，按成本类别切分；行为面板跟踪平均输出 token、拒绝占比、每行 search_policy 调用数和预测类别构成。异常用量单独告警：某租户每小时 token 暴涨 5 倍或单次运行超过 200 次模型调用就标记为可能的循环，并用每次运行的预算上限防止耗尽花费。在故事中，切片视图会显示人工类质量从 94% 跌到 71%，而总体只降 4 个点。"
     },
     {
       "id": "exam",
@@ -199,7 +199,7 @@
         "x": 500,
         "y": 70,
         "w": 200,
-        "label": "CVN 79 service",
+        "label": "OpenLedger service",
         "sub": "live traffic",
         "kind": "box"
       },
@@ -253,7 +253,7 @@
         "x": 690,
         "y": 380,
         "w": 200,
-        "label": "Slice: shipyard labor",
+        "label": "Slice: close desk labor",
         "sub": "94% → 71%",
         "kind": "box"
       },
@@ -447,7 +447,7 @@
     ]
   },
   "narration": [
-    "Two weeks after a model update, the CVN 79 analysts stop trusting the agent.",
+    "Two weeks after a model update, the OpenLedger analysts stop trusting the agent.",
     "The on call engineer checks the dashboard. Availability ninety nine point nine seven percent. Latency well inside target. No alerts.",
     "Here is the core fact of LLM operations. A wrong answer is a successful HTTP request.",
     "So monitoring has to measure the answer, not just the transport.",
@@ -458,7 +458,7 @@
     "The fifth is behavior. Output length. Refusal rate. Tool calls per request. The share of max tokens stops. The mix of predicted categories.",
     "Behavior is not quality. But it is cheap, exact, and it moves within minutes of a change. Treat it as a smoke detector.",
     "Now slice every indicator. By tenant, by task type, by prompt version, by model version.",
-    "In our story, shipyard labor quality fell from ninety four to seventy one percent. The overall number only moved four points.",
+    "In our story, close desk labor quality fell from ninety four to seventy one percent. The overall number only moved four points.",
     "So how do you alert without paging on noise?",
     "Alert on burn rate. How fast you are spending the error budget, over a fast window and a slow window.",
     "One bad answer is noise. A sustained burn is an incident.",
@@ -468,7 +468,7 @@
     "On the exam, when infrastructure is green and users complain, choose the answer that makes quality its own indicator, calibrated, sliced, with burn rate alerts."
   ],
   "narrationZh": [
-    "模型更新两周后，CVN 79 分析员不再信任这个 agent。",
+    "模型更新两周后，OpenLedger 分析员不再信任这个 agent。",
     "值班工程师看看板：可用性 99.97%，延迟远在目标内，没有告警。",
     "LLM 运维的核心事实：错误答案也是一次成功的 HTTP 请求。",
     "所以监控必须衡量答案，而不只是传输。",
@@ -479,7 +479,7 @@
     "第五个是行为：输出长度、拒绝率、每请求工具调用数、max tokens 停止占比、预测类别构成。",
     "行为不是质量，但便宜、精确，变更后几分钟就会变化。把它当作烟雾报警器。",
     "然后切分每个指标：按租户、任务类型、prompt 版本、模型版本。",
-    "故事中，船厂人工类质量从 94% 跌到 71%，总体只变了 4 个点。",
+    "故事中，结账台人工类质量从 94% 跌到 71%，总体只变了 4 个点。",
     "怎样告警又不被噪声吵醒？",
     "按 burn rate 告警：错误预算的消耗速度，看一个快窗口和一个慢窗口。",
     "一次错答是噪声，持续消耗才是事故。",

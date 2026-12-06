@@ -219,7 +219,7 @@
 "id": "D4.1-q11",
 "scenario": "S2",
 "tag": "D4 · Complex Failure Diagnosis",
-"stem": "A three-stage pipeline in the research system produced wrong valuation multiples in 22 of 400 reports this week. A retrieval subagent finds the relevant filings, an analysis subagent outputs a structured result including the chosen multiple, and a drafting subagent writes the report section. Traces for all 22 failing reports are available. Monday's change raised the drafting subagent's temperature from 0.2 to 0.4, and several engineers are convinced that is the cause. The incident lead asks where the failure originates before anyone changes production.",
+"stem": "A three-stage pipeline in the research system produced wrong journal entry multiples in 22 of 400 reports this week. A retrieval subagent finds the relevant filings, an analysis subagent outputs a structured result including the chosen multiple, and a drafting subagent writes the report section. Traces for all 22 failing reports are available. Monday's change raised the drafting subagent's temperature from 0.2 to 0.4, and several engineers are convinced that is the cause. The incident lead asks where the failure originates before anyone changes production.",
 "evidence": [
 "retrieval output: correct filings in 22 of 22",
 "analysis output: correct multiple in 22 of 22",

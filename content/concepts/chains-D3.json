@@ -24,7 +24,7 @@
   "D3.1.c": {
     "plain": ["Under privacy rules like zero data retention, record metadata, not prompt and response text, and link records with hashed IDs.", "在零数据保留等隐私规定下，记录元数据而不是 prompt 和回复文本，并用哈希 ID 关联记录。"],
     "chain": [
-      ["You see a vendor tracing SDK whose default captures full prompts and responses, in a system that handles CUI under a ZDR agreement.", "你看到一个厂商的 tracing SDK 默认会捕获完整的 prompt 和回复，而系统处理的是受 ZDR 协议约束的 CUI。"],
+      ["You see a vendor tracing SDK whose default captures full prompts and responses, in a system that handles customer financial data under a ZDR agreement.", "你看到一个厂商的 tracing SDK 默认会捕获完整的 prompt 和回复，而系统处理的是受 ZDR 协议约束的客户财务数据。"],
       ["Telemetry is a copy of data. Claude Code redacts prompt text by default; settings like OTEL_LOG_USER_PROMPTS turn it on. Repositories cannot configure exporters; managed settings can lock the endpoint.", "遥测就是一份数据副本。Claude Code 默认脱敏 prompt 文本；OTEL_LOG_USER_PROMPTS 这类设置会打开它。仓库不能配置 exporter；managed settings 可以锁定端点。"],
       ["Full-content capture can violate the very retention promise you made, while giving you little extra diagnostic value.", "全量内容捕获可能违反你自己做出的保留承诺，带来的额外诊断价值却很少。"],
       ["Capture metadata spans (model, tokens, latency, stop_reason, tool status), keep content off or redacted, and correlate with hashed identifiers.", "捕获元数据 span（模型、token、延迟、stop_reason、工具状态），内容关闭或脱敏，用哈希标识关联。"],

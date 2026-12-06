@@ -3,7 +3,7 @@
   "domain": "D4",
   "title": "Incident Response and Learning Loops",
   "zh": "事故响应与学习闭环",
-  "guide": "Evaluating incident-response options during an LLM-system outage or quality regression, including triage, mitigation, rollback, and communication, and converting the incident into regression evaluations, monitoring coverage, and postmortem findings.",
+  "guide": "Evaluating incident-response options during an LLM-system outage or quality regression, including triage, mitigation, rollback, and communication, and converting the incident into regression ejournal entrys, monitoring coverage, and postmortem findings.",
   "level": "solid",
   "minutes": 35,
   "hook": "During an incident, the best engineer in the room is often the one who resists designing the better system. Your users need the bleeding stopped now. The redesign can wait until tomorrow. This is the mission for your biggest exam risk.",
@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The architect in the war room",
       "body": [
-        "At 09:10 the CVN 79 online judge drops from 0.93 to 0.71. A new mapping prompt went to 100% at 08:30. In the incident channel, a senior architect starts sketching: the single mapping prompt is fragile; it should be replaced by a classifier agent plus specialist agents per cost category, with a consensus step. It is a good design. It would take three weeks.",
-        "Meanwhile, every minute, about 40 more contract lines are mapped wrong, and some of them are flowing toward `post_valuation_draft`.",
+        "At 09:10 the OpenLedger online judge drops from 0.93 to 0.71. A new mapping prompt went to 100% at 08:30. In the incident channel, a senior architect starts sketching: the single mapping prompt is fragile; it should be replaced by a classifier agent plus specialist agents per cost category, with a consensus step. It is a good design. It would take three weeks.",
+        "Meanwhile, every minute, about 40 more contract lines are mapped wrong, and some of them are flowing toward `post_journal entry_draft`.",
         "The on-call engineer does something less interesting: she rolls back to the previous prompt version, watches the judge score recover to 0.92 within 15 minutes, quarantines the 2,310 lines mapped by the bad version, and posts a status update. Then, the next day, the team asks why the release gate missed it. The architect's design goes into the backlog, where it belongs."
       ],
-      "zh": "09:10 在线 judge 分数从 0.93 降到 0.71，08:30 新映射 prompt 刚全量上线。事故频道里，资深架构师开始画图：单一 prompt 太脆弱，应改成分类 agent 加按成本类别的专家 agent，再加共识步骤。设计不错，需要三周。同时每分钟约 40 行被映射错，有些正流向 post_valuation_draft。值班工程师做了不那么有趣的事：回滚到上一版 prompt，15 分钟内看到分数恢复到 0.92，隔离 2310 行坏版本产出，发布状态更新。第二天团队再追问门禁为何漏掉。架构师的设计进了待办，这才是它该去的地方。"
+      "zh": "09:10 在线 judge 分数从 0.93 降到 0.71，08:30 新映射 prompt 刚全量上线。事故频道里，资深架构师开始画图：单一 prompt 太脆弱，应改成分类 agent 加按成本类别的专家 agent，再加共识步骤。设计不错，需要三周。同时每分钟约 40 行被映射错，有些正流向 post_日记账分录_draft。值班工程师做了不那么有趣的事：回滚到上一版 prompt，15 分钟内看到分数恢复到 0.92，隔离 2310 行坏版本产出，发布状态更新。第二天团队再追问门禁为何漏掉。架构师的设计进了待办，这才是它该去的地方。"
     },
     {
       "id": "background",
@@ -53,7 +53,7 @@
       "title": "How to close the loop",
       "body": [
         "An incident is only finished when it has made the system harder to break the same way again. Three outputs are expected:",
-        "**Regression evaluations.** Add the failing cases from the incident, with human labels, to the regression suite (D5.1). If the gate missed the problem because the suite had no such cases, that is the root cause of the escape, and the new cases are the fix.",
+        "**Regression ejournal entrys.** Add the failing cases from the incident, with human labels, to the regression suite (D5.1). If the gate missed the problem because the suite had no such cases, that is the root cause of the escape, and the new cases are the fix.",
         "**Monitoring coverage.** Add the monitor that would have caught it earlier: a per-category quality SLI, a behavior-signal comparison against baseline, a payload-count check on a handoff (D3.2).",
         "**Blameless postmortem.** Write what happened, the timeline, why defenses did not catch it, and the action items, without blaming individuals. People hide information when they expect blame, and hidden information is how incidents repeat.",
         "The architect's redesign can be evaluated now, with the incident's data as evidence. It may be the right long-term move. It was the wrong first move."
@@ -65,23 +65,23 @@
       "kind": "why",
       "title": "Why operator order beats the better design",
       "body": [
-        "**Time is the cost.** Every minute of a quality regression sends wrong answers to users, and in CVN 79 some of those answers become financial records. A reversible action that stops the harm in two minutes beats an excellent design that stops it in three weeks.",
+        "**Time is the cost.** Every minute of a quality regression sends wrong answers to users, and in OpenLedger some of those answers become financial records. A reversible action that stops the harm in two minutes beats an excellent design that stops it in three weeks.",
         "**Mitigation tests the hypothesis.** If you roll back and the metric recovers, you have strong evidence of the cause. If you redesign first, you never learn whether the original change was the problem.",
         "**Stress makes bad architecture.** Decisions made during an incident are made with partial information and high pressure. Deferring design to the postmortem lets it be made with the full timeline and data.",
         "This is exactly where an experienced architect is most at risk on this exam. CCAR-P rewards choosing the right architecture. CCDV-P, when something is broken right now, rewards the operator's next step."
       ],
-      "zh": "时间就是代价：质量回归的每一分钟都把错误答案发给用户，在 CVN 79 里有些会成为财务记录。两分钟止损的可逆动作胜过三周止损的优秀设计。缓解本身就是检验假设。压力下做不出好架构，把设计放到复盘时用完整数据来做。这正是有经验的架构师在本考试中最大的风险：CCAR-P 奖励选对架构，CCDV-P 在系统正在出问题时奖励运维者的下一步。"
+      "zh": "时间就是代价：质量回归的每一分钟都把错误答案发给用户，在 OpenLedger 里有些会成为财务记录。两分钟止损的可逆动作胜过三周止损的优秀设计。缓解本身就是检验假设。压力下做不出好架构，把设计放到复盘时用完整数据来做。这正是有经验的架构师在本考试中最大的风险：CCAR-P 奖励选对架构，CCDV-P 在系统正在出问题时奖励运维者的下一步。"
     },
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "CVN 79 keeps every prompt version (`cvn-map v13`, `v14`, ...), the model setting, tool schema versions, and the `cvn-cost-mapping` skill version in a release registry with one-click rollback. Each mapped line records the prompt version that produced it, so quarantine is a query, not a guess.",
-        "The approval gate on `post_valuation_draft` is the last line of defense: during an incident, the incident commander can pause approvals for affected contracts with one switch, so no wrong mapping becomes a financial record while the fix is confirmed.",
+        "OpenLedger keeps every prompt version (`cvn-map v13`, `v14`, ...), the model setting, tool schema versions, and the `gl-account-mapping` skill version in a release registry with one-click rollback. Each mapped line records the prompt version that produced it, so quarantine is a query, not a guess.",
+        "The approval gate on `post_journal entry_draft` is the last line of defense: during an incident, the incident commander can pause approvals for affected contracts with one switch, so no wrong mapping becomes a financial record while the fix is confirmed.",
         "The postmortem template has fixed sections: impact, timeline, detection gap, mitigation, root cause, regression cases added, monitors added, design follow-ups. The design follow-ups section is where the classifier-plus-specialists idea went."
       ],
-      "zh": "CVN 79 把每个 prompt 版本、模型设置、工具 schema 版本和 cvn-cost-mapping skill 版本都放在可一键回滚的发布登记里；每个映射行记录生成它的 prompt 版本，所以隔离只是一条查询。post_valuation_draft 的审批门是最后一道防线：事故中指挥官可一键暂停受影响合同的审批，确保修复确认前没有错误映射变成财务记录。postmortem 模板有固定章节，其中\"设计跟进\"一节就是分类加专家方案的去处。"
+      "zh": "OpenLedger 把每个 prompt 版本、模型设置、工具 schema 版本和 gl-account-mapping skill 版本都放在可一键回滚的发布登记里；每个映射行记录生成它的 prompt 版本，所以隔离只是一条查询。post_日记账分录_draft 的审批门是最后一道防线：事故中指挥官可一键暂停受影响合同的审批，确保修复确认前没有错误映射变成财务记录。postmortem 模板有固定章节，其中\"设计跟进\"一节就是分类加专家方案的去处。"
     },
     {
       "id": "exam",
@@ -235,7 +235,7 @@
         "y": 480,
         "w": 200,
         "label": "40 wrong lines / min",
-        "sub": "→ valuation drafts",
+        "sub": "→ journal entry drafts",
         "kind": "alert"
       },
       {
@@ -419,10 +419,10 @@
     ]
   },
   "narration": [
-    "Nine ten in the morning. The CVN 79 quality score drops from point nine three to point seven one, forty minutes after a new mapping prompt went live.",
+    "Nine ten in the morning. The OpenLedger quality score drops from point nine three to point seven one, forty minutes after a new mapping prompt went live.",
     "In the incident channel, a senior architect starts sketching a better system. A classifier agent, specialist agents, a consensus step.",
     "It is a good design. It would take three weeks.",
-    "Meanwhile, forty contract lines a minute are mapped wrong, and some are heading toward valuation drafts.",
+    "Meanwhile, forty contract lines a minute are mapped wrong, and some are heading toward journal entry drafts.",
     "The operator does something less interesting. First, classify. This is a quality regression, lined up with a release. She takes command.",
     "Second, mitigate. The fastest reversible action is to roll back to the previous prompt version.",
     "Rollback is reversible, and it tests the hypothesis at the same time.",
@@ -436,10 +436,10 @@
     "On the exam, this is pattern P four. Operator order. If you catch yourself choosing a redesign while the system is broken, look again."
   ],
   "narrationZh": [
-    "上午 9:10，新映射 prompt 上线 40 分钟后，CVN 79 质量分从 0.93 跌到 0.71。",
+    "上午 9:10，新映射 prompt 上线 40 分钟后，OpenLedger 质量分从 0.93 跌到 0.71。",
     "事故频道里，资深架构师开始画更好的系统：分类 agent、专家 agent、共识步骤。",
     "设计很好，需要三周。",
-    "同时，每分钟 40 行合同被映射错，有些正流向估值草稿。",
+    "同时，每分钟 40 行合同被映射错，有些正流向日记账分录草稿。",
     "运维者做的事不那么有趣。第一，分类：这是与发布吻合的质量回归。她接管指挥。",
     "第二，缓解：最快的可逆动作是回滚到上一个 prompt 版本。",
     "回滚可逆，同时也在检验假设。",

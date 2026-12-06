@@ -6,30 +6,30 @@
   "guide": "Evaluating retrieval architecture for knowledge-grounded production applications, including agentic search versus RAG tradeoffs, chunking and embedding strategy, hybrid search, and reranking, and designing grounding practices such as source citation, uncertainty declaration, and confidence signals, and diagnosing retrieval-quality failures by stage.",
   "level": "untested",
   "minutes": 45,
-  "hook": "An analyst asks what the FMR says about recording a contract modification. The agent answers confidently, with a citation, and the citation is to the wrong volume. Was the right passage never found, or found and ignored? Those two failures need opposite fixes. This mission teaches you to tell them apart and to ground answers so they can be checked.",
+  "hook": "An analyst asks what the accounting policy manual says about recording a contract modification. The agent answers confidently, with a citation, and the citation is to the wrong volume. Was the right passage never found, or found and ignored? Those two failures need opposite fixes. This mission teaches you to tell them apart and to ground answers so they can be checked.",
   "sections": [
     {
       "id": "story",
       "kind": "story",
       "title": "The citation to the wrong year",
       "body": [
-        "The CVN 79 weekly summary includes a sentence: \"FY2026 hull procurement was $1.84B (J-book exhibit P-1, page 12).\" Finance replies that the figure is wrong by a factor of a thousand and a year. The agent had retrieved a page from the prior year's exhibit, and the exhibit's scale was in thousands of dollars. The model read the number off the page correctly. It was the wrong page and the wrong unit.",
-        "The same week, analysts report that some FMR policy answers cite the wrong volume. One engineer wants to rebuild the embedding index with a better model. Another wants to rewrite the answer prompt. Neither knows which stage failed.",
+        "The OpenLedger weekly summary includes a sentence: \"FY2026 enterprise revenue was $1.84B (10-K exhibit P-1, page 12).\" Finance replies that the figure is wrong by a factor of a thousand and a year. The agent had retrieved a page from the prior year's exhibit, and the exhibit's scale was in thousands of dollars. The model read the number off the page correctly. It was the wrong page and the wrong unit.",
+        "The same week, analysts report that some accounting policy manual policy answers cite the wrong volume. One engineer wants to rebuild the embedding index with a better model. Another wants to rewrite the answer prompt. Neither knows which stage failed.",
         "Both problems are grounding problems, and both have a method: find the failing stage, and keep numbers and passages in the stores that suit them."
       ],
-      "zh": "CVN 79 周报写道：\"FY2026 船体采购 18.4 亿美元（J-book P-1 附表第 12 页）。\"财务指出这个数字错了一千倍、还差一年。agent 检索到的是上一年附表的页面，而附表单位是千美元。模型正确地读了页面上的数字，只是页错了、单位错了。同一周，分析员反映部分 FMR 政策回答引错了卷，一人想换更好的嵌入模型重建索引，另一人想重写回答 prompt，都不知道哪一段坏了。两个都是 grounding 问题，都有方法：找出失败的阶段，并把数字和段落放进各自合适的存储。"
+      "zh": "OpenLedger 周报写道：\"FY2026 企业收入 18.4 亿美元（10-K P-1 附表第 12 页）。\"财务指出这个数字错了一千倍、还差一年。agent 检索到的是上一年附表的页面，而附表单位是千美元。模型正确地读了页面上的数字，只是页错了、单位错了。同一周，分析员反映部分会计政策手册政策回答引错了卷，一人想换更好的嵌入模型重建索引，另一人想重写回答 prompt，都不知道哪一段坏了。两个都是 grounding 问题，都有方法：找出失败的阶段，并把数字和段落放进各自合适的存储。"
     },
     {
       "id": "background",
       "kind": "background",
       "title": "Background: the retrieval pipeline",
       "body": [
-        "**Chunking:** split documents into passages small enough to retrieve precisely and large enough to keep meaning. For the FMR, chunking along chapter and paragraph boundaries keeps a rule together with its conditions. **Contextual retrieval** adds a short description of where a chunk comes from (volume, chapter, topic) to the chunk before embedding, so a passage that says \"this applies to the above\" is still findable.",
+        "**Chunking:** split documents into passages small enough to retrieve precisely and large enough to keep meaning. For the accounting policy manual, chunking along chapter and paragraph boundaries keeps a rule together with its conditions. **Contextual retrieval** adds a short description of where a chunk comes from (volume, chapter, topic) to the chunk before embedding, so a passage that says \"this applies to the above\" is still findable.",
         "**Embeddings (semantic search)** find passages with similar meaning, even when the words differ. They are weak at exact terms: contract numbers, appropriation codes, paragraph IDs like `0306`. **BM25 (lexical search)** matches exact words and codes well but misses paraphrases. **Hybrid search** runs both and merges the results.",
         "**Reranking** takes the top candidates (say 50) from hybrid search and scores each against the question with a more careful model, keeping the best few (say 5). It improves precision at the top, where the model will read.",
         "**Agentic search vs RAG.** In prebuilt **RAG**, the system retrieves once and hands passages to the model. In **agentic search**, the model issues searches itself, reads results, and searches again. Agentic search suits small or fast-changing corpora and multi-hop questions; prebuilt RAG suits large, stable corpora with latency targets. Agentic search costs more tool calls and time, which you can reduce with parallel tool calls (D6.2)."
       ],
-      "zh": "分块：切得足够小以精确检索、足够大以保留含义，FMR 按章节段落边界切能让规则和条件在一起；contextual retrieval 在嵌入前给分块加上来源描述。嵌入（语义搜索）找意思相近的段落但对精确词（合同号、拨款代码、段落号）弱；BM25（词法搜索）擅长精确词和代码但漏掉换说法；混合检索两者都跑再合并。重排对前 50 个候选用更仔细的模型逐个打分，保留最好的几个。预建 RAG 检索一次交给模型；agentic search 由模型自己搜索、阅读、再搜索，适合小型或变化快的语料和多跳问题；预建 RAG 适合大型稳定语料和有延迟目标的场景。"
+      "zh": "分块：切得足够小以精确检索、足够大以保留含义，会计政策手册按章节段落边界切能让规则和条件在一起；contextual retrieval 在嵌入前给分块加上来源描述。嵌入（语义搜索）找意思相近的段落但对精确词（合同号、拨款代码、段落号）弱；BM25（词法搜索）擅长精确词和代码但漏掉换说法；混合检索两者都跑再合并。重排对前 50 个候选用更仔细的模型逐个打分，保留最好的几个。预建 RAG 检索一次交给模型；agentic search 由模型自己搜索、阅读、再搜索，适合小型或变化快的语料和多跳问题；预建 RAG 适合大型稳定语料和有延迟目标的场景。"
     },
     {
       "id": "how",
@@ -63,20 +63,20 @@
       "body": [
         "**Rebuilding the index is the most expensive guess.** If the right passage was retrieved and the answer still went wrong, a new embedding model changes nothing. Diagnosing by stage first avoids spending a week on the wrong fix.",
         "**Citations make answers checkable.** An answer with a citation can be verified by the reader in seconds. An explicit \"not enough evidence\" path lets the model decline when retrieval came back empty instead of filling the gap with a plausible guess (OWASP LLM09, misinformation).",
-        "**Numbers fail differently from words.** A paraphrase that is slightly off still communicates. A number that is off by a year or a factor of a thousand is simply wrong, and in CVN 79 it becomes a financial statement. That is why numbers get their own store and a deterministic check."
+        "**Numbers fail differently from words.** A paraphrase that is slightly off still communicates. A number that is off by a year or a factor of a thousand is simply wrong, and in OpenLedger it becomes a financial statement. That is why numbers get their own store and a deterministic check."
       ],
-      "zh": "重建索引是最贵的猜测：如果已检索到正确段落而回答仍错，换嵌入模型没用，先按阶段诊断能避免花一周修错地方。引用让回答可核查，\"证据不足\"出口让模型在检索为空时拒答而不是编一个看似合理的猜测（OWASP LLM09）。数字的失败方式与文字不同：措辞略偏仍能传达意思，差一年或差一千倍的数字就是错的，在 CVN 79 里它会变成财务报表，所以数字要有自己的存储和确定性检查。"
+      "zh": "重建索引是最贵的猜测：如果已检索到正确段落而回答仍错，换嵌入模型没用，先按阶段诊断能避免花一周修错地方。引用让回答可核查，\"证据不足\"出口让模型在检索为空时拒答而不是编一个看似合理的猜测（OWASP LLM09）。数字的失败方式与文字不同：措辞略偏仍能传达意思，差一年或差一千倍的数字就是错的，在 OpenLedger 里它会变成财务报表，所以数字要有自己的存储和确定性检查。"
     },
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "The `mcp__fm_knowledge__search_fmr` tool runs hybrid search (BM25 plus embeddings) over contextual FMR chunks, filtered by edition, then reranks the top 50 to 6. Spans record retrieved and cited chunk IDs. A labeled set of 300 FMR questions measures retrieval recall@6 and, separately, groundedness.",
-        "Budget and J-book figures live in a fact table loaded from the Comptroller's native Excel exhibits where available, each with document, page, fiscal year, units, and version. `get_report_fact` serves them. Before any weekly summary is released, a code check verifies that every dollar figure matches a fact-table row or a `get_cost_lines` value, with units normalized.",
+        "The `mcp__policy_kb__search_policy` tool runs hybrid search (BM25 plus embeddings) over contextual accounting policy manual chunks, filtered by edition, then reranks the top 50 to 6. Spans record retrieved and cited chunk IDs. A labeled set of 300 accounting policy manual questions measures retrieval recall@6 and, separately, groundedness.",
+        "Budget and 10-K figures live in a fact table loaded from the Controller's native Excel exhibits where available, each with document, page, fiscal year, units, and version. `get_report_fact` serves them. Before any weekly summary is released, a code check verifies that every dollar figure matches a fact-table row or a `get_ledger_lines` value, with units normalized.",
         "In the story, the cohort analysis shows 74% of wrong-volume answers had the right passage missing from the retrieved set; the passages used paragraph codes that semantic search ranked low. Adding BM25 into the hybrid fixed most of them. The $1.84B error was fixed by the fact table, not by better retrieval."
       ],
-      "zh": "mcp__fm_knowledge__search_fmr 对带上下文的 FMR 分块做混合检索（BM25 加嵌入），按版本过滤，再把前 50 重排到 6 个；span 记录检索和引用的分块 ID；300 条标注问题分别度量 recall@6 和 groundedness。预算和 J-book 数字存在事实表中，尽量从主计长办公室的原生 Excel 附表导入，每条带文档、页码、财年、单位和版本，由 get_report_fact 提供。周报发布前代码检查每个金额都能对上事实表或 get_cost_lines 的值。故事中群组分析显示 74% 引错卷的回答根本没检索到正确段落，加入 BM25 后大多解决；18.4 亿的错误靠事实表解决，而不是更好的检索。"
+      "zh": "mcp__policy_kb__search_policy 对带上下文的会计政策手册分块做混合检索（BM25 加嵌入），按版本过滤，再把前 50 重排到 6 个；span 记录检索和引用的分块 ID；300 条标注问题分别度量 recall@6 和 groundedness。预算和 10-K 数字存在事实表中，尽量从主计长办公室的原生 Excel 附表导入，每条带文档、页码、财年、单位和版本，由 get_report_fact 提供。周报发布前代码检查每个金额都能对上事实表或 get_ledger_lines 的值。故事中群组分析显示 74% 引错卷的回答根本没检索到正确段落，加入 BM25 后大多解决；18.4 亿的错误靠事实表解决，而不是更好的检索。"
     },
     {
       "id": "exam",
@@ -137,7 +137,7 @@
       "why": "Pages can be the wrong year, version, or unit."
     },
     {
-      "trap": "Put the whole FMR into context for every question to avoid retrieval errors.",
+      "trap": "Put the whole accounting policy manual into context for every question to avoid retrieval errors.",
       "move": "Retrieve well and cite.",
       "why": "Cost, latency, and distraction grow; accuracy does not reliably improve.",
       "mis": "M8"
@@ -201,7 +201,7 @@
         "x": 330,
         "y": 300,
         "w": 190,
-        "label": "FMR index",
+        "label": "accounting policy manual index",
         "sub": "contextual chunks",
         "kind": "store"
       },
@@ -387,7 +387,7 @@
     ]
   },
   "narration": [
-    "The CVN 79 weekly summary quotes a hull procurement figure. Finance says it is wrong by a year, and by a factor of a thousand.",
+    "The OpenLedger weekly summary quotes a enterprise revenue figure. Finance says it is wrong by a year, and by a factor of a thousand.",
     "The agent had retrieved last year's exhibit, which was in thousands of dollars. The model read the number correctly. It was the wrong page.",
     "Every grounded answer passes through two stages. Retrieval, then generation.",
     "A wrong answer can fail at either one, and the fixes are opposites.",
@@ -406,7 +406,7 @@
     "On the exam, find the stage first. Was the right document retrieved? Then fix that stage, and keep numbers in their own store."
   ],
   "narrationZh": [
-    "CVN 79 周报引用了一个船体采购数字，财务说它差了一年，还差一千倍。",
+    "OpenLedger 周报引用了一个企业收入数字，财务说它差了一年，还差一千倍。",
     "agent 检索到的是去年的附表，单位是千美元。模型读得没错，只是页错了。",
     "每个基于检索的回答都经过两个阶段：先检索，再生成。",
     "错误回答可能坏在任一阶段，而两者的修法相反。",

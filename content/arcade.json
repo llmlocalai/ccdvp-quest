@@ -58,7 +58,7 @@
     "cards": [
       { "t": "PreToolUse hook that exits 2 on database writes", "bin": "prevent", "why": "Blocks the call before it runs.", "whyZh": "在调用执行前拦截。" },
       { "t": "Recipient allowlist enforced in the send_email tool", "bin": "prevent", "why": "Removes the outbound leg for anyone not on the list.", "whyZh": "对不在名单上的人切断外发通道。" },
-      { "t": "Approval gate in the harness before post_valuation_draft runs", "bin": "prevent", "why": "The tool cannot run without a person's yes.", "whyZh": "没有人批准，工具无法运行。" },
+      { "t": "Approval gate in the harness before post_journal entry_draft runs", "bin": "prevent", "why": "The tool cannot run without a person's yes.", "whyZh": "没有人批准，工具无法运行。" },
       { "t": "Lookups scoped to the contract named in the correspondence", "bin": "prevent", "why": "Cuts the private-data leg for other contracts.", "whyZh": "切断其他合同的私有数据通道。" },
       { "t": "Audit log of every tool call with agent identity", "bin": "detect", "why": "Attributes and reveals; does not stop.", "whyZh": "可归属、可揭示；不能阻止。" },
       { "t": "Alert on external-domain sends", "bin": "detect", "why": "Tells you after the send happened.", "whyZh": "在发送之后才告诉你。" },
@@ -144,11 +144,11 @@
     ],
     "cards": [
       { "t": "Pulling contract number, amount, and period of performance from PDFs", "bin": "field", "why": "Extraction fails field by field.", "whyZh": "抽取按字段出错。" },
-      { "t": "Classifying cost lines into 12 categories", "bin": "field", "why": "A labeled-class task: accuracy or F1 per class.", "whyZh": "带标签的分类任务：按类别看准确率或 F1。" },
+      { "t": "Classifying ledger lines into 12 categories", "bin": "field", "why": "A labeled-class task: accuracy or F1 per class.", "whyZh": "带标签的分类任务：按类别看准确率或 F1。" },
       { "t": "Drafting a narrative explanation of a variance for leadership", "bin": "rubric", "why": "Open-ended writing needs a rubric, calibrated to humans.", "whyZh": "开放式写作需要 rubric，并对照人工校准。" },
       { "t": "An agent that must reconcile a contract and open a ticket", "bin": "task", "why": "Agents succeed or fail at the task end state.", "whyZh": "agent 成败看任务最终状态。" },
       { "t": "A coding agent fixing failing tests", "bin": "task", "why": "Tests pass or they do not.", "whyZh": "测试要么通过要么不通过。" },
-      { "t": "FMR question answering from retrieved passages with citations", "bin": "ground", "why": "The risk is claims not supported by the sources.", "whyZh": "风险在于论断没有来源支持。" },
+      { "t": "accounting policy manual question answering from retrieved passages with citations", "bin": "ground", "why": "The risk is claims not supported by the sources.", "whyZh": "风险在于论断没有来源支持。" },
       { "t": "Summarizing a retrieved audit finding for an analyst", "bin": "ground", "why": "Faithfulness to the retrieved text is the key property.", "whyZh": "忠实于检索文本是关键属性。" }
     ]
   },

@@ -151,10 +151,10 @@
       ["List every feature a request uses, confirm each on the target platform, and replace missing ones (inline documents instead of file IDs, client-side fallback instead of server-side).", "列出请求用到的每个功能，在目标平台逐一确认，并替换缺失的功能（用内联文档替代文件 ID，用客户端 fallback 替代服务端 fallback）。"],
       ["Trap: same model name, so same behavior. Also note Claude Platform on AWS is closer to parity but has its own gaps, such as no spend limits and no OAuth.", "陷阱：模型名一样，所以行为一样。另外注意 Claude Platform on AWS 更接近对等，但也有自己的缺口，比如没有花费上限、不支持 OAuth。"]
     ],
-    "analogy": ["Like two Army and Navy ERP systems that both run SAP. Same vendor, different configured modules. A crosswalk is checked line by line, never assumed.", "就像陆军和海军的 ERP 都用 SAP：同一厂商，但配置的模块不同。对照表要逐行核对，不能假设。"]
+    "analogy": ["Like two subsidiaries' ERP systems that both run SAP. Same vendor, different configured modules. A crosswalk is checked line by line, never assumed.", "就像两家子公司的 ERP 都用 SAP：同一厂商，但配置的模块不同。对照表要逐行核对，不能假设。"]
   },
   "F10": {
-    "plain": ["An evaluation is a repeatable test that tells you whether a change made the system better or worse.", "评测是一个可重复的测试，告诉你一次变更让系统变好还是变坏。"],
+    "plain": ["An ejournal entry is a repeatable test that tells you whether a change made the system better or worse.", "评测是一个可重复的测试，告诉你一次变更让系统变好还是变坏。"],
     "chain": [
       ["You see prompt and model changes shipped after someone tried a few examples by hand.", "你看到有人手动试了几个例子，就把 prompt 和模型变更发布了。"],
       ["A good eval has specific success criteria, many cases including edge cases, and grading that is automated where possible: code checks first, a calibrated LLM judge next, humans last.", "好的评测有具体的成功标准、大量用例（包括边界情况），并尽量自动评分：先用代码检查，其次是校准过的 LLM judge，最后才是人工。"],

@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "Five workers, one bloated context",
       "body": [
-        "The CVN 79 supervisor splits a quarterly reconciliation across five parallel workers, one per contract family. To be safe, it passes each worker its entire conversation so far: 60,000 tokens of earlier tool output, notes, and decisions. Workers run slowly, cost five times the estimate, and two of them repeat searches the others already did. When one worker times out on a slow `get_cost_lines` call, the supervisor has no error to handle; it just waits, and the whole run misses its window.",
-        "Then the supervisor merges the results. Each worker returned a paragraph of prose. One paragraph says \"approximately $4.0B\"; the parent needs an exact figure and has to guess. The final valuation draft goes to `post_valuation_draft` without anyone looking at it.",
+        "The OpenLedger supervisor splits a quarterly reconciliation across five parallel workers, one per contract family. To be safe, it passes each worker its entire conversation so far: 60,000 tokens of earlier tool output, notes, and decisions. Workers run slowly, cost five times the estimate, and two of them repeat searches the others already did. When one worker times out on a slow `get_ledger_lines` call, the supervisor has no error to handle; it just waits, and the whole run misses its window.",
+        "Then the supervisor merges the results. Each worker returned a paragraph of prose. One paragraph says \"approximately $4.0B\"; the parent needs an exact figure and has to guess. The final journal entry draft goes to `post_journal entry_draft` without anyone looking at it.",
         "Every failure here is an orchestration choice, not a model weakness."
       ],
-      "zh": "CVN 79 supervisor 把季度对账分给 5 个并行 worker，为保险起见把整段 6 万 token 的对话都传给每个 worker。worker 运行慢、成本是预估的 5 倍，两个重复了别人做过的搜索。一个 worker 在慢的 get_cost_lines 调用上超时，supervisor 没有可处理的错误，只能干等，整次运行错过时间窗。合并时每个 worker 返回一段文字，其中一段写\"约 40 亿美元\"，父级需要精确数字只能猜。最终估值草稿未经任何人查看就送进 post_valuation_draft。每个失败都是编排选择，不是模型能力问题。"
+      "zh": "OpenLedger supervisor 把季度对账分给 5 个并行 worker，为保险起见把整段 6 万 token 的对话都传给每个 worker。worker 运行慢、成本是预估的 5 倍，两个重复了别人做过的搜索。一个 worker 在慢的 get_ledger_lines 调用上超时，supervisor 没有可处理的错误，只能干等，整次运行错过时间窗。合并时每个 worker 返回一段文字，其中一段写\"约 40 亿美元\"，父级需要精确数字只能猜。最终日记账分录草稿未经任何人查看就送进 post_日记账分录_draft。每个失败都是编排选择，不是模型能力问题。"
     },
     {
       "id": "background",
@@ -37,8 +37,8 @@
       "body": [
         "**1. Context boundary: pass the task, not the transcript.** Each worker gets its task, its constraints, and the specific inputs it needs. Not the parent's whole history. Delegate only when the subtask is separable; tightly coupled steps stay in one context, because splitting them forces you to copy most of the context anyway.",
         "**2. Handoff boundary: structured data, validated.** Numbers, IDs, and decisions cross agent boundaries as structured data with a schema, validated by the receiver. Not prose summaries, which can be truncated, rounded, or paraphrased (see the D4.1 story, where a summary was cut off at `max_tokens`). Put the output format in the subagent's own definition; use the delegation message only for task-specific additions.",
-        "**3. Failure boundary: contain at the supervisor.** Give each worker a time and token budget and an error contract: it returns a structured error (\"timeout on get_cost_lines, contract N0002420C2400\") instead of hanging. The supervisor decides: retry, skip and flag, or escalate. One worker's failure must not sink the run (the same idea as a circuit breaker, D2.1).",
-        "**4. Approval boundary: humans at irreversible steps, enforced in the harness.** Before `post_valuation_draft` or any irreversible or high-impact action, the harness requires a human approval token. The approval is not a line in the prompt asking the model to check with someone; it is code the model cannot skip (pattern P3, D7.1)."
+        "**3. Failure boundary: contain at the supervisor.** Give each worker a time and token budget and an error contract: it returns a structured error (\"timeout on get_ledger_lines, contract N0002420C2400\") instead of hanging. The supervisor decides: retry, skip and flag, or escalate. One worker's failure must not sink the run (the same idea as a circuit breaker, D2.1).",
+        "**4. Approval boundary: humans at irreversible steps, enforced in the harness.** Before `post_journal entry_draft` or any irreversible or high-impact action, the harness requires a human approval token. The approval is not a line in the prompt asking the model to check with someone; it is code the model cannot skip (pattern P3, D7.1)."
       ],
       "zh": "一、上下文边界：传任务而不是整段记录，只传任务、约束和所需输入；只有可分离的子任务才委派。二、交接边界：数字、ID、决定以带 schema 的结构化数据跨边界并由接收方校验，不用可能被截断或改写的文字摘要；输出格式写在子 agent 自己的定义里。三、失败边界：给每个 worker 时间和 token 预算以及错误契约，返回结构化错误而不是挂起，由 supervisor 决定重试、跳过标记或升级。四、审批边界：不可逆步骤前由 harness 强制要求人工审批令牌，不是 prompt 里请模型去问人。"
     },
@@ -57,13 +57,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "The CVN 79 supervisor now dispatches one worker per contract family with: the contract IDs, the fiscal year, the cost element map version, and nothing else. `recon_checker` is a custom subagent whose definition contains its output schema (`{contract_id, line_count, total, discrepancies[]}`); the parent validates every result against it and rejects anything that fails.",
+        "The OpenLedger supervisor now dispatches one worker per contract family with: the contract IDs, the fiscal year, the cost element map version, and nothing else. `recon_checker` is a custom subagent whose definition contains its output schema (`{contract_id, line_count, total, discrepancies[]}`); the parent validates every result against it and rejects anything that fails.",
         "Each worker has a 10-minute and 200k-token budget and returns `{status: 'error', reason, contract_id}` on failure. The supervisor retries a timed-out worker once, then marks the family deferred in the report rather than waiting.",
-        "`post_valuation_draft` requires an approval token issued by the analyst review screen. The tool implementation checks the token; without it, the call fails, whatever the model writes."
+        "`post_journal entry_draft` requires an approval token issued by the analyst review screen. The tool implementation checks the token; without it, the call fails, whatever the model writes."
       ],
-      "zh": "CVN 79 supervisor 现在给每个合同族的 worker 只传合同 ID、财年、成本科目映射版本。recon_checker 是自定义子 agent，定义中包含输出 schema，父级对每个结果校验，不合格即拒收。每个 worker 有 10 分钟和 20 万 token 的预算，失败时返回结构化错误；supervisor 对超时 worker 重试一次，然后在报告中标记该族为推迟而不是等待。post_valuation_draft 需要分析员审核界面签发的审批令牌，工具实现会检查令牌，没有就失败，不管模型写了什么。"
+      "zh": "OpenLedger supervisor 现在给每个合同族的 worker 只传合同 ID、财年、成本科目映射版本。recon_checker 是自定义子 agent，定义中包含输出 schema，父级对每个结果校验，不合格即拒收。每个 worker 有 10 分钟和 20 万 token 的预算，失败时返回结构化错误；supervisor 对超时 worker 重试一次，然后在报告中标记该族为推迟而不是等待。post_日记账分录_draft 需要分析员审核界面签发的审批令牌，工具实现会检查令牌，没有就失败，不管模型写了什么。"
     },
     {
       "id": "exam",
@@ -211,7 +211,7 @@
         "x": 640,
         "y": 500,
         "w": 190,
-        "label": "post_valuation_draft",
+        "label": "post_journal entry_draft",
         "kind": "tool"
       },
       {
@@ -377,7 +377,7 @@
     ]
   },
   "narration": [
-    "The CVN 79 supervisor splits a quarterly reconciliation across five parallel workers.",
+    "The OpenLedger supervisor splits a quarterly reconciliation across five parallel workers.",
     "To be safe, it hands each worker its entire conversation so far. Sixty thousand tokens.",
     "The workers are slow, cost five times the estimate, and repeat each other's searches.",
     "Boundary one is context. Pass each worker its task, its constraints, and the inputs it needs. Not the transcript.",
@@ -389,12 +389,12 @@
     "One worker hangs on a slow tool call, and the whole run waits.",
     "Boundary three is failure. Give each worker a time and token budget, and have it return a structured error instead of hanging.",
     "Then the supervisor decides. Retry once, skip and flag, or escalate. One worker cannot sink the run.",
-    "Finally, the draft goes to post valuation draft without a human ever seeing it.",
+    "Finally, the draft goes to post journal entry draft without a human ever seeing it.",
     "Boundary four is approval. Before any irreversible step, the tool requires an approval token. Code checks it. A prompt asking the model to check with someone is not a control.",
     "On the exam, multi agent failures map to these four boundaries. Context, handoff, failure, and approval."
   ],
   "narrationZh": [
-    "CVN 79 supervisor 把季度对账分给五个并行 worker。",
+    "OpenLedger supervisor 把季度对账分给五个并行 worker。",
     "为了保险，它把全部对话交给每个 worker：六万 token。",
     "worker 很慢，成本是预估的五倍，还互相重复搜索。",
     "边界一是上下文：只传任务、约束和所需输入，而不是整段记录。",
@@ -406,7 +406,7 @@
     "一个 worker 卡在慢的工具调用上，整个运行都在等。",
     "边界三是失败：给每个 worker 时间和 token 预算，让它返回结构化错误而不是挂起。",
     "然后由 supervisor 决定：重试一次、跳过并标记、或升级。一个 worker 拖不垮整个运行。",
-    "最后，草稿未经任何人查看就进了 post_valuation_draft。",
+    "最后，草稿未经任何人查看就进了 post_日记账分录_draft。",
     "边界四是审批：任何不可逆步骤前，工具要求审批令牌，由代码检查。prompt 里让模型去问人不是控制。",
     "考试中，多 agent 故障对应这四个边界：上下文、交接、失败、审批。"
   ],

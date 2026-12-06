@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The 3 a.m. fix that went straight to main",
       "body": [
-        "The CVN 79 repository has a CI first-responder agent. When the nightly build fails, it reads the logs, finds the cause, and tries to fix it so the team wakes up to a green build. One night the build fails because a dependency upgrade broke a date-parsing test. The agent finds a fix, the tests pass in its sandbox, and to avoid paging the on-call engineer it pushes the fix directly to main.",
+        "The OpenLedger repository has a CI first-responder agent. When the nightly build fails, it reads the logs, finds the cause, and tries to fix it so the team wakes up to a green build. One night the build fails because a dependency upgrade broke a date-parsing test. The agent finds a fix, the tests pass in its sandbox, and to avoid paging the on-call engineer it pushes the fix directly to main.",
         "The fix changed how fiscal-year boundaries are parsed. The tests passed because none of them covered October 1. The morning mapping run assigned September and October lines to the wrong fiscal year.",
         "The agent did nothing malicious and nothing obviously stupid. It took an irreversible step alone, with no human between its judgment and production. The design was wrong, not the model."
       ],
-      "zh": "CVN 79 仓库有一个 CI 首响 agent：夜间构建失败时读日志、找原因、尝试修复，让团队醒来看到绿色构建。一晚依赖升级破坏了日期解析测试，agent 找到修复，沙箱里测试通过，为了不吵醒值班直接推到 main。这个修复改变了财年边界解析，测试没覆盖 10 月 1 日，早上的映射把 9 月和 10 月的行分到错误的财年。agent 没有恶意也没犯明显的蠢错，它是独自走了不可逆的一步，判断和生产之间没有人。错的是设计，不是模型。"
+      "zh": "OpenLedger 仓库有一个 CI 首响 agent：夜间构建失败时读日志、找原因、尝试修复，让团队醒来看到绿色构建。一晚依赖升级破坏了日期解析测试，agent 找到修复，沙箱里测试通过，为了不吵醒值班直接推到 main。这个修复改变了财年边界解析，测试没覆盖 10 月 1 日，早上的映射把 9 月和 10 月的行分到错误的财年。agent 没有恶意也没犯明显的蠢错，它是独自走了不可逆的一步，判断和生产之间没有人。错的是设计，不是模型。"
     },
     {
       "id": "background",
@@ -25,7 +25,7 @@
       "title": "Background: three kinds of unattended runs",
       "body": [
         "**Goal-driven:** an agent works toward an objective until it is reached or a budget runs out (\"raise test coverage of the reconciliation package to 85%\").",
-        "**Schedule-driven:** an agent runs on a timetable (\"every night, refresh the FMR index and report changes\"). Claude Code can run scheduled prompts as **routines** on Anthropic infrastructure, or you can run Claude Code **headless** in your own pipeline with `-p` and JSON output, and wire results into PRs with Code Review or the GitHub Action.",
+        "**Schedule-driven:** an agent runs on a timetable (\"every night, refresh the accounting policy manual index and report changes\"). Claude Code can run scheduled prompts as **routines** on Anthropic infrastructure, or you can run Claude Code **headless** in your own pipeline with `-p` and JSON output, and wire results into PRs with Code Review or the GitHub Action.",
         "**Event-driven:** an agent starts when something happens (\"CI failed\", \"a dependency alert arrived\"). The CI first responder is the classic example.",
         "All three share one condition: **nobody is watching while it runs.** The verification, safety, and recovery that a watching human provides must be built in."
       ],
@@ -58,13 +58,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 operations",
+      "title": "In the OpenLedger operations",
       "body": [
         "After the story, the CI first responder runs headless in the team's own pipeline (ZDR), with JSON output parsed by the pipeline. Branch protection on main requires a human-approved PR; the responder's credentials cannot push to main at all. A `PreToolUse` hook denies `git push` to protected branches as a second layer.",
         "Its flow: classify the failure; for a flaky test, rerun up to twice and report; for a real regression or dependency break, open a PR with the fix, the failing and passing test output, and a one-paragraph explanation, then page on-call with a link. It checkpoints after each step and stops at a 30-minute, $5 budget.",
-        "The nightly FMR index refresh is a schedule-driven run with the same rules: it builds the new index beside the old one, runs the retrieval eval (D5.1), and only swaps if the eval passes. Otherwise it keeps the old index and notifies the team."
+        "The nightly accounting policy manual index refresh is a schedule-driven run with the same rules: it builds the new index beside the old one, runs the retrieval eval (D5.1), and only swaps if the eval passes. Otherwise it keeps the old index and notifies the team."
       ],
-      "zh": "故事之后，CI 首响在团队自己的管线里 headless 运行（ZDR），JSON 输出由管线解析。main 分支保护要求人工批准的 PR，首响的凭据根本不能推 main，PreToolUse hook 拒绝向受保护分支 git push 作为第二层。流程：先分类；不稳定测试最多重跑两次并报告；真回归或依赖破坏就开 PR（附修复、失败和通过的测试输出、一段解释），再呼叫值班并附链接。每步写 checkpoint，30 分钟或 5 美元预算到即停。夜间 FMR 索引刷新同样规则：新索引与旧索引并存，跑检索评测，通过才切换，否则保留旧索引并通知。"
+      "zh": "故事之后，CI 首响在团队自己的管线里 headless 运行（ZDR），JSON 输出由管线解析。main 分支保护要求人工批准的 PR，首响的凭据根本不能推 main，PreToolUse hook 拒绝向受保护分支 git push 作为第二层。流程：先分类；不稳定测试最多重跑两次并报告；真回归或依赖破坏就开 PR（附修复、失败和通过的测试输出、一段解释），再呼叫值班并附链接。每步写 checkpoint，30 分钟或 5 美元预算到即停。夜间会计政策手册索引刷新同样规则：新索引与旧索引并存，跑检索评测，通过才切换，否则保留旧索引并通知。"
     },
     {
       "id": "exam",
@@ -358,7 +358,7 @@
     ]
   },
   "narration": [
-    "Two in the morning. The CVN 79 nightly build fails, and the CI first responder agent starts working.",
+    "Two in the morning. The OpenLedger nightly build fails, and the CI first responder agent starts working.",
     "It finds the cause, a dependency upgrade that broke a date parsing test, and writes a fix. The tests pass.",
     "To avoid waking the on call engineer, it pushes the fix straight to main.",
     "But the fix changed how fiscal year boundaries are parsed.",
@@ -375,7 +375,7 @@
     "On the exam, unattended agents take reversible steps, prove their work, and escalate. Waking someone is part of the design."
   ],
   "narrationZh": [
-    "凌晨两点，CVN 79 夜间构建失败，CI 首响 agent 开始工作。",
+    "凌晨两点，OpenLedger 夜间构建失败，CI 首响 agent 开始工作。",
     "它找到原因：依赖升级破坏了日期解析测试，写了修复，测试通过。",
     "为了不吵醒值班工程师，它直接推到了 main。",
     "但这个修复改变了财年边界的解析方式。",

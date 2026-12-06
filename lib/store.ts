@@ -62,16 +62,16 @@ interface State {
 }
 
 export const RANKS = [
-  { xp: 0, name: 'Seaman Recruit', zh: '新兵' },
-  { xp: 300, name: 'Petty Officer', zh: '军士' },
-  { xp: 900, name: 'Ensign', zh: '少尉' },
-  { xp: 1800, name: 'Lieutenant (jg)', zh: '中尉' },
-  { xp: 3000, name: 'Lieutenant', zh: '上尉' },
-  { xp: 4600, name: 'Lieutenant Commander', zh: '少校' },
-  { xp: 6600, name: 'Commander', zh: '中校' },
-  { xp: 9000, name: 'Captain', zh: '上校' },
-  { xp: 12000, name: 'Rear Admiral', zh: '少将' },
-  { xp: 16000, name: 'Admiral', zh: '上将' },
+  { xp: 0, name: 'Intern', zh: '实习生' },
+  { xp: 300, name: 'Associate Engineer', zh: '助理工程师' },
+  { xp: 900, name: 'Engineer I', zh: '一级工程师' },
+  { xp: 1800, name: 'Engineer II', zh: '二级工程师' },
+  { xp: 3000, name: 'Senior Engineer', zh: '高级工程师' },
+  { xp: 4600, name: 'Staff Engineer', zh: '资深工程师' },
+  { xp: 6600, name: 'Senior Staff Engineer', zh: '高级资深工程师' },
+  { xp: 9000, name: 'Principal Engineer', zh: '首席工程师' },
+  { xp: 12000, name: 'Distinguished Engineer', zh: '杰出工程师' },
+  { xp: 16000, name: 'Fellow', zh: '院士级工程师' },
 ];
 export function rankOf(xp: number) {
   let i = 0;

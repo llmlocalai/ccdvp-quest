@@ -12,8 +12,8 @@ export default function Page() {
         <div className="kicker">CCDV-P OVERVIEW · 考试全景</div>
         <h1 style={{ margin: '6px 0 4px', fontSize: 36 }}>The whole exam, as one connected book</h1>
         <p className="dim" style={{ maxWidth: 900, fontSize: 16.5, lineHeight: 1.65 }}>
-          Eight chapters, one per exam domain, sized by exam weight. Each explains every key point in plain language inside the CVN 79 case, shows how it connects to the other domains, walks through how the exam asks it, and ends with the chapter in a few sentences. Read or listen in English or Chinese. About {Math.round(total / 60)} minutes of English audio.
-          <br /><span className="zh">八章，每章对应一个考试领域，篇幅按考试权重分配。每章都用白话、在 CVN 79 案例中讲清每个要点，说明它与其他领域如何相连，演示考试怎么问，最后用几句话总结全章。可用英文或中文阅读、收听。</span>
+          Eight chapters, one per exam domain, sized by exam weight. Each explains every key point in plain language inside the OpenLedger worked case, shows how it connects to the other domains, walks through how the exam asks it, and ends with the chapter in a few sentences. Read or listen in English or Chinese. About {Math.round(total / 60)} minutes of English audio.
+          <br /><span className="zh">八章，每章对应一个考试领域，篇幅按考试权重分配。每章都用白话、在 OpenLedger 示例案例中讲清每个要点，说明它与其他领域如何相连，演示考试怎么问，最后用几句话总结全章。可用英文或中文阅读、收听。</span>
         </p>
       </div>
       <div className="grid g2">

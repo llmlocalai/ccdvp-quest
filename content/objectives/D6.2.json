@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "Streaming did not fix it",
       "body": [
-        "The CVN 79 reconciliation check must finish within 20 seconds total because a downstream batch step waits on it (SLO: p95 total latency 20 s). It currently takes 34 seconds. The team turns on streaming. The first tokens now appear after 1.2 seconds instead of 6, and the demo looks much faster. Total latency is still 34 seconds, and the SLO is still missed.",
-        "The trace shows why: the agent calls `get_cost_lines`, then `search_fmr`, then a second `search_fmr`, one after another, each waiting for the previous, though none depends on the others. Then it writes a 2,400-token explanation that the downstream step ignores, at high effort.",
+        "The OpenLedger reconciliation check must finish within 20 seconds total because a downstream batch step waits on it (SLO: p95 total latency 20 s). It currently takes 34 seconds. The team turns on streaming. The first tokens now appear after 1.2 seconds instead of 6, and the demo looks much faster. Total latency is still 34 seconds, and the SLO is still missed.",
+        "The trace shows why: the agent calls `get_ledger_lines`, then `search_policy`, then a second `search_policy`, one after another, each waiting for the previous, though none depends on the others. Then it writes a 2,400-token explanation that the downstream step ignores, at high effort.",
         "Streaming fixed a problem the system did not have."
       ],
-      "zh": "CVN 79 对账检查必须在 20 秒内完成，因为下游批处理步骤在等它（SLO：p95 总延迟 20 秒），目前要 34 秒。团队开启 streaming 后首 token 从 6 秒变成 1.2 秒，演示看起来快多了，但总延迟仍是 34 秒，SLO 仍未达标。trace 显示原因：agent 依次调用 get_cost_lines、search_fmr、再一次 search_fmr，每个都等前一个完成，尽管互不依赖；然后以高 effort 写了一段下游根本不读的 2400 token 说明。streaming 修好了一个系统并不存在的问题。"
+      "zh": "OpenLedger 对账检查必须在 20 秒内完成，因为下游批处理步骤在等它（SLO：p95 总延迟 20 秒），目前要 34 秒。团队开启 streaming 后首 token 从 6 秒变成 1.2 秒，演示看起来快多了，但总延迟仍是 34 秒，SLO 仍未达标。trace 显示原因：agent 依次调用 get_ledger_lines、search_policy、再一次 search_policy，每个都等前一个完成，尽管互不依赖；然后以高 effort 写了一段下游根本不读的 2400 token 说明。streaming 修好了一个系统并不存在的问题。"
     },
     {
       "id": "background",
@@ -59,12 +59,12 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "For the reconciliation check (total-latency SLO): the harness now executes `get_cost_lines` and both `search_fmr` calls concurrently when Claude requests them in one turn and returns all three results in one message; the output is a compact JSON verdict instead of a prose explanation; effort is set to medium after an eval showed no accuracy loss. p95 total latency falls from 34 to 14 seconds.",
+        "For the reconciliation check (total-latency SLO): the harness now executes `get_ledger_lines` and both `search_policy` calls concurrently when Claude requests them in one turn and returns all three results in one message; the output is a compact JSON verdict instead of a prose explanation; effort is set to medium after an eval showed no accuracy loss. p95 total latency falls from 34 to 14 seconds.",
         "For the analyst chat (TTFT target of 2 seconds): responses stream, and the 9,000-token prefix is cached and pre-warmed at 07:55 each morning with a `max_tokens: 0` request so the first analyst does not pay the cache write. TTFT falls from 6 seconds to about 1.2."
       ],
-      "zh": "对账检查（总延迟 SLO）：Claude 在同一轮请求 get_cost_lines 和两次 search_fmr 时，harness 现在并发执行并在一条消息中返回三个结果；输出改为紧凑的 JSON 判定而不是文字说明；评测显示无损后 effort 设为 medium。p95 总延迟从 34 秒降到 14 秒。分析员聊天（TTFT 目标 2 秒）：回复使用 streaming，9000 token 前缀缓存，并在每天 7:55 用 max_tokens: 0 的请求预热，让第一位分析员不用承担缓存写入。TTFT 从 6 秒降到约 1.2 秒。"
+      "zh": "对账检查（总延迟 SLO）：Claude 在同一轮请求 get_ledger_lines 和两次 search_policy 时，harness 现在并发执行并在一条消息中返回三个结果；输出改为紧凑的 JSON 判定而不是文字说明；评测显示无损后 effort 设为 medium。p95 总延迟从 34 秒降到 14 秒。分析员聊天（TTFT 目标 2 秒）：回复使用 streaming，9000 token 前缀缓存，并在每天 7:55 用 max_tokens: 0 的请求预热，让第一位分析员不用承担缓存写入。TTFT 从 6 秒降到约 1.2 秒。"
     },
     {
       "id": "exam",
@@ -166,7 +166,7 @@
         "x": 470,
         "y": 270,
         "w": 150,
-        "label": "get_cost_lines",
+        "label": "get_ledger_lines",
         "sub": "4 s",
         "kind": "tool"
       },
@@ -175,7 +175,7 @@
         "x": 470,
         "y": 380,
         "w": 150,
-        "label": "search_fmr",
+        "label": "search_policy",
         "sub": "4 s",
         "kind": "tool"
       },
@@ -184,7 +184,7 @@
         "x": 470,
         "y": 490,
         "w": 150,
-        "label": "search_fmr #2",
+        "label": "search_policy #2",
         "sub": "4 s",
         "kind": "tool"
       },
@@ -371,11 +371,11 @@
     ]
   },
   "narration": [
-    "The CVN 79 reconciliation check must finish within twenty seconds, because a downstream step waits for it. It takes thirty four.",
+    "The OpenLedger reconciliation check must finish within twenty seconds, because a downstream step waits for it. It takes thirty four.",
     "The team turns on streaming. The first tokens now appear after one point two seconds instead of six. The demo feels fast.",
     "Total latency is still thirty four seconds. The service level objective is still missed.",
     "There are two kinds of slow. Time to first token, which a person watching feels. And total latency, which a deadline feels.",
-    "The trace shows where the time goes. Get cost lines, then search F M R, then search F M R again. One after another, four seconds each.",
+    "The trace shows where the time goes. Get ledger lines, then search F M R, then search F M R again. One after another, four seconds each.",
     "None of them depends on the others.",
     "When Claude asks for several independent tools in one turn, run them at the same time, and send all the results back in one message.",
     "Three four second tools in parallel take four seconds, not twelve.",
@@ -388,11 +388,11 @@
     "On the exam, classify the latency first. Streaming never fixes total latency."
   ],
   "narrationZh": [
-    "CVN 79 对账检查必须在 20 秒内完成，因为下游步骤在等它。现在要 34 秒。",
+    "OpenLedger 对账检查必须在 20 秒内完成，因为下游步骤在等它。现在要 34 秒。",
     "团队开启 streaming，首个 token 从 6 秒提前到 1.2 秒，演示感觉很快。",
     "总延迟仍是 34 秒，SLO 仍未达标。",
     "慢有两种：首 token 时间，是看着的人感受到的；总延迟，是截止时间感受到的。",
-    "trace 显示时间花在哪：get_cost_lines、search_fmr、再 search_fmr，一个接一个，各 4 秒。",
+    "trace 显示时间花在哪：get_ledger_lines、search_policy、再 search_policy，一个接一个，各 4 秒。",
     "它们彼此没有依赖。",
     "Claude 在一轮中请求多个独立工具时，同时执行它们，所有结果在一条消息里返回。",
     "三个 4 秒的工具并行只要 4 秒，而不是 12 秒。",

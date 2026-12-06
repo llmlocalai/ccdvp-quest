@@ -5,7 +5,7 @@ import { Analytics } from '@vercel/analytics/next';
 import SyncAgent from '@/components/SyncAgent';
 
 export const metadata: Metadata = {
-  title: 'CCDV-P Quest · CVN 79 Shipyard Command',
+  title: 'CCDV-P Quest · Case Command',
   description: 'Deep, game-based preparation for the Claude Certified Developer – Professional exam.',
 };
 

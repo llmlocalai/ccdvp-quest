@@ -380,7 +380,7 @@
 "id": "D1.1-q15",
 "scenario": "S2",
 "tag": "D1 · Multi-Agent Orchestration",
-"stem": "The research system's 'exposure finder' subagent attributes news items and filings to portfolio companies so analysts can see every event affecting a holding. An evaluation against 4,000 hand-labeled items shows recall of 0.96 but precision of 0.53: many unrelated items are included because a single ticker-like string match was treated as sufficient. The same subagent also adds revenue figures from quarterly and trailing-twelve-month reports into one 'total revenue' number. Portfolio managers want precision above 0.90 before the feature goes into the morning brief.",
+"stem": "The research system's 'exposure finder' subagent attributes news items and filings to portfolio companies so analysts can see every event affecting a holding. An ejournal entry against 4,000 hand-labeled items shows recall of 0.96 but precision of 0.53: many unrelated items are included because a single ticker-like string match was treated as sufficient. The same subagent also adds revenue figures from quarterly and trailing-twelve-month reports into one 'total revenue' number. Portfolio managers want precision above 0.90 before the feature goes into the morning brief.",
 "evidence": [
 "precision 0.53, recall 0.96 on 4,000 labels",
 "58% of false positives: one string match only",

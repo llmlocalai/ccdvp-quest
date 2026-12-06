@@ -3,7 +3,7 @@
   "domain": "D5",
   "title": "Online Quality Measurement",
   "zh": "线上质量度量",
-  "guide": "Analyzing quality on live production traffic using online evaluation techniques, including live-traffic sampling, A/B testing, feedback loops, and metric selection matched to task type (extraction, generation, agentic, retrieval-grounded).",
+  "guide": "Analyzing quality on live production traffic using online ejournal entry techniques, including live-traffic sampling, A/B testing, feedback loops, and metric selection matched to task type (extraction, generation, agentic, retrieval-grounded).",
   "level": "weak",
   "minutes": 35,
   "hook": "Offline evals tell you how a change does on cases you chose. Online measurement tells you how it does on the traffic you actually get. The hard part is picking a metric that fits the task, and not fooling yourself with the easy signals: thumbs, length, and whoever complains loudest.",
@@ -13,11 +13,11 @@
       "kind": "story",
       "title": "The thumbs that lied",
       "body": [
-        "The CVN 79 team runs an A/B test: prompt v15 against v14, split 50/50 for a week. Their primary metric is thumbs-up rate from the analyst UI. v15 wins clearly: 81% thumbs-up versus 74%. They ship it.",
+        "The OpenLedger team runs an A/B test: prompt v15 against v14, split 50/50 for a week. Their primary metric is thumbs-up rate from the analyst UI. v15 wins clearly: 81% thumbs-up versus 74%. They ship it.",
         "Two weeks later, reconciliation errors are up. Looking back, only 3% of answers got any thumbs at all, mostly from two analysts who use the tool for quick lookups. v15 wrote shorter, friendlier summaries; those two liked them. Meanwhile, per-field accuracy on extracted amounts, which nobody had set as a metric, had dropped from 97% to 93%.",
         "They measured something that was easy to count instead of something that matched the task. This objective is about choosing the right online metric and running online tests honestly."
       ],
-      "zh": "CVN 79 团队做 A/B 测试：v15 对 v14，五五分流一周，主指标是分析员界面的点赞率。v15 胜出（81% 对 74%），于是上线。两周后对账错误上升。回头看，只有 3% 的回答有点赞点踩，主要来自两个做快速查询的分析员，他们喜欢 v15 更短更友好的摘要；而没被设为指标的金额逐字段准确率从 97% 降到 93%。他们测量的是容易计数的东西，而不是匹配任务的东西。"
+      "zh": "OpenLedger 团队做 A/B 测试：v15 对 v14，五五分流一周，主指标是分析员界面的点赞率。v15 胜出（81% 对 74%），于是上线。两周后对账错误上升。回头看，只有 3% 的回答有点赞点踩，主要来自两个做快速查询的分析员，他们喜欢 v15 更短更友好的摘要；而没被设为指标的金额逐字段准确率从 97% 降到 93%。他们测量的是容易计数的东西，而不是匹配任务的东西。"
     },
     {
       "id": "background",
@@ -27,21 +27,21 @@
         "Different tasks have different definitions of \"good,\" so they need different metrics. The guide names four task types.",
         "**Extraction** (pull fields out of documents, such as contract number, amount, appropriation): measure **per-field accuracy or F1** against known values. It is exact and cheap where you have ground truth.",
         "**Generation** (write a narrative, a summary, an explanation): there is no single right answer, so use a **rubric-based judge**, calibrated against human labels (D5.2).",
-        "**Agentic** (complete a multi-step task with tools, such as reconcile a contract and draft a valuation): measure **task success**: did the task reach the correct end state? Also watch steps, cost, and time per success.",
-        "**Retrieval-grounded** (answer from retrieved FMR passages): measure **groundedness** (every claim supported by retrieved text) and, separately, retrieval quality.",
+        "**Agentic** (complete a multi-step task with tools, such as reconcile a contract and draft a journal entry): measure **task success**: did the task reach the correct end state? Also watch steps, cost, and time per success.",
+        "**Retrieval-grounded** (answer from retrieved policy passages): measure **groundedness** (every claim supported by retrieved text) and, separately, retrieval quality.",
         "**Logged human corrections are labels.** When an analyst edits a cost element the agent proposed, that edit is a ground-truth label you got for free. It is the most valuable online signal you have."
       ],
       "table": {
         "head": [
           "Task type",
           "Primary online metric",
-          "CVN 79 example"
+          "OpenLedger example"
         ],
         "rows": [
           [
             "Extraction",
             "per-field accuracy / F1",
-            "amount, contract number, appropriation from `get_cost_lines` docs"
+            "amount, contract number, appropriation from `get_ledger_lines` docs"
           ],
           [
             "Generation",
@@ -56,7 +56,7 @@
           [
             "Retrieval-grounded",
             "groundedness + retrieval precision",
-            "FMR policy answers with citations"
+            "accounting policy manual policy answers with citations"
           ],
           [
             "Any",
@@ -72,7 +72,7 @@
       "kind": "how",
       "title": "How to run online quality measurement",
       "body": [
-        "**Live-traffic sampling.** Score a fixed share of real traffic (for example 5%) with the task-matched metric. Stratify the sample by task type and tenant so rare kinds of request still show up. Respect privacy limits: under CUI rules, scoring happens inside the boundary and only scores leave it (D3.1).",
+        "**Live-traffic sampling.** Score a fixed share of real traffic (for example 5%) with the task-matched metric. Stratify the sample by task type and tenant so rare kinds of request still show up. Respect privacy limits: under customer financial data rules, scoring happens inside the boundary and only scores leave it (D3.1).",
         "**A/B tests.** Before starting, write down the **primary metric** (the one that decides), the **guardrail metrics** (ones that must not get worse: cost per request, latency, refusal rate, critical-field accuracy), the sample size you need, and the duration. Randomize assignment by unit (user or contract), not by request, when the same user sees many requests.",
         "**Feedback loops.** User feedback (thumbs, ratings, complaints) is real information but biased: few users give it, and those who do are not typical. Use it as **secondary evidence** and as a source of cases to label, not as the primary metric. Route failures and corrections back into the offline regression suite (D5.1), so tomorrow's gate knows today's failures.",
         "**Behavior is not quality.** Output length, tone, and speed are behavior signals (D3.2). A change that makes answers shorter may be better or worse; length alone cannot tell you."
@@ -93,12 +93,12 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the CVN 79 agent",
+      "title": "In the OpenLedger agent",
       "body": [
-        "After the story, the CVN 79 A/B template requires: primary metric per task type (per-field accuracy for extracted amounts; task success for reconciliations; groundedness for FMR answers), guardrails (cost per line, p95 latency, refusal rate, accuracy of the appropriation field), and randomization by contract so one contract's lines all see the same variant.",
+        "After the story, the OpenLedger A/B template requires: primary metric per task type (per-field accuracy for extracted amounts; task success for reconciliations; groundedness for accounting policy manual answers), guardrails (cost per line, p95 latency, refusal rate, accuracy of the appropriation field), and randomization by contract so one contract's lines all see the same variant.",
         "Every analyst edit to a proposed cost element is logged as a label with the line's hashed ID. These corrections feed a weekly accuracy metric that needs no judge at all, and the corrected lines join the regression suite. Thumbs stay on the dashboard as context, with their sample size shown next to them."
       ],
-      "zh": "故事之后，CVN 79 的 A/B 模板要求：按任务类型设主指标（抽取金额用逐字段准确率、对账用任务成功率、FMR 回答用 groundedness），设护栏（每行成本、p95 延迟、拒绝率、拨款字段准确率），按合同随机分组。分析员对建议成本科目的每次修改都作为标签记录，形成不需要 judge 的每周准确率，修正过的行加入回归套件。点赞点踩留在看板上作参考，旁边显示样本量。"
+      "zh": "故事之后，OpenLedger 的 A/B 模板要求：按任务类型设主指标（抽取金额用逐字段准确率、对账用任务成功率、会计政策手册回答用 groundedness），设护栏（每行成本、p95 延迟、拒绝率、拨款字段准确率），按合同随机分组。分析员对建议成本科目的每次修改都作为标签记录，形成不需要 judge 的每周准确率，修正过的行加入回归套件。点赞点踩留在看板上作参考，旁边显示样本量。"
     },
     {
       "id": "exam",
@@ -184,7 +184,7 @@
         "x": 500,
         "y": 60,
         "w": 220,
-        "label": "Live CVN 79 traffic",
+        "label": "Live OpenLedger traffic",
         "sub": "5% stratified sample",
         "kind": "user"
       },
@@ -410,7 +410,7 @@
     ]
   },
   "narration": [
-    "The CVN 79 team ran an A B test of two prompts for a week.",
+    "The OpenLedger team ran an A B test of two prompts for a week.",
     "The primary metric was thumbs up rate. The new prompt won, eighty one percent to seventy four. They shipped it.",
     "Two weeks later, reconciliation errors went up.",
     "Only three percent of answers had any thumbs at all, mostly from two analysts who liked shorter summaries.",
@@ -427,7 +427,7 @@
     "On the exam, when you see thumbs rate or output length offered as the quality metric, look for the metric that fits the task."
   ],
   "narrationZh": [
-    "CVN 79 团队对两个 prompt 做了一周 A/B 测试。",
+    "OpenLedger 团队对两个 prompt 做了一周 A/B 测试。",
     "主指标是点赞率。新 prompt 以 81% 对 74% 胜出，于是上线。",
     "两周后，对账错误上升了。",
     "只有 3% 的回答有点赞点踩，主要来自两个喜欢短摘要的分析员。",
@@ -435,7 +435,7 @@
     "教训：指标要匹配任务。抽取类，比如从合同里提取金额，用逐字段准确率。",
     "生成类，比如写成本说明，用对照人工校准过的 rubric judge。",
     "agentic 任务，比如端到端对账，用任务成功率：是否达到正确的最终状态？",
-    "基于检索 FMR 段落的回答，用 groundedness：每个说法都有检索内容支撑吗？",
+    "基于检索会计政策手册段落的回答，用 groundedness：每个说法都有检索内容支撑吗？",
     "你最好的信号是：分析员修正建议的成本科目时，这个修正就是免费的真值标签。",
     "反馈按钮仍有用，但很少有人点，点的人也不典型，只作辅助证据。",
     "A/B 测试开始前，写好主指标、不能变差的护栏指标、样本量和时长。",

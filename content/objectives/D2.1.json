@@ -6,19 +6,19 @@
   "guide": "Evaluating and applying resilience patterns for production Claude integrations, including retry and backoff design, circuit breakers, graceful degradation, and cross-model, cross-region, and cross-platform fallbacks that distinguish rate limits from safety refusals from context-window stops while respecting per-platform feature parity.",
   "level": "solid",
   "minutes": 35,
-  "hook": "At 02:10 the CVN 79 cost capture agent starts burning money. Its retry wrapper treats every failure the same way: wait, then try again. Some of those failures were never going to succeed on a retry. This mission teaches you to read what kind of failure you have before you decide what to do about it.",
+  "hook": "At 02:10 the OpenLedger close agent starts burning money. Its retry wrapper treats every failure the same way: wait, then try again. Some of those failures were never going to succeed on a retry. This mission teaches you to read what kind of failure you have before you decide what to do about it.",
   "sections": [
     {
       "id": "story",
       "kind": "story",
       "title": "The night the retry loop ate the budget",
       "body": [
-        "The CVN 79 agent runs a nightly job. For each contract line it calls `get_cost_lines`, asks Claude to map the line to a cost element using the `cvn-cost-mapping` skill, and sends a structured result to `recon_checker`. A thin wrapper around the API call says: if anything goes wrong, wait with exponential backoff and try again up to five times, then try a second model.",
+        "The OpenLedger agent runs a nightly job. For each contract line it calls `get_ledger_lines`, asks Claude to map the line to a cost element using the `gl-account-mapping` skill, and sends a structured result to `recon_checker`. A thin wrapper around the API call says: if anything goes wrong, wait with exponential backoff and try again up to five times, then try a second model.",
         "One night three different things go wrong at once. A burst of parallel workers hits the rate limit and gets **429** errors. Some contract narratives are so long that Claude's answer stops at the output cap (`stop_reason: max_tokens`). A handful of lines contain text that Claude declines to process (`stop_reason: refusal`). The wrapper treats all three identically.",
         "The result: the 429s eventually succeed but the retries add more load during the very minute the limit is tight. The truncated answers get retried with the same small output budget, so they truncate again, five times each, then go to the fallback model and truncate there too. The refusals are retried five times on the same model, refuse five times, and then go to the fallback. The bill triples, the fallback answers are short and wrong, and the morning report has holes.",
         "Nothing here needs a new architecture. It needs one decision placed at the top of the wrapper: **what class of failure is this?**"
       ],
-      "zh": "CVN 79 agent 的重试包装器对所有失败一视同仁：等一会儿再试，最后换模型。那一晚同时出现了限流 429、输出被 max_tokens 截断、以及模型拒绝三类失败。429 的重试在最紧张的时刻又加了负载；截断的回答用同样的小预算重试，每次都再被截断；拒绝在同一模型上重试五次全部再拒绝。费用翻了三倍，报告出现空洞。解决办法不是重新设计，而是在包装器最前面加一个判断：这是哪一类失败？"
+      "zh": "OpenLedger agent 的重试包装器对所有失败一视同仁：等一会儿再试，最后换模型。那一晚同时出现了限流 429、输出被 max_tokens 截断、以及模型拒绝三类失败。429 的重试在最紧张的时刻又加了负载；截断的回答用同样的小预算重试，每次都再被截断；拒绝在同一模型上重试五次全部再拒绝。费用翻了三倍，报告出现空洞。解决办法不是重新设计，而是在包装器最前面加一个判断：这是哪一类失败？"
     },
     {
       "id": "background",
@@ -98,7 +98,7 @@
         "Think of the wrapper as a small router that sits between your agent loop and the API. Every response, good or bad, passes through one classification step before anything else happens.",
         "**Step 1: classify.** If an HTTP error came back, read the status and error type. If a 200 came back, read `stop_reason`. Put the call into one of a few classes: transient capacity, deterministic request error, spend cap, truncated output, refusal, context overflow, or success.",
         "**Step 2: route each class to its own handler.** Transient capacity goes to exponential backoff with jitter, and the wrapper honors the `retry-after` header when present. Truncated output goes back with a higher `max_tokens`, or with a request for a shorter answer. If the truncation happened in the middle of a `tool_use` block, the docs say to resend with a higher limit, because a half-written tool call is unusable. A refusal goes to a safety path: log the category from `stop_details`, show the user an honest message, or send it to a fallback model if your policy allows. Context overflow means the input must shrink: trim, summarize, or clear old tool results. A deterministic error goes to an alert, not a retry.",
-        "**Step 3: protect the dependency.** If transient errors keep coming for a while, a **circuit breaker** stops sending requests to the struggling dependency for a cool-down period. During that window the agent serves a **degraded** answer: for CVN 79 that might be \"mapping deferred, line queued for the morning run\" instead of a guessed cost element. When the cool-down ends, a few probe requests test whether the primary is healthy, and traffic returns.",
+        "**Step 3: protect the dependency.** If transient errors keep coming for a while, a **circuit breaker** stops sending requests to the struggling dependency for a cool-down period. During that window the agent serves a **degraded** answer: for OpenLedger that might be \"mapping deferred, line queued for the morning run\" instead of a guessed cost element. When the cool-down ends, a few probe requests test whether the primary is healthy, and traffic returns.",
         "**Step 4: fail over with a parity check.** If you fail over to another model, another region, or another platform, you check first that the target supports every feature the request uses. The same Claude model on Amazon Bedrock does not have every first-party feature: the notes from the docs list the Files API, Message Batches, Managed Agents, Message Batches, Managed Agents, and server-side fallback as missing on Bedrock. A failover that silently drops a feature returns a 200 with output that fails validation.",
         "Notice what the official SDKs already do: they retry connection errors, 429, and 5xx twice by default. Your wrapper should not stack another five blind retries on top of that. It should add the classification the SDK cannot know about: stop reasons, spend caps, and your business fallback rules."
       ],
@@ -125,13 +125,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "Where this lives in the CVN 79 agent",
+      "title": "Where this lives in the OpenLedger agent",
       "body": [
-        "In the CVN 79 case this logic sits in **your harness code**, in the one function that wraps every model call. The agent loop, the tools `get_cost_lines` and `post_valuation_draft`, the MCP tool `mcp__fm_knowledge__search_fmr`, and the `recon_checker` subagent all depend on it. Because server tools are turned off to keep CUI inside the boundary, you control every call path, so you can put the classifier in exactly one place.",
-        "A good CVN 79 wrapper emits one span per call with the class it assigned (see D3.1). That way the morning dashboard shows \"312 transient, 41 truncated, 9 refused\" instead of \"362 retries.\" The classifier output also feeds the cost dashboard: retries that were classified as non-retryable should be zero.",
-        "The degraded answer matters for CVN 79 specifically. A guessed cost element is worse than no answer, because a wrong mapping can flow into `post_valuation_draft`. So the degraded path writes \"deferred\" with the reason, and the approval gate never sees a guess."
+        "In the OpenLedger case this logic sits in **your harness code**, in the one function that wraps every model call. The agent loop, the tools `get_ledger_lines` and `post_journal entry_draft`, the MCP tool `mcp__policy_kb__search_policy`, and the `recon_checker` subagent all depend on it. Because server tools are turned off to keep customer financial data inside the boundary, you control every call path, so you can put the classifier in exactly one place.",
+        "A good OpenLedger wrapper emits one span per call with the class it assigned (see D3.1). That way the morning dashboard shows \"312 transient, 41 truncated, 9 refused\" instead of \"362 retries.\" The classifier output also feeds the cost dashboard: retries that were classified as non-retryable should be zero.",
+        "The degraded answer matters for OpenLedger specifically. A guessed cost element is worse than no answer, because a wrong mapping can flow into `post_journal entry_draft`. So the degraded path writes \"deferred\" with the reason, and the approval gate never sees a guess."
       ],
-      "zh": "在 CVN 79 案例里，这段逻辑放在你自己的 harness 代码中，包住每一次模型调用的那个函数里。agent 循环、get_cost_lines、post_valuation_draft、MCP 工具和 recon_checker 都依赖它。因为服务端工具关闭以保证 CUI 不出边界，所有调用路径都在你手里，分类器只需放一处。每次调用输出一个 span，带上分类结果。降级回答必须写成\"推迟处理\"并说明原因，绝不能给出猜测的成本科目，因为错误映射会流入估值草稿。"
+      "zh": "在 OpenLedger 案例里，这段逻辑放在你自己的 harness 代码中，包住每一次模型调用的那个函数里。agent 循环、get_ledger_lines、post_日记账分录_draft、MCP 工具和 recon_checker 都依赖它。因为服务端工具关闭以保证客户财务数据不出边界，所有调用路径都在你手里，分类器只需放一处。每次调用输出一个 span，带上分类结果。降级回答必须写成\"推迟处理\"并说明原因，绝不能给出猜测的成本科目，因为错误映射会流入日记账分录草稿。"
     },
     {
       "id": "exam",
@@ -222,7 +222,7 @@
         "id": "agent",
         "x": 110,
         "y": 270,
-        "label": "CVN 79 agent",
+        "label": "OpenLedger agent",
         "sub": "harness loop",
         "kind": "box"
       },
@@ -550,7 +550,7 @@
     ]
   },
   "narration": [
-    "It is two in the morning, and the CVN 79 cost capture agent is mapping contract lines to cost elements.",
+    "It is two in the morning, and the OpenLedger close agent is mapping contract lines to cost elements.",
     "Every model call goes through one small wrapper function in your harness.",
     "The old wrapper had one rule. If anything goes wrong, wait, and try again, up to five times.",
     "That rule sounds safe. Tonight it triples the bill.",
@@ -567,14 +567,14 @@
     "If the context window filled up, the input has to get smaller. Trim it, summarize it, or clear old tool results.",
     "And deterministic errors, like a bad request, a permission error, or a spend cap, get an alert. Never a retry.",
     "Now, what if the rate limits keep coming for minutes?",
-    "A circuit breaker stops calling the struggling dependency for a cool down, and the agent returns a degraded answer. For CVN 79, that means mapping deferred. Never a guess.",
+    "A circuit breaker stops calling the struggling dependency for a cool down, and the agent returns a degraded answer. For OpenLedger, that means mapping deferred. Never a guess.",
     "When the cool down ends, a few probe requests test the primary. If it is healthy, traffic comes back.",
     "If you fail over to another model or another platform, check first that it supports every feature the request uses. Same model does not mean same features.",
     "On the exam, this is pattern P one. Classify before handling.",
     "When an option adds more retries for everything, or moves all traffic to the fallback forever, eliminate it. Find the option that routes each failure class to its own fix."
   ],
   "narrationZh": [
-    "凌晨两点，CVN 79 成本归集 agent 正在把合同行映射到成本科目。",
+    "凌晨两点，OpenLedger 结账 agent 正在把合同行映射到成本科目。",
     "每次模型调用都经过你 harness 里的一个小包装函数。",
     "旧包装器只有一条规则：出错就等一下再试，最多五次。",
     "听起来很稳妥，但今晚它让账单翻了三倍。",
@@ -591,7 +591,7 @@
     "如果上下文窗口满了，输入必须变小：裁剪、摘要，或清除旧的工具结果。",
     "确定性错误，比如错误请求、权限错误、花费上限，只告警，绝不重试。",
     "如果限流持续好几分钟呢？",
-    "熔断器在冷却期内停止调用出问题的依赖，agent 返回降级回答。对 CVN 79 来说就是推迟映射，绝不猜测。",
+    "熔断器在冷却期内停止调用出问题的依赖，agent 返回降级回答。对 OpenLedger 来说就是推迟映射，绝不猜测。",
     "冷却结束后，少量探测请求检查主路径；健康了，流量就切回来。",
     "切换到别的模型或平台前，先确认它支持请求用到的每个功能。同一模型不等于同样功能。",
     "在考试中，这是答题模式 P1：先分类再处理。",

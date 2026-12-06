@@ -6,18 +6,18 @@
   "guide": "Applying enterprise configuration for organizations adopting coding agents, including managed settings and policies, MCP allowlists, telemetry, gateway routing, and governance with a quality and safety bar for sharing prompts, Skills, and MCP servers across teams.",
   "level": "untested",
   "minutes": 35,
-  "hook": "One team writes a rule in its repository: do not send CUI to unapproved MCP servers. A developer overrides it in their user settings in thirty seconds. If a rule must hold for everyone, it has to live somewhere users cannot change. That place is managed settings.",
+  "hook": "One team writes a rule in its repository: do not send customer financial data to unapproved MCP servers. A developer overrides it in their user settings in thirty seconds. If a rule must hold for everyone, it has to live somewhere users cannot change. That place is managed settings.",
   "sections": [
     {
       "id": "story",
       "kind": "story",
       "title": "The rule that lived in the wrong file",
       "body": [
-        "FM Insight has 60 developers using Claude Code across eight repositories. The CVN 79 repository's `.claude/settings.json` denies an external MCP server that indexes code on a public cloud, because the repository contains CUI-adjacent logic. One developer, frustrated that a helpful server is blocked, adds an allow rule in their personal settings. Another installs a popular community skill that runs shell scripts nobody has reviewed.",
+        "OpenLedger has 60 developers using Claude Code across eight repositories. The OpenLedger repository's `.claude/settings.json` denies an external MCP server that indexes code on a public cloud, because the repository contains customer financial data-adjacent logic. One developer, frustrated that a helpful server is blocked, adds an allow rule in their personal settings. Another installs a popular community skill that runs shell scripts nobody has reviewed.",
         "Security asks three questions the team cannot answer: Which MCP servers are developers actually using? Which skills are installed? Is anyone sending prompt text to an outside telemetry service? The repository settings, the only control in place, can be edited by the people they are meant to constrain, and say nothing about telemetry.",
         "The fix is not a stricter repository file. It is moving the rules that must always hold into the configuration level that sits above everything a user or repository can set."
       ],
-      "zh": "FM Insight 有 60 名开发者在 8 个仓库里用 Claude Code。CVN 79 仓库的 .claude/settings.json 拒绝了一个在公有云上索引代码的外部 MCP 服务器。一名开发者在个人设置里加了允许规则绕过；另一人装了一个运行未审核 shell 脚本的社区 skill。安全部门问：开发者实际在用哪些 MCP 服务器？装了哪些 skill？有人把 prompt 文本发到外部遥测吗？团队答不出来，唯一的控制在仓库设置里，而受约束的人自己就能改它。解决办法是把必须始终成立的规则放到高于用户和仓库的配置层级。"
+      "zh": "OpenLedger 有 60 名开发者在 8 个仓库里用 Claude Code。OpenLedger 仓库的 .claude/settings.json 拒绝了一个在公有云上索引代码的外部 MCP 服务器。一名开发者在个人设置里加了允许规则绕过；另一人装了一个运行未审核 shell 脚本的社区 skill。安全部门问：开发者实际在用哪些 MCP 服务器？装了哪些 skill？有人把 prompt 文本发到外部遥测吗？团队答不出来，唯一的控制在仓库设置里，而受约束的人自己就能改它。解决办法是把必须始终成立的规则放到高于用户和仓库的配置层级。"
     },
     {
       "id": "background",
@@ -58,13 +58,13 @@
     {
       "id": "case",
       "kind": "case",
-      "title": "In the FM Insight organization",
+      "title": "In the OpenLedger organization",
       "body": [
-        "FM Insight deploys `managed-settings.json` through MDM (the team uses a cloud platform where server-managed settings are not available). It sets `allowManagedPermissionRulesOnly`, an MCP allowlist naming the internal `fm_knowledge` server and two reviewed vendor servers pinned to versions, `availableModels` limited to the approved route, `allowManagedHooksOnly` with a `PreToolUse` hook that blocks writes to credential files and pushes to protected branches, and an `env` block that enables telemetry to the internal OTLP collector with prompt text redacted.",
-        "The `cvn-cost-mapping` skill is shared as a plugin after review: a security reviewer reads its scripts, the eval suite runs with and without it, and it is pinned to a version with a named owner. The community skill from the story was not approved; its scripts called an external URL.",
+        "OpenLedger deploys `managed-settings.json` through MDM (the team uses a cloud platform where server-managed settings are not available). It sets `allowManagedPermissionRulesOnly`, an MCP allowlist naming the internal `policy_kb` server and two reviewed vendor servers pinned to versions, `availableModels` limited to the approved route, `allowManagedHooksOnly` with a `PreToolUse` hook that blocks writes to credential files and pushes to protected branches, and an `env` block that enables telemetry to the internal OTLP collector with prompt text redacted.",
+        "The `gl-account-mapping` skill is shared as a plugin after review: a security reviewer reads its scripts, the eval suite runs with and without it, and it is pinned to a version with a named owner. The community skill from the story was not approved; its scripts called an external URL.",
         "Fleet telemetry from managed settings feeds the D8.1 dashboard: sessions, cost, PRs, and commits per repository and team."
       ],
-      "zh": "FM Insight 通过 MDM 部署 managed-settings.json（所用云平台不支持服务端 managed 设置）：allowManagedPermissionRulesOnly；MCP 白名单只含内部 fm_knowledge 和两个已审核并锁定版本的厂商服务器；availableModels 限于批准的路由；allowManagedHooksOnly 加一个阻止写凭据文件和推受保护分支的 PreToolUse hook；env 块把遥测发到内部 OTLP 收集器并脱敏 prompt。cvn-cost-mapping skill 审核后作为插件共享：安全审核读脚本，评测套件对比有无 skill，锁定版本并指定负责人。故事中的社区 skill 未获批准，因为它的脚本访问外部 URL。"
+      "zh": "OpenLedger 通过 MDM 部署 managed-settings.json（所用云平台不支持服务端 managed 设置）：allowManagedPermissionRulesOnly；MCP 白名单只含内部 policy_kb 和两个已审核并锁定版本的厂商服务器；availableModels 限于批准的路由；allowManagedHooksOnly 加一个阻止写凭据文件和推受保护分支的 PreToolUse hook；env 块把遥测发到内部 OTLP 收集器并脱敏 prompt。gl-account-mapping skill 审核后作为插件共享：安全审核读脚本，评测套件对比有无 skill，锁定版本并指定负责人。故事中的社区 skill 未获批准，因为它的脚本访问外部 URL。"
     },
     {
       "id": "exam",
@@ -408,7 +408,7 @@
     ]
   },
   "narration": [
-    "The CVN 79 repository blocks an external code indexing MCP server in its shared settings file.",
+    "The OpenLedger repository blocks an external code indexing MCP server in its shared settings file.",
     "A frustrated developer adds an allow rule in their personal settings, and the block is gone.",
     "Another installs a popular community skill with shell scripts nobody has reviewed.",
     "The rule was real. It lived in a file the people it constrains can edit.",
@@ -426,7 +426,7 @@
     "On the exam, a rule that must hold for everyone moves to managed settings. It is pattern P three, applied to configuration."
   ],
   "narrationZh": [
-    "CVN 79 仓库在共享设置文件中禁用了一个外部代码索引 MCP 服务器。",
+    "OpenLedger 仓库在共享设置文件中禁用了一个外部代码索引 MCP 服务器。",
     "一位沮丧的开发者在个人设置里加了允许规则，禁用就失效了。",
     "另一位装了一个热门社区 skill，带着没人审核过的 shell 脚本。",
     "规则是真的，但它放在受约束的人自己能改的文件里。",

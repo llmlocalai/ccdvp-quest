@@ -57,7 +57,7 @@
   "D6.2.b": {
     "plain": ["When Claude asks for several tools that do not depend on each other, run them at the same time and send all results back in one message.", "当 Claude 请求多个互不依赖的工具时，同时运行它们，并把所有结果放在一条消息里发回。"],
     "chain": [
-      ["You see a trace with get_cost_lines, search_fmr, and a second search_fmr run one after another, four seconds each.", "你看到一条 trace 里，get_cost_lines、search_fmr 和第二次 search_fmr 一个接一个运行，各 4 秒。"],
+      ["You see a trace with get_ledger_lines, search_policy, and a second search_policy run one after another, four seconds each.", "你看到一条 trace 里，get_ledger_lines、search_policy 和第二次 search_policy 一个接一个运行，各 4 秒。"],
       ["Claude can request several tools in one turn. If none depends on another's result, your harness can execute them concurrently; the turn then waits only for the slowest. All tool_result blocks go back in one user message.", "Claude 可以在一轮中请求多个工具。如果没有任何一个依赖另一个的结果，你的 harness 就可以并发执行它们；这一轮只需等最慢的那个。所有 tool_result 块放在一条 user 消息里返回。"],
       ["Sequential execution adds every tool's latency together for no reason.", "顺序执行会毫无理由地把每个工具的延迟加在一起。"],
       ["Run independent tool calls in parallel and return results together, matched by tool_use_id.", "并行运行独立的工具调用，把结果一起返回，按 tool_use_id 对应。"],
